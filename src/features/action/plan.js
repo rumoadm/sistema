@@ -33,7 +33,12 @@ export const states = [
 const stateName = Object.fromEntries(states)
 
 const incomeLabel = {
+  ate2: 'até R$ 2 mil',
+  ate5: 'até R$ 5 mil',
   ate10: 'até R$ 10 mil',
+  ate20: 'até R$ 20 mil',
+  acima20: 'acima de R$ 20 mil',
+  // Respostas antigas ainda no banco
   '10a20': 'R$ 10 a 20 mil',
   '20a30': 'R$ 20 a 30 mil',
   acima30: 'acima de R$ 30 mil',
@@ -236,11 +241,12 @@ export function stepsFor(country, answers) {
       'Qual é a sua renda mensal?',
       'Recomendamos responder: com a renda, conseguimos te ajudar a organizar as finanças junto com a reserva de emergência. Se preferir, pode pular.',
       [
+        { id: 'ate2', label: 'Até R$ 2 mil' },
+        { id: 'ate5', label: 'Até R$ 5 mil' },
         { id: 'ate10', label: 'Até R$ 10 mil' },
-        { id: '10a20', label: 'R$ 10 a 20 mil' },
-        { id: '20a30', label: 'R$ 20 a 30 mil' },
-        { id: 'acima30', label: 'Acima de R$ 30 mil' },
-        { id: 'pular', label: 'Prefiro não falar' },
+        { id: 'ate20', label: 'Até R$ 20 mil' },
+        { id: 'acima20', label: 'Acima de R$ 20 mil' },
+        { id: 'pular', label: 'Prefiro não dizer' },
       ],
     ),
   )
@@ -1175,7 +1181,7 @@ export function financeSummary(answers = {}) {
   const reserve = { tenho: 'Já tem', pretendo: 'Pretende juntar', nao: 'Ainda não' }[answers.reserve]
   if (reserve) cards.push({ id: 'reserve', label: 'Reserva', value: reserve })
   if (answers.income === 'pular') {
-    cards.push({ id: 'income', label: 'Renda', value: 'Preferiu não falar' })
+    cards.push({ id: 'income', label: 'Renda', value: 'Preferiu não dizer' })
   } else if (incomeLabel[answers.income]) {
     cards.push({ id: 'income', label: 'Renda', value: incomeLabel[answers.income] })
   }
@@ -1185,7 +1191,12 @@ export function financeSummary(answers = {}) {
 }
 
 const incomeGoalHint = {
+  ate2: { goal: 6000, monthly: 250 },
+  ate5: { goal: 12000, monthly: 500 },
   ate10: { goal: 18000, monthly: 900 },
+  ate20: { goal: 30000, monthly: 1500 },
+  acima20: { goal: 42000, monthly: 2200 },
+  // Respostas antigas
   '10a20': { goal: 30000, monthly: 1500 },
   '20a30': { goal: 42000, monthly: 2200 },
   acima30: { goal: 60000, monthly: 3500 },
@@ -1373,7 +1384,7 @@ export function intakeFacts(answers = {}) {
     'Reserva de emergência',
     { tenho: 'Já tem', pretendo: 'Pretende juntar', nao: 'Ainda não' }[answers.reserve],
   )
-  add('Renda mensal', answers.income === 'pular' ? 'Preferiu não falar' : incomeLabel[answers.income])
+  add('Renda mensal', answers.income === 'pular' ? 'Preferiu não dizer' : incomeLabel[answers.income])
   add(
     'Consegue guardar no mês',
     { sim: 'Sim', 'as-vezes': 'Às vezes', nao: 'Ainda não' }[answers.saveMonth],
