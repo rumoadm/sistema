@@ -154,6 +154,7 @@ export function ActionForm({ user, country, onShowPaths }) {
   async function finish() {
     setBusy(true)
     setError('')
+    setFinished(true)
     const intake = {
       countryCode: country.code,
       answers,
@@ -164,6 +165,7 @@ export function ActionForm({ user, country, onShowPaths }) {
     const saved = await saveIntake(intake)
     if (!saved.ok) {
       setBusy(false)
+      setFinished(false)
       setError(saved.error)
       return
     }
@@ -171,7 +173,6 @@ export function ActionForm({ user, country, onShowPaths }) {
     setBusy(false)
     if (!startedPlan.ok) {
       setError(startedPlan.error)
-      setFinished(true)
       return
     }
     navigate('/plano')

@@ -5,8 +5,16 @@ import { countryOf, pathOf } from '../../data/countries'
 import { Flag } from '../../components/Flag'
 import { IconBriefcase, IconChevron, IconClock, IconCompass, IconExternal, IconGear, IconPlane } from '../../components/Icons'
 import { greeting, reviewedOn } from '../../lib/format'
-import { planStats, startActionPlan, toggleActionStep } from '../../lib/session'
-import { actionProgress, buildPlan, financeSuggestion, financeSummary, planStages, withActionChecks } from '../action/plan'
+import { planStats, saveIntake, startActionPlan, toggleActionStep } from '../../lib/session'
+import {
+  actionProgress,
+  buildPlan,
+  financeSuggestion,
+  financeSummary,
+  isIntakeReady,
+  planStages,
+  withActionChecks,
+} from '../action/plan'
 import { FinanceCard } from './FinanceCard'
 import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
@@ -34,7 +42,7 @@ export function DashboardPage() {
 
   useEffect(() => {
     if (user.plan?.countryCode) return
-    if (user.intake?.status !== 'done' || !user.intake?.countryCode) return
+    if (!isIntakeReady(user.intake, user.intake?.countryCode)) return
     startActionPlan(user.intake.countryCode, user.intake.answers || {})
   }, [user.plan?.countryCode, user.intake])
 
@@ -44,12 +52,19 @@ export function DashboardPage() {
     return () => window.clearInterval(timer)
   }, [moveDeadline])
 
+  useEffect(() => {
+    if (!country || !user.intake || user.intake.status === 'done') return
+    if (!isIntakeReady(user.intake, country.code)) return
+    saveIntake({
+      ...user.intake,
+      countryCode: user.intake.countryCode || country.code,
+      status: 'done',
+      updatedAt: new Date().toISOString(),
+    })
+  }, [country, user.intake])
+
   const path = pathOf(user.plan)
-  const intakeReady =
-    user.intake &&
-    user.intake.status !== 'draft' &&
-    user.intake.countryCode === country?.code &&
-    user.intake.answers
+  const intakeReady = isIntakeReady(user.intake, country?.code)
   const actionRaw = intakeReady ? buildPlan(country, user.intake.answers, now) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []

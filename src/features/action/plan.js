@@ -715,6 +715,19 @@ export function pathIdFor(answers) {
   return null
 }
 
+/** Formulário concluído o bastante para montar o plano (recupera rascunho sobrescrito por engano). */
+function looksLikeFinishedIntake(answers) {
+  return Boolean(answers?.passport && answers?.sustain && answers?.city && answers?.state && answers?.when)
+}
+
+/** Intake pronto para gerar o plano de ação no destino atual. */
+export function isIntakeReady(intake, countryCode) {
+  if (!intake?.answers || !countryCode) return false
+  if (intake.countryCode && intake.countryCode !== countryCode) return false
+  if (intake.status === 'draft') return looksLikeFinishedIntake(intake.answers)
+  return true
+}
+
 const stageOrder = [
   { id: 'docs', title: 'Documentos' },
   { id: 'rota', title: 'Sua rota' },

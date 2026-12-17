@@ -5,7 +5,7 @@ import { countryOf, pathOf } from '../../data/countries'
 import { IconChevron } from '../../components/Icons'
 import { reviewedOn } from '../../lib/format'
 import { planStats, startActionPlan, toggleActionStep, toggleTask } from '../../lib/session'
-import { actionProgress, buildPlan, planStages, withActionChecks } from '../action/plan'
+import { actionProgress, buildPlan, isIntakeReady, planStages, withActionChecks } from '../action/plan'
 import './plan.css'
 
 function stampNow() {
@@ -19,11 +19,7 @@ export function ChecklistPage() {
   const [openId, setOpenId] = useState(null)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const path = pathOf(user.plan)
-  const intakeReady =
-    user.intake &&
-    user.intake.status !== 'draft' &&
-    user.intake.countryCode === country?.code &&
-    user.intake.answers
+  const intakeReady = isIntakeReady(user.intake, country?.code)
   const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []
@@ -41,7 +37,7 @@ export function ChecklistPage() {
 
   useEffect(() => {
     if (user.plan?.countryCode) return
-    if (user.intake?.status !== 'done' || !user.intake?.countryCode) return
+    if (!isIntakeReady(user.intake, user.intake?.countryCode)) return
     startActionPlan(user.intake.countryCode, user.intake.answers || {})
   }, [user.plan?.countryCode, user.intake])
 

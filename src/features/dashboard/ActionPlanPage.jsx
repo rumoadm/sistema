@@ -4,7 +4,7 @@ import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
 import { IconChevron } from '../../components/Icons'
 import { toggleActionStep } from '../../lib/session'
-import { buildPlan, financeSummary, planStages, withActionChecks } from '../action/plan'
+import { buildPlan, financeSummary, isIntakeReady, planStages, withActionChecks } from '../action/plan'
 import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
 
@@ -18,11 +18,7 @@ export function ActionPlanPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [help, setHelp] = useState(null)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
-  const intakeReady =
-    user.intake &&
-    user.intake.status !== 'draft' &&
-    user.intake.countryCode === country?.code &&
-    user.intake.answers
+  const intakeReady = isIntakeReady(user.intake, country?.code)
   const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []

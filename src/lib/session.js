@@ -202,6 +202,15 @@ async function withPlan(change) {
 
 export async function saveIntake(intake) {
   if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar o plano.' }
+  // Rascunho não pode apagar um formulário já concluído do mesmo destino
+  // (ex.: pagehide/autosave depois do finish).
+  if (
+    intake?.status === 'draft' &&
+    current.intake?.status === 'done' &&
+    (!intake.countryCode || intake.countryCode === current.intake.countryCode)
+  ) {
+    return { ok: true }
+  }
   try {
     await updateDoc(userRef(auth.currentUser.uid), { intake })
     current = { ...current, intake }

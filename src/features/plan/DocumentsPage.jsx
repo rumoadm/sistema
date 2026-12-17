@@ -4,7 +4,7 @@ import { useSession } from '../../app/useSession.jsx'
 import { countryOf, pathOf } from '../../data/countries'
 import { DOC_STATUS } from '../../lib/format'
 import { cycleActionDocument, cycleDocument, planStats, startActionPlan } from '../../lib/session'
-import { actionDocumentList, buildPlan, withActionChecks } from '../action/plan'
+import { actionDocumentList, buildPlan, isIntakeReady, withActionChecks } from '../action/plan'
 import './plan.css'
 
 function stampNow() {
@@ -17,11 +17,7 @@ export function DocumentsPage() {
   const [openId, setOpenId] = useState(null)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const path = pathOf(user.plan)
-  const intakeReady =
-    user.intake &&
-    user.intake.status !== 'draft' &&
-    user.intake.countryCode === country?.code &&
-    user.intake.answers
+  const intakeReady = isIntakeReady(user.intake, country?.code)
   const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const actionDocs = action ? actionDocumentList(action, user.plan?.actionDocs || {}) : []
@@ -34,7 +30,7 @@ export function DocumentsPage() {
 
   useEffect(() => {
     if (user.plan?.countryCode) return
-    if (user.intake?.status !== 'done' || !user.intake?.countryCode) return
+    if (!isIntakeReady(user.intake, user.intake?.countryCode)) return
     startActionPlan(user.intake.countryCode, user.intake.answers || {})
   }, [user.plan?.countryCode, user.intake])
 
