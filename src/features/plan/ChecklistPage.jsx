@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { countryOf, pathOf } from '../../data/countries'
 import { useSession } from '../../app/useSession.jsx'
 import { reviewedOn } from '../../lib/format'
@@ -17,6 +18,19 @@ export function ChecklistPage() {
   useEffect(() => {
     document.title = 'Checklist · Rumo'
   }, [])
+
+  if (!path) {
+    return (
+      <div className="page plan">
+        <p className="eyebrow">{country?.name || 'Destino'}</p>
+        <h1>Checklist</h1>
+        <p className="lead">Esta rota ainda não tem checklist no Rumo. O plano de ação no início já organiza o que fazer agora.</p>
+        <Link className="btn" to="/plano">
+          Voltar ao plano
+        </Link>
+      </div>
+    )
+  }
 
   return (
     <div className="page plan">

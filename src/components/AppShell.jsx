@@ -1,11 +1,13 @@
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { isAdmin } from '../features/admin/data'
 import { firstName } from '../lib/format'
 import { logout } from '../lib/session'
-import { IconCheck, IconFile, IconFlag, IconHome } from './Icons'
+import { IconChart, IconCheck, IconFile, IconFlag, IconHome } from './Icons'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 
-const links = [
+const baseLinks = [
   { to: '/plano', label: 'Plano', icon: IconHome, end: true },
   { to: '/paises', label: 'Destino', icon: IconFlag },
   { to: '/checklist', label: 'Checklist', icon: IconCheck },
@@ -13,6 +15,20 @@ const links = [
 ]
 
 export function AppShell({ user, children }) {
+  const [admin, setAdmin] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    isAdmin(user.id).then((allowed) => {
+      if (live) setAdmin(allowed)
+    })
+    return () => {
+      live = false
+    }
+  }, [user.id])
+
+  const links = admin ? [...baseLinks, { to: '/admin', label: 'Admin', icon: IconChart }] : baseLinks
+
   return (
     <div className="shell">
       <a className="skip" href="#conteudo">
@@ -55,7 +71,7 @@ export function AppShell({ user, children }) {
       <main className="content" id="conteudo">
         {children}
       </main>
-      <nav className="tabbar" aria-label="Seções">
+      <nav className="tabbar" style={{ gridTemplateColumns: `repeat(${links.length}, 1fr)` }} aria-label="Seções">
         {links.map((link) => {
           const Icon = link.icon
           return (

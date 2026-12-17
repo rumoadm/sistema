@@ -5,9 +5,11 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth'
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { Timestamp, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { createPlan } from '../data/countries'
+import { pathIdFor } from '../features/action/plan'
 import { auth, db } from './firebase'
+import { track, visitorId } from './track'
 
 const listeners = new Set()
 let current = null
@@ -42,6 +44,7 @@ async function toPublic(firebaseUser) {
   if (!firebaseUser) return null
   const snap = await getDoc(userRef(firebaseUser.uid))
   const data = snap.exists() ? snap.data() : {}
+  if (snap.exists()) fillMissing(firebaseUser, data)
   return {
     id: firebaseUser.uid,
     name: data.name || '',
@@ -51,7 +54,16 @@ async function toPublic(firebaseUser) {
     email: firebaseUser.email || '',
     emailVerified: firebaseUser.emailVerified,
     plan: data.plan || null,
+    intake: data.intake || null,
   }
+}
+
+function fillMissing(firebaseUser, data) {
+  const missing = {}
+  const created = firebaseUser.metadata?.creationTime
+  if (!data.createdAt && created) missing.createdAt = Timestamp.fromDate(new Date(created))
+  if (!data.visitorId) missing.visitorId = visitorId()
+  if (Object.keys(missing).length) updateDoc(userRef(firebaseUser.uid), missing).catch(() => {})
 }
 
 onAuthStateChanged(auth, async (firebaseUser) => {
@@ -68,6 +80,7 @@ onAuthStateChanged(auth, async (firebaseUser) => {
           email: firebaseUser.email || '',
           emailVerified: firebaseUser.emailVerified,
           plan: null,
+          intake: null,
         }
       : null
   }
@@ -117,11 +130,12 @@ export async function signup({ firstName, lastName, phone, email, password }) {
       plan: null,
     }
     try {
-      await setDoc(userRef(credential.user.uid), profile)
+      await setDoc(userRef(credential.user.uid), { ...profile, createdAt: serverTimestamp(), visitorId: visitorId() })
     } catch (error) {
       await credential.user.delete().catch(() => {})
       throw error
     }
+    track('signup')
     current = { id: credential.user.uid, ...profile, emailVerified: credential.user.emailVerified }
     emit()
     return { ok: true }
@@ -171,15 +185,52 @@ async function withPlan(change) {
   }
 }
 
+export async function saveIntake(intake) {
+  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar o plano.' }
+  try {
+    await updateDoc(userRef(auth.currentUser.uid), { intake })
+    current = { ...current, intake }
+    emit()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: authMessage(error) }
+  }
+}
+
 export async function choosePath(countryCode, pathId) {
   if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para salvar o caminho.' }
-  const plan = createPlan(countryCode, pathId)
-  if (!plan) return { ok: false, error: 'Esse caminho ainda não está disponível.' }
+  const created = createPlan(countryCode, pathId)
+  if (!created) return { ok: false, error: 'Esse caminho ainda não está disponível.' }
+  const plan = { ...created, createdAt: new Date().toISOString() }
   const previous = current
   current = { ...current, plan }
   emit()
   try {
     await updateDoc(userRef(auth.currentUser.uid), { plan })
+    track('plan_created', { country: plan.countryCode })
+    return { ok: true }
+  } catch (error) {
+    current = previous
+    emit()
+    return { ok: false, error: authMessage(error) }
+  }
+}
+
+export async function startActionPlan(countryCode, answers = {}) {
+  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para salvar o plano.' }
+  const pathId = pathIdFor(answers)
+  const created = createPlan(countryCode, pathId)
+  if (!created) return { ok: false, error: 'Esse destino ainda não está disponível.' }
+  const same =
+    current.plan?.countryCode === created.countryCode && current.plan?.pathId === created.pathId
+  if (same) return { ok: true }
+  const plan = { ...created, createdAt: new Date().toISOString() }
+  const previous = current
+  current = { ...current, plan }
+  emit()
+  try {
+    await updateDoc(userRef(auth.currentUser.uid), { plan })
+    track('plan_created', { country: plan.countryCode })
     return { ok: true }
   } catch (error) {
     current = previous
@@ -208,6 +259,16 @@ export function cycleDocument(documentId) {
 }
 
 export function planStats(plan, path) {
+  if (!path) {
+    return {
+      tasks: [],
+      documents: [],
+      progress: 0,
+      next: null,
+      documentsReady: false,
+      tasksReady: false,
+    }
+  }
   const tasks = path.tasks.map((task) => ({
     ...task,
     done: plan.tasks.find((item) => item.id === task.id)?.done ?? false,

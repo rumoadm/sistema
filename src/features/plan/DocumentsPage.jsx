@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { countryOf, pathOf } from '../../data/countries'
 import { useSession } from '../../app/useSession.jsx'
 import { DOC_STATUS } from '../../lib/format'
@@ -17,6 +18,19 @@ export function DocumentsPage() {
   useEffect(() => {
     document.title = 'Documentos · Rumo'
   }, [])
+
+  if (!path) {
+    return (
+      <div className="page plan">
+        <p className="eyebrow">{country?.name || 'Destino'}</p>
+        <h1>Documentos</h1>
+        <p className="lead">A lista de documentos do caminho abre quando essa rota existir no Rumo. Por enquanto, siga as etapas do plano de ação.</p>
+        <Link className="btn" to="/plano">
+          Voltar ao plano
+        </Link>
+      </div>
+    )
+  }
 
   return (
     <div className="page plan">

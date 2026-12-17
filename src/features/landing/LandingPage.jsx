@@ -4,6 +4,7 @@ import { useSessionState } from '../../app/useSession.jsx'
 import { Flag } from '../../components/Flag'
 import { countries, countryOf } from '../../data/countries'
 import { DOC_STATUS } from '../../lib/format'
+import { track } from '../../lib/track'
 import { scrollToSection, startPath } from './links'
 import { SiteFrame } from './Site'
 
@@ -56,6 +57,7 @@ export function LandingPage() {
 
   useEffect(() => {
     document.title = 'Rumo · Do sonho ao próximo passo.'
+    track('page_view')
   }, [])
 
   useEffect(() => {

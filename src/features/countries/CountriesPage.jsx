@@ -3,7 +3,10 @@ import { Link, Navigate, useMatch, useNavigate, useParams } from 'react-router-d
 import { useSession } from '../../app/useSession.jsx'
 import { Flag } from '../../components/Flag'
 import { countries, countryOf, pathOf } from '../../data/countries'
+import { ActionForm } from '../action/ActionForm'
+import { StartPlanDialog } from '../action/StartPlanDialog'
 import { choosePath } from '../../lib/session'
+import { pathForm, track, trackForm } from '../../lib/track'
 import './countries.css'
 
 export function CountriesPage() {
@@ -18,7 +21,7 @@ export function CountriesPage() {
 
   if (code && !country) return <Navigate to={user ? '/paises' : '/'} replace />
   if (country && about) return <CountryAbout country={country} />
-  if (country) return <PathChoice user={user} country={country} />
+  if (country) return <CountryStart user={user} country={country} />
 
   const current = user.plan ? countryOf(user.plan.countryCode) : null
   const currentPath = user.plan ? pathOf(user.plan) : null
@@ -58,15 +61,28 @@ export function CountriesPage() {
   )
 }
 
-function PathChoice({ user, country }) {
+function CountryStart({ user, country }) {
+  const [showPaths, setShowPaths] = useState(false)
+  if (showPaths) return <PathChoice user={user} country={country} onBack={() => setShowPaths(false)} />
+  return <ActionForm user={user} country={country} onShowPaths={() => setShowPaths(true)} />
+}
+
+function PathChoice({ user, country, onBack }) {
   const navigate = useNavigate()
   const [pending, setPending] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const currentCountry = user.plan ? countryOf(user.plan.countryCode) : null
   const currentPath = user.plan ? pathOf(user.plan) : null
+  const question = pathForm.questions[0].id
+  const hasPaths = country.paths.length > 0
 
-  if (!country.paths.length) {
+  useEffect(() => {
+    track('country_choose', { country: country.code })
+    if (hasPaths) trackForm('form_view', country.code, question)
+  }, [country.code, hasPaths, question])
+
+  if (!hasPaths) {
     return (
       <div className="page countries">
         <span className="flag-hero">
@@ -90,12 +106,15 @@ function PathChoice({ user, country }) {
       setError(result.error)
       return
     }
+    trackForm('form_advance', country.code, question)
     navigate('/plano')
   }
 
   function ask(path) {
+    trackForm('form_answer', country.code, question)
     const same = user.plan?.countryCode === country.code && user.plan?.pathId === path.id
     if (same) {
+      trackForm('form_advance', country.code, question)
       navigate('/plano')
       return
     }
@@ -120,6 +139,11 @@ function PathChoice({ user, country }) {
         {country.from} → {country.code}
       </p>
       <h1>{country.name}</h1>
+      {onBack ? (
+        <button type="button" className="btn ghost" onClick={onBack}>
+          Voltar ao formulário
+        </button>
+      ) : null}
       <p className="lead">
         Qual caminho combina com a sua vida? Trabalho remoto e estudo não pedem a mesma papelada.
       </p>
@@ -171,6 +195,10 @@ function PathChoice({ user, country }) {
 }
 
 function CountryAbout({ country }) {
+  useEffect(() => {
+    track('country_view', { country: country.code })
+  }, [country.code])
+
   if (country.portrait) return <CountryPortrait country={country} />
 
   return (
@@ -194,12 +222,33 @@ function CountryAbout({ country }) {
   )
 }
 
-function chooseLink(user, country) {
-  return user ? `/paises/${country.code}` : '/cadastro'
+function ChooseCountryButton({ country, className = 'btn' }) {
+  const user = useSession()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(0)
+
+  function start() {
+    setOpen(0)
+    if (!user) {
+      navigate('/cadastro')
+      return
+    }
+    navigate(`/paises/${country.code}`, { state: { startPlan: true } })
+  }
+
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen((n) => n + 1)}>
+        Escolher este país
+      </button>
+      {open ? (
+        <StartPlanDialog key={open} country={country} onStart={start} onClose={() => setOpen(0)} />
+      ) : null}
+    </>
+  )
 }
 
 function CountryPortrait({ country }) {
-  const user = useSession()
   const { portrait } = country
   const [openId, setOpenId] = useState(null)
   const [popupId, setPopupId] = useState(null)
@@ -218,9 +267,7 @@ function CountryPortrait({ country }) {
             <Flag code={country.code} />
             <h1>{country.name}</h1>
           </div>
-          <Link className="btn" to={chooseLink(user, country)}>
-            Escolher este país
-          </Link>
+          <ChooseCountryButton country={country} />
         </div>
       </figure>
 
@@ -279,9 +326,7 @@ function CountryPortrait({ country }) {
           <h2>Seu plano começa pela sua história.</h2>
           <p>Ao escolher {country.name}, o próximo passo olha o que você já tem e o que falta.</p>
         </div>
-        <Link className="btn" to={chooseLink(user, country)}>
-          Escolher este país
-        </Link>
+        <ChooseCountryButton country={country} />
       </section>
     </div>
   )
@@ -456,14 +501,11 @@ function titleOnly(item) {
 }
 
 function CountryTitle({ country }) {
-  const user = useSession()
   return (
     <header className="country-title">
       <Flag code={country.code} />
       <h1>{country.name}</h1>
-      <Link className="btn" to={chooseLink(user, country)}>
-        Escolher este país
-      </Link>
+      <ChooseCountryButton country={country} />
     </header>
   )
 }

@@ -61,11 +61,89 @@ export function IconFlag() {
   )
 }
 
+export function IconChart() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M4 20h16" strokeLinecap="round" />
+      <path d="M7 16v-5M12 16V6M17 16v-8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function IconUsers() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3.5 19.5c.7-3 2.9-4.6 5.5-4.6s4.8 1.6 5.5 4.6" strokeLinecap="round" />
+      <path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.9c1.6.6 2.6 2.1 3 4.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function IconCard() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+      <path d="M3 10h18M7 15h4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export function IconFile() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       <path d="M7 3.5h7l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-10.5A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5z" strokeLinejoin="round" />
       <path d="M14 3.5V9h5.5" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function IconPlan() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M8 4.5h9.5A1.5 1.5 0 0 1 19 6v13.5a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19.5V6A1.5 1.5 0 0 1 8 4.5z" strokeLinejoin="round" />
+      <path d="M9.5 9h7M9.5 13h7M9.5 17h4.5" strokeLinecap="round" />
+      <path d="M4.5 8v10.5" strokeLinecap="round" />
+      <circle cx="4.5" cy="8" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="13" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="18" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+export function IconPlane() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)" />
+    </svg>
+  )
+}
+
+export function IconGear() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path
+        d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6.1 6.1l1.6 1.6M16.3 16.3l1.6 1.6M17.9 6.1l-1.6 1.6M7.7 16.3l-1.6 1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+export function IconChevron() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function IconCompass() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m14.8 9.2-1.4 4.2-4.2 1.4 1.4-4.2z" strokeLinejoin="round" />
     </svg>
   )
 }

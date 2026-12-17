@@ -1,9 +1,16 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { AdminGate } from '../features/admin/AdminGate'
+import { BillingPage } from '../features/admin/BillingPage'
+import { FormsPage } from '../features/admin/FormsPage'
+import { OverviewPage } from '../features/admin/OverviewPage'
+import { PeoplePage } from '../features/admin/PeoplePage'
+import { PersonPage } from '../features/admin/PersonPage'
 import { ForgotPage } from '../features/auth/ForgotPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { CountriesPage } from '../features/countries/CountriesPage'
+import { ActionPlanPage } from '../features/dashboard/ActionPlanPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { LandingPage } from '../features/landing/LandingPage'
 import { SiteFrame } from '../features/landing/Site'
@@ -52,7 +59,9 @@ function Open() {
 
 function Planned() {
   const { user } = useSessionState()
-  if (!user?.plan?.countryCode) return <Navigate to="/paises" replace />
+  const hasPlan = Boolean(user?.plan?.countryCode)
+  const hasIntake = user?.intake?.status === 'done' && Boolean(user?.intake?.countryCode)
+  if (!hasPlan && !hasIntake) return <Navigate to="/paises" replace />
   return <Outlet />
 }
 
@@ -92,9 +101,17 @@ export default function App() {
         <Route path="/paises/:code" element={<CountriesPage />} />
         <Route element={<Planned />}>
           <Route path="/plano" element={<DashboardPage />} />
+          <Route path="/plano/tarefas" element={<ActionPlanPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/documentos" element={<DocumentsPage />} />
         </Route>
+      </Route>
+      <Route path="/admin" element={<AdminGate />}>
+        <Route index element={<OverviewPage />} />
+        <Route path="pessoas" element={<PeoplePage />} />
+        <Route path="pessoas/:id" element={<PersonPage />} />
+        <Route path="formularios" element={<FormsPage />} />
+        <Route path="assinaturas" element={<BillingPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,8 +1,45 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function shortText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    function validEvent() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['type', 'at', 'visitorId', 'device'])
+        && d.keys().hasOnly(['type', 'at', 'visitorId', 'device', 'uid', 'country', 'form', 'formVersion', 'question'])
+        && d.type in ['page_view', 'signup', 'country_view', 'country_choose', 'form_view', 'form_answer', 'form_advance', 'plan_created']
+        && d.at == request.time
+        && shortText(d.visitorId, 40)
+        && d.device in ['celular', 'computador']
+        && (!('uid' in d) || (signedIn() && d.uid == request.auth.uid))
+        && (!('country' in d) || shortText(d.country, 4))
+        && (!('form' in d) || shortText(d.form, 40))
+        && (!('formVersion' in d) || shortText(d.formVersion, 20))
+        && (!('question' in d) || shortText(d.question, 60));
+    }
+
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if (signedIn() && request.auth.uid == userId) || isAdmin();
+      allow write: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /admins/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /events/{eventId} {
+      allow create: if validEvent();
+      allow read: if isAdmin();
     }
   }
 }

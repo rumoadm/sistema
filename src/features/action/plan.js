@@ -1,0 +1,918 @@
+export const states = [
+  ['AC', 'Acre'],
+  ['AL', 'Alagoas'],
+  ['AP', 'Amapá'],
+  ['AM', 'Amazonas'],
+  ['BA', 'Bahia'],
+  ['CE', 'Ceará'],
+  ['DF', 'Distrito Federal'],
+  ['ES', 'Espírito Santo'],
+  ['GO', 'Goiás'],
+  ['MA', 'Maranhão'],
+  ['MT', 'Mato Grosso'],
+  ['MS', 'Mato Grosso do Sul'],
+  ['MG', 'Minas Gerais'],
+  ['PA', 'Pará'],
+  ['PB', 'Paraíba'],
+  ['PR', 'Paraná'],
+  ['PE', 'Pernambuco'],
+  ['PI', 'Piauí'],
+  ['RJ', 'Rio de Janeiro'],
+  ['RN', 'Rio Grande do Norte'],
+  ['RS', 'Rio Grande do Sul'],
+  ['RO', 'Rondônia'],
+  ['RR', 'Roraima'],
+  ['SC', 'Santa Catarina'],
+  ['SP', 'São Paulo'],
+  ['SE', 'Sergipe'],
+  ['TO', 'Tocantins'],
+]
+
+const stateName = Object.fromEntries(states)
+
+const incomeLabel = {
+  ate10: 'até R$ 10 mil',
+  '10a20': 'R$ 10 a 20 mil',
+  '20a30': 'R$ 20 a 30 mil',
+  acima30: 'acima de R$ 30 mil',
+}
+
+const certLabel = {
+  solteiro: 'Certidão de nascimento recente',
+  casado: 'Certidão de casamento recente',
+  uniao: 'Certidão de união estável ou de casamento recente',
+  divorciado: 'Certidão de casamento com a averbação do divórcio',
+  viuvo: 'Certidão de casamento com a averbação do óbito',
+}
+
+function choice(id, title, hint, options) {
+  return { id, kind: 'choice', field: id, title, hint, options }
+}
+
+export function haveOptions(country, answers) {
+  const options = []
+  if (answers.passport === 'valido') {
+    options.push({ id: 'passaporte', label: 'Passaporte válido por mais de 1 ano' })
+  }
+  options.push({ id: 'certidao', label: certLabel[answers.civil] || 'Certidão recente' })
+  options.push({ id: 'diploma', label: 'Diploma em mãos' })
+  if (country.code === 'PT') {
+    options.push({ id: 'antecedentes', label: 'Certidão de antecedentes da Polícia Federal' })
+  }
+  options.push({ id: 'nada', label: 'Nada disso' })
+  return options
+}
+
+export function stepsFor(country, answers) {
+  const portugal = country.code === 'PT'
+  const steps = [
+    choice('passport', 'Você tem passaporte brasileiro?', 'Sem ele, ou com validade curta, este é o primeiro passo do plano.', [
+      { id: 'nao', label: 'Não tenho' },
+      { id: 'curto', label: 'Tenho, e vence em menos de 1 ano' },
+      { id: 'valido', label: 'Tenho, válido por mais de 1 ano' },
+    ]),
+    {
+      id: 'place',
+      kind: 'place',
+      title: 'Em qual cidade e estado você mora?',
+      hint: 'A cidade indica o posto do passaporte, o consulado do seu estado e, mais para frente, a rota de voo.',
+    },
+    {
+      id: 'name',
+      kind: 'text',
+      field: 'name',
+      title: 'Qual é o seu nome completo?',
+      hint:
+        answers.passport === 'nao'
+          ? 'Está igual no seu documento de identidade? O plano confere esse nome em todos os papéis.'
+          : 'Está igual no passaporte? O plano confere esse nome em todos os papéis.',
+      label: 'Nome completo',
+    },
+    choice('civil', 'Qual é o seu estado civil?', 'A resposta escolhe a certidão que entra no plano.', [
+      { id: 'solteiro', label: 'Solteiro(a)' },
+      { id: 'casado', label: 'Casado(a)' },
+      { id: 'divorciado', label: 'Divorciado(a)' },
+      { id: 'viuvo', label: 'Viúvo(a)' },
+    ]),
+  ]
+
+  if (answers.civil === 'casado' || answers.civil === 'divorciado' || answers.civil === 'viuvo') {
+    const nameChangeTitle = {
+      casado: 'O seu nome mudou depois do casamento?',
+      divorciado: 'O seu nome mudou depois do divórcio?',
+      viuvo: 'O seu nome mudou depois de ficar viúvo(a)?',
+    }[answers.civil]
+    steps.push(
+      choice('nameChange', nameChangeTitle, 'Se mudou, o plano confere se o documento já está no nome atual.', [
+        { id: 'sim', label: 'Sim, o nome mudou' },
+        { id: 'nao', label: 'Não, o nome não mudou' },
+      ]),
+    )
+    if (answers.nameChange === 'sim') {
+      const docWord = answers.passport === 'nao' ? 'documento de identidade' : 'passaporte'
+      steps.push(
+        choice(
+          'nameDoc',
+          `O ${docWord} já está com o seu nome alterado?`,
+          `Se ficou no nome antigo, atualizar o ${docWord} vem antes de traduzir qualquer papel.`,
+          [
+            { id: 'antigo', label: `Ainda está no nome antigo` },
+            { id: 'atual', label: `Já está no nome atual` },
+          ],
+        ),
+      )
+    }
+  }
+
+  steps.push(
+    {
+      id: 'identity',
+      kind: 'identity',
+      title: 'Data de nascimento e sexo no documento',
+      hint: 'A idade e o sexo do documento definem a quitação militar na lista do passaporte.',
+    },
+    choice(
+      'sustain',
+      `Como você vai se sustentar em ${country.name}?`,
+      'Cada resposta abre um caminho. Se a rota ainda não existir no Rumo, o plano segue com passaporte e certidões.',
+      [
+        { id: 'remoto', label: 'Trabalho remoto' },
+        { id: 'emprego', label: 'Vou procurar emprego lá' },
+        { id: 'empreender', label: 'Vou empreender' },
+        { id: 'indeciso', label: 'Ainda não sei' },
+      ],
+    ),
+  )
+
+  if (answers.sustain === 'emprego') {
+    steps.push(
+      choice(
+        'jobKnown',
+        'Já sabe em qual área pretende procurar emprego?',
+        'Se já tiver a área em mente, o plano guarda. Se ainda não, pode seguir sem definir agora.',
+        [
+          { id: 'sim', label: 'Sim' },
+          { id: 'nao', label: 'Não sei' },
+        ],
+      ),
+    )
+    if (answers.jobKnown === 'sim') {
+      steps.push({
+        id: 'job',
+        kind: 'text',
+        field: 'job',
+        title: 'Em qual área você pretende procurar?',
+        hint: 'Pode ser o ofício ou o setor. Essa busca entra no plano quando a rota abrir.',
+        label: 'Área',
+      })
+    }
+  }
+
+  if (answers.sustain === 'indeciso') {
+    steps.push({
+      id: 'job',
+      kind: 'text',
+      field: 'job',
+      title: 'O que você faz hoje?',
+      hint: 'A profissão fica no plano. Uma lista de contatos no destino só entra quando essa rota existir.',
+      label: 'Profissão',
+    })
+  }
+
+  if (answers.sustain === 'empreender') {
+    steps.push(
+      choice(
+        'ventureKnown',
+        'Você já sabe com o que vai empreender?',
+        'Se já tiver o negócio em mente, o plano guarda. Se ainda não, você escolhe o que quer estudar primeiro.',
+        [
+          { id: 'sim', label: 'Sim' },
+          { id: 'nao', label: 'Ainda não' },
+        ],
+      ),
+    )
+    if (answers.ventureKnown === 'sim') {
+      steps.push({
+        id: 'venture',
+        kind: 'text',
+        field: 'venture',
+        title: 'Com o que você vai empreender?',
+        hint: 'Pode ser o ofício, o produto ou o tipo de negócio. O plano usa isso quando a rota de empreender abrir.',
+      })
+    }
+    if (answers.ventureKnown === 'nao') {
+      steps.push({
+        id: 'ventureExplore',
+        kind: 'picks',
+        field: 'ventureExplore',
+        title: 'Quais caminhos você quer estudar primeiro?',
+        hint: 'Marque um ou mais. O plano traz o estudo dessas opções; depois você aprofunda o que fizer sentido.',
+        options: [
+          { id: 'servicos', label: 'Serviços locais (salão, estética, limpeza, reformas…)' },
+          { id: 'comida', label: 'Comida e bebida' },
+          { id: 'comercio', label: 'Comércio ou loja' },
+          { id: 'digital', label: 'Negócio digital ou online' },
+          { id: 'descobrir', label: 'Ainda quero descobrir do zero' },
+        ],
+      })
+    }
+  }
+
+  steps.push(
+    choice(
+      'reserve',
+      `Você tem ou pretende ter uma reserva de emergência para passar um tempo em ${country.name}?`,
+      'É o dinheiro para se manter nos primeiros meses. Ajuda a organizar a meta sem apertar o calendário sem necessidade.',
+      [
+        { id: 'tenho', label: 'Já tenho' },
+        { id: 'pretendo', label: 'Pretendo juntar' },
+        { id: 'nao', label: 'Ainda não' },
+      ],
+    ),
+    choice(
+      'income',
+      'Qual é a sua renda mensal?',
+      'Recomendamos responder: com a renda, conseguimos te ajudar a organizar as finanças junto com a reserva de emergência. Se preferir, pode pular.',
+      [
+        { id: 'ate10', label: 'Até R$ 10 mil' },
+        { id: '10a20', label: 'R$ 10 a 20 mil' },
+        { id: '20a30', label: 'R$ 20 a 30 mil' },
+        { id: 'acima30', label: 'Acima de R$ 30 mil' },
+        { id: 'pular', label: 'Prefiro não falar' },
+      ],
+    ),
+  )
+
+  if (answers.income && answers.income !== 'pular') {
+    steps.push(
+      choice(
+        'saveMonth',
+        'Hoje, após pagar suas contas e despesas, você já consegue guardar alguma coisa?',
+        'Isso ajuda a ver o ritmo da reserva de emergência no mês.',
+        [
+          { id: 'sim', label: 'Sim, consigo guardar' },
+          { id: 'as-vezes', label: 'Às vezes' },
+          { id: 'nao', label: 'Ainda não' },
+        ],
+      ),
+    )
+  }
+
+  if (answers.sustain === 'estudo' || answers.sustain === 'remoto') {
+    steps.push({
+      id: 'education',
+      kind: 'education',
+      title: 'Qual é a sua formação?',
+      hint: 'Curso superior ou acima coloca apostila, tradução e reconhecimento no plano, depois da conferência do nome.',
+    })
+  }
+
+  steps.push(
+    {
+      id: 'when',
+      kind: 'when',
+      title: 'Quando você quer se mudar?',
+      hint: 'O prazo ordena a lista. Sem data, o plano não aperta o calendário. Se já tiver o dia, informe.',
+      options: [
+        { id: '6m', label: 'Até 6 meses' },
+        { id: '12m', label: '6 a 12 meses' },
+        { id: '2a', label: '1 a 2 anos' },
+        { id: 'data', label: 'Data específica' },
+        { id: 'sem-data', label: 'Ainda sem data' },
+      ],
+    },
+    {
+      id: 'have',
+      kind: 'have',
+      title: 'Marque quais dos documentos você já tem?',
+      hint: 'Pode marcar mais de um. O que estiver marcado nasce concluído no plano.',
+    },
+  )
+
+  if (portugal) {
+    steps.push(
+      {
+        id: 'party',
+        kind: 'party',
+        title: 'Quem vai com você?',
+        hint: 'Cada pessoa ganha passaporte no plano. Filho que não viaja com os dois pais precisa de autorização.',
+      },
+      choice(
+        'cdam',
+        'Você já tem o certificado de saúde para Portugal?',
+        'É o CDAM (antigo PB4): um documento gratuito do Ministério da Saúde do Brasil que ajuda no atendimento médico em Portugal. Quase ninguém tem no começo. Se não tiver, o plano inclui pedi-lo ou contratar um seguro de viagem.',
+        [
+          { id: 'tenho', label: 'Já tenho' },
+          { id: 'nao', label: 'Ainda não' },
+          { id: 'nao-sei', label: 'Não sei o que é' },
+        ],
+      ),
+      choice('descent', 'Você tem pai, mãe, avô ou avó portuguesa?', 'Pai ou mãe é um caminho. Avô ou avó é outro. Bisavô não abre os dois. O plano não promete cidadania.', [
+        { id: 'pais', label: 'Sim, pai ou mãe' },
+        { id: 'avos', label: 'Sim, avô ou avó' },
+        { id: 'distante', label: 'Só bisavô ou alguém mais distante' },
+        { id: 'nao', label: 'Não' },
+        { id: 'nao-sei', label: 'Não sei' },
+      ]),
+    )
+    if (answers.descent === 'pais' || answers.descent === 'avos') {
+      steps.push(
+        choice('certificate', 'Você já tem a certidão de nascimento dessa pessoa?', 'Sem a certidão, ela vem antes do pedido de nacionalidade.', [
+          { id: 'tenho', label: 'Já tenho' },
+          { id: 'nao', label: 'Ainda não' },
+        ]),
+      )
+    }
+  }
+
+  return steps
+}
+
+export function ageAt(iso, now) {
+  if (!iso) return null
+  const born = new Date(`${iso}T12:00:00`)
+  if (Number.isNaN(born.getTime())) return null
+  let age = now.getFullYear() - born.getFullYear()
+  const month = now.getMonth() - born.getMonth()
+  if (month < 0 || (month === 0 && now.getDate() < born.getDate())) age -= 1
+  return age
+}
+
+export function stepReady(step, answers, now) {
+  if (step.kind === 'choice') return Boolean(answers[step.field])
+  if (step.kind === 'text') return String(answers[step.field] || '').trim().length >= 3
+  if (step.kind === 'place') return String(answers.city || '').trim().length >= 2 && Boolean(answers.state)
+  if (step.kind === 'identity') {
+    const age = ageAt(answers.birth, now)
+    return age != null && age >= 0 && age < 120 && Boolean(answers.sex)
+  }
+  if (step.kind === 'education') {
+    const years = Number(answers.years)
+    return (
+      Boolean(answers.education) &&
+      String(answers.area || '').trim().length >= 2 &&
+      String(answers.years || '') !== '' &&
+      years >= 0 &&
+      years <= 60
+    )
+  }
+  if (step.kind === 'when') {
+    if (!answers.when) return false
+    if (answers.when !== 'data') return true
+    return Boolean(answers.moveDate) && isMoveDate(answers.moveDate, now)
+  }
+  if (step.kind === 'have') return Array.isArray(answers.have) && answers.have.length > 0
+  if (step.kind === 'picks') {
+    return Array.isArray(answers[step.field]) && answers[step.field].length > 0
+  }
+  if (step.kind === 'party') {
+    if (!answers.party) return false
+    if (answers.party === 'filhos' || answers.party === 'ambos') {
+      const kids = Number(answers.kids)
+      return kids >= 1 && kids <= 8
+    }
+    return true
+  }
+  return false
+}
+
+function has(answers, id) {
+  return Array.isArray(answers.have) && answers.have.includes(id)
+}
+
+function placeOf(answers) {
+  const city = String(answers.city || '').trim()
+  const state = stateName[answers.state] || answers.state || ''
+  return state ? `${city}, ${state}` : city
+}
+
+export function buildPlan(country, answers, now) {
+  const steps = []
+  const notes = []
+  const place = placeOf(answers)
+  const portugal = country.code === 'PT'
+  const name = String(answers.name || '').trim()
+  const age = ageAt(answers.birth, now)
+  const oldName = answers.nameDoc === 'antigo' || answers.nameChange === 'sim-antigo'
+  const cert = certLabel[answers.civil] || 'Certidão'
+
+  if (answers.passport === 'nao' && oldName) {
+    steps.push({
+      id: 'passaporte',
+      title: 'Emitir o passaporte já no nome atual',
+      detail: `A certidão entra antes do agendamento em ${place}. O posto da região aparece quando tivermos a lista da Polícia Federal.`,
+      done: false,
+    })
+  } else if (oldName) {
+    steps.push({
+      id: 'passaporte',
+      title: 'Atualizar o passaporte para o nome atual',
+      detail: `Leve ${cert.toLowerCase()} ao agendamento em ${place}. Enquanto o passaporte estiver no nome antigo, tradução e pedido ficam para depois.`,
+      done: false,
+    })
+  } else if (answers.passport === 'nao') {
+    steps.push({
+      id: 'passaporte',
+      title: 'Emitir o passaporte na Polícia Federal',
+      detail: `Agende a partir de ${place}. O posto da região entra com a lista oficial.`,
+      done: false,
+    })
+  } else if (answers.passport === 'curto') {
+    steps.push({
+      id: 'passaporte',
+      title: 'Renovar o passaporte antes do pedido',
+      detail: portugal
+        ? `O visto pede validade de mais de 3 meses além da estada. O plano renova quando falta menos de 1 ano. Agende em ${place}.`
+        : `Agende a renovação em ${place}. O posto da região entra com a lista oficial.`,
+      done: false,
+    })
+  } else {
+    steps.push({
+      id: 'passaporte',
+      title: 'Passaporte válido',
+      detail: portugal
+        ? 'Válido por mais de 1 ano. No visto, a regra é mais de 3 meses além da estada prevista.'
+        : 'Válido por mais de 1 ano. Este passo começa concluído.',
+      done: true,
+    })
+  }
+
+  steps.push({
+    id: 'certidao',
+    title: cert,
+    detail: 'Ela comprova o estado civil e o nome que deve aparecer nos outros documentos.',
+    done: has(answers, 'certidao'),
+  })
+
+  steps.push({
+    id: 'nome',
+    title: `Conferir o nome ${name} em todos os papéis`,
+    detail: 'Passaporte, certidão e diploma precisam coincidir antes de qualquer tradução ou apostila.',
+    done: !oldName && has(answers, 'certidao') && answers.passport === 'valido',
+  })
+
+  if (answers.sex === 'masculino' && age != null && age >= 19 && age <= 45) {
+    steps.push({
+      id: 'militar',
+      title: 'Tirar a quitação militar',
+      detail: 'Para homens de 19 a 45 anos, ela entra na lista do passaporte.',
+      done: false,
+    })
+  }
+
+  if (answers.sustain === 'estudo' || answers.sustain === 'remoto') {
+    const superior = answers.education === 'superior' || answers.education === 'pos'
+    if (superior) {
+      steps.push({
+        id: 'diploma',
+        title: 'Apostilar, traduzir e reconhecer o diploma',
+        detail: `Área: ${String(answers.area || '').trim()}. ${answers.years} anos de experiência. A conferência do nome vem antes da apostila.`,
+        done: has(answers, 'diploma') && !oldName,
+      })
+    }
+  }
+
+  if (answers.sustain === 'estudo') {
+    steps.push({
+      id: 'rota',
+      title: 'Conseguir o aceite de uma instituição',
+      detail: `O visto de estudo para ${country.name} não começa antes do aceite. O Rumo não promete o visto.`,
+      done: false,
+    })
+  } else if (answers.sustain === 'remoto') {
+    steps.push({
+      id: 'rota',
+      title: 'Reunir a prova de trabalho para fora do país',
+      detail: `Este caminho é para quem já trabalha para clientes de fora de ${country.name}.`,
+      done: false,
+    })
+  } else if (answers.sustain === 'empreender') {
+    const idea = String(answers.venture || '').trim()
+    const explore = ventureExploreLabels(answers.ventureExplore)
+    if (answers.ventureKnown === 'sim' && idea) {
+      steps.push({
+        id: 'rota',
+        title: `Preparar o negócio: ${idea}`,
+        detail: `Passaporte e certidões seguem. Quando a rota de empreender em ${country.name} abrir no Rumo, entra o caminho para esse negócio.`,
+        done: false,
+      })
+    } else {
+      steps.push({
+        id: 'rota',
+        title: 'Estudar opções de empreender',
+        detail: explore.length
+          ? `Comece por: ${explore.join(', ')}. Passaporte e certidões seguem. Depois o Rumo aprofunda o caminho escolhido.`
+          : `Escolha um caminho de negócio para estudar. Passaporte e certidões seguem. Depois o Rumo aprofunda a rota de empreender em ${country.name}.`,
+        done: false,
+      })
+    }
+  } else if (answers.sustain === 'emprego') {
+    const job = String(answers.job || '').trim()
+    steps.push({
+      id: 'rota',
+      title: `Montar a busca de emprego em ${country.name}`,
+      detail: job
+        ? `Área em vista: ${job}. Em breve o Rumo mostra como procurar vagas nesse campo. Por enquanto, passaporte e certidões seguem.`
+        : `Você ainda não definiu a área. Em breve o Rumo mostra como procurar emprego em ${country.name}. Por enquanto, passaporte e certidões seguem.`,
+      done: false,
+    })
+  } else {
+    const job = String(answers.job || '').trim()
+    steps.push({
+      id: 'rota',
+      title: 'Rota do destino ainda fechada',
+      detail: job
+        ? `Você trabalha como ${job}. Passaporte e certidões seguem. A rota para exercer isso em ${country.name} fica fechada até existir no Rumo.`
+        : `Passaporte e certidões seguem. Esta forma de se sustentar em ${country.name} ainda não tem caminho no Rumo.`,
+      done: false,
+    })
+  }
+
+  if (portugal) {
+    if (age == null || age >= 16) {
+      steps.push({
+        id: 'antecedentes',
+        title: 'Pedir a certidão de antecedentes perto do visto',
+        detail: 'Maiores de 16 anos precisam dela com apostila. O Consulado em Curitiba informa que o documento vale 90 dias.',
+        done: has(answers, 'antecedentes'),
+      })
+    }
+
+    if (answers.cdam === 'tenho') {
+      steps.push({
+        id: 'cdam',
+        title: 'Levar o CDAM',
+        detail: 'Com residência, valide o certificado num centro de saúde para obter o número de utente.',
+        done: true,
+      })
+    } else {
+      steps.push({
+        id: 'cdam',
+        title: 'Pedir o CDAM ou contratar o seguro',
+        detail:
+          'Brasileiro pede o CDAM no Ministério da Saúde, com RG, CPF, passaporte válido e comprovante de residência. Sem ele, inclua um seguro com assistência médica urgente e repatriamento.',
+        done: false,
+      })
+    }
+
+    if (answers.descent === 'pais' || answers.descent === 'avos') {
+      const who = answers.descent === 'pais' ? 'do pai ou da mãe' : 'sua, do seu pai ou da sua mãe, e do avô ou da avó'
+      steps.push({
+        id: 'cidadania',
+        title: answers.descent === 'pais' ? 'Declarar a nacionalidade como filho de português' : 'Reunir o pedido como neto de português',
+        detail:
+          answers.certificate === 'tenho'
+            ? `A certidão ${who} já está em mãos. O visto de residência continua até a nacionalidade ser concedida.`
+            : `Primeiro, a certidão de nascimento ${who}, apostilada e traduzida se for brasileira. O visto continua em paralelo.`,
+        done: false,
+      })
+    } else if (answers.descent === 'nao-sei') {
+      steps.push({
+        id: 'cidadania',
+        title: 'Descobrir quem na família é português',
+        detail: 'Pergunte se foi pai, mãe, avô ou avó. A lista de certidões só aparece depois dessa resposta.',
+        done: false,
+      })
+    }
+
+    if (answers.party === 'conjuge' || answers.party === 'ambos') {
+      steps.push({
+        id: 'conjuge',
+        title: 'Passaporte de quem vai junto',
+        detail: 'Cônjuge ou companheiro(a) entra com o próprio passaporte e a própria conferência de nome.',
+        done: false,
+      })
+    }
+    if (answers.party === 'filhos' || answers.party === 'ambos') {
+      const kids = Number(answers.kids)
+      steps.push({
+        id: 'filhos',
+        title: kids === 1 ? 'Passaporte do filho' : `Passaporte dos ${kids} filhos`,
+        detail: 'Se algum filho não viajar com os dois pais, providencie a autorização de viagem.',
+        done: false,
+      })
+    }
+
+    steps.push({
+      id: 'consulado',
+      title: `Conferir o consulado que atende ${stateName[answers.state] || 'o seu estado'}`,
+      detail: 'O pedido de visto é no posto de Portugal que cobre o estado onde você mora, com agendamento. O plano nomeia o consulado quando tivermos a lista oficial.',
+      done: false,
+    })
+  }
+
+  if (answers.reserve === 'tenho') {
+    steps.push({
+      id: 'reserva-saldo',
+      title: 'Anotar quanto você já tem na reserva',
+      detail: 'Saber o valor de hoje ajuda a ver o que ainda falta para os primeiros meses no destino.',
+      done: false,
+    })
+    steps.push({
+      id: 'reserva-meta',
+      title: 'Conferir se a reserva cobre a meta',
+      detail: 'Compare o que você já tem com o custo dos primeiros meses. Se faltar, defina quanto ainda precisa juntar.',
+      done: false,
+    })
+  } else {
+    steps.push({
+      id: 'reserva-meta',
+      title: 'Definir a meta da reserva de emergência',
+      detail:
+        answers.reserve === 'pretendo'
+          ? 'É o dinheiro para se manter nos primeiros meses. Escolha um valor que caiba no seu prazo de mudança.'
+          : 'Comece por uma meta simples para os primeiros meses no destino. A reserva organiza o ritmo da mudança.',
+      done: false,
+    })
+  }
+
+  if (answers.reserve === 'tenho' && answers.saveMonth && answers.saveMonth !== 'nao') {
+    steps.push({
+      id: 'reserva-mensal',
+      title: 'Manter o ritmo de guardar',
+      detail: 'Mesmo com reserva, continuar guardando um pouco por mês ajuda se a mudança atrasar ou o custo subir.',
+      done: false,
+    })
+  } else if (answers.reserve !== 'tenho') {
+    if (answers.saveMonth === 'sim') {
+      steps.push({
+        id: 'reserva-mensal',
+        title: 'Transformar o que sobra em meta mensal',
+        detail: 'Você já consegue guardar depois das contas. Fixe um valor por mês até chegar na meta da reserva.',
+        done: false,
+      })
+    } else if (answers.saveMonth === 'as-vezes') {
+      steps.push({
+        id: 'reserva-mensal',
+        title: 'Criar um valor pequeno e fixo no mês',
+        detail: 'Você guarda às vezes. Um valor baixo e constante costuma funcionar melhor do que esperar sobrar muito.',
+        done: false,
+      })
+    } else if (answers.saveMonth === 'nao') {
+      steps.push({
+        id: 'reserva-mensal',
+        title: 'Revisar despesas para abrir espaço de guardar',
+        detail: 'Ainda não sobra no mês. Antes de apertar a meta da mudança, veja o que dá para ajustar nas contas.',
+        done: false,
+      })
+    } else {
+      steps.push({
+        id: 'reserva-mensal',
+        title: 'Definir quanto guardar por mês',
+        detail: 'Com a meta na mão, escolha um valor mensal que caiba na sua renda até a mudança.',
+        done: false,
+      })
+    }
+  }
+
+  if (portugal) {
+    steps.push({
+      id: 'meios',
+      title: 'Conferir a referência de meios do visto',
+      detail:
+        'Em 2026, a referência pública é 920 € por mês: 100% no primeiro adulto, 50% em cada adulto a mais e 30% em cada filho. O consulado é quem decide se chega.',
+      done: false,
+    })
+  }
+
+  if (answers.income && answers.income !== 'pular') {
+    notes.push(`Renda informada: ${incomeLabel[answers.income]}. Use a aba Reserva para organizar a meta com o que cabe no mês.`)
+  } else if (answers.income === 'pular') {
+    notes.push('Renda não informada. Na aba Reserva você ainda organiza a meta pelo valor mensal que quiser guardar.')
+  }
+
+  const soon =
+    answers.when === '6m' || (answers.when === 'data' && isWithinMonths(answers.moveDate, now, 6))
+  const urgent = soon && (answers.passport !== 'valido' || oldName)
+  return {
+    steps,
+    notes,
+    alert: urgent ? 'O passaporte é o item mais demorado. Agende esta semana.' : '',
+  }
+}
+
+export function isMoveDate(iso, now) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return false
+  const date = new Date(`${iso}T12:00:00`)
+  if (Number.isNaN(date.getTime())) return false
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const limit = new Date(now.getFullYear() + 10, now.getMonth(), now.getDate())
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  return day >= today && day <= limit
+}
+
+function isWithinMonths(iso, now, months) {
+  if (!isMoveDate(iso, now)) return false
+  const date = new Date(`${iso}T12:00:00`)
+  const limit = new Date(now.getFullYear(), now.getMonth() + months, now.getDate())
+  return date <= limit
+}
+
+export function pathIdFor(answers) {
+  if (answers.sustain === 'remoto' || answers.sustain === 'estudo') return answers.sustain
+  return null
+}
+
+const stageOrder = [
+  { id: 'docs', title: 'Documentos' },
+  { id: 'rota', title: 'Sua rota' },
+  { id: 'reserva', title: 'Reserva' },
+  { id: 'familia', title: 'Quem vai junto' },
+  { id: 'visto', title: 'Visto e chegada' },
+]
+
+const stageByStep = {
+  passaporte: 'docs',
+  certidao: 'docs',
+  nome: 'docs',
+  militar: 'docs',
+  diploma: 'docs',
+  antecedentes: 'docs',
+  cdam: 'docs',
+  rota: 'rota',
+  cidadania: 'rota',
+  'reserva-saldo': 'reserva',
+  'reserva-meta': 'reserva',
+  'reserva-mensal': 'reserva',
+  meios: 'reserva',
+  conjuge: 'familia',
+  filhos: 'familia',
+  consulado: 'visto',
+}
+
+export function planStages(plan) {
+  const buckets = Object.fromEntries(stageOrder.map((stage) => [stage.id, []]))
+  for (const step of plan?.steps || []) {
+    const stageId = stageByStep[step.id] || 'rota'
+    if (!buckets[stageId]) buckets[stageId] = []
+    buckets[stageId].push(step)
+  }
+  return stageOrder
+    .map((stage) => ({ ...stage, steps: buckets[stage.id] || [] }))
+    .filter((stage) => stage.steps.length > 0)
+}
+
+export function actionProgress(plan) {
+  const steps = plan?.steps || []
+  const total = steps.length
+  const done = steps.filter((step) => step.done).length
+  const next = steps.find((step) => !step.done) || null
+  return {
+    total,
+    done,
+    progress: total ? Math.round((done / total) * 100) : 0,
+    next,
+  }
+}
+
+export function financeSummary(answers = {}) {
+  const cards = []
+  const reserve = { tenho: 'Já tem', pretendo: 'Pretende juntar', nao: 'Ainda não' }[answers.reserve]
+  if (reserve) cards.push({ id: 'reserve', label: 'Reserva', value: reserve })
+  if (answers.income === 'pular') {
+    cards.push({ id: 'income', label: 'Renda', value: 'Preferiu não falar' })
+  } else if (incomeLabel[answers.income]) {
+    cards.push({ id: 'income', label: 'Renda', value: incomeLabel[answers.income] })
+  }
+  const save = { sim: 'Consegue guardar', 'as-vezes': 'Guarda às vezes', nao: 'Ainda não guarda' }[answers.saveMonth]
+  if (save) cards.push({ id: 'save', label: 'No mês', value: save })
+  return cards
+}
+
+const passportLabel = {
+  nao: 'Não tem',
+  curto: 'Vence em menos de 1 ano',
+  valido: 'Válido por mais de 1 ano',
+}
+const civilLabel = {
+  solteiro: 'Solteiro(a)',
+  casado: 'Casado(a)',
+  uniao: 'União estável',
+  divorciado: 'Divorciado(a)',
+  viuvo: 'Viúvo(a)',
+}
+const nameChangeLabel = {
+  sim: 'Mudou',
+  nao: 'Não mudou',
+  'sim-antigo': 'Mudou, e o documento está no nome antigo',
+  'sim-atual': 'Mudou, e o documento já está no nome atual',
+}
+const nameDocLabel = {
+  antigo: 'Documento ainda no nome antigo',
+  atual: 'Documento já no nome atual',
+}
+const sexLabel = { feminino: 'Feminino', masculino: 'Masculino', 'nao-informar': 'Preferiu não informar' }
+const sustainLabel = {
+  remoto: 'Trabalho remoto',
+  emprego: 'Vai procurar emprego lá',
+  proposta: 'Já tem proposta',
+  aposentadoria: 'Aposentadoria ou renda passiva',
+  estudo: 'Vai estudar',
+  empreender: 'Vai empreender',
+  indeciso: 'Ainda não sabe',
+}
+const whenLabel = {
+  '6m': 'Até 6 meses',
+  '12m': '6 a 12 meses',
+  '2a': '1 a 2 anos',
+  data: 'Data específica',
+  'sem-data': 'Ainda sem data',
+}
+const partyLabel = {
+  so: 'Só a pessoa',
+  conjuge: 'Com cônjuge ou companheiro(a)',
+  filhos: 'Com filhos',
+  ambos: 'Com cônjuge e filhos',
+}
+const cdamLabel = { tenho: 'Já tem', nao: 'Ainda não', 'nao-sei': 'Não sabe o que é' }
+const descentLabel = {
+  pais: 'Pai ou mãe',
+  avos: 'Avô ou avó',
+  distante: 'Só bisavô ou alguém mais distante',
+  nao: 'Não',
+  'nao-sei': 'Não sabe',
+}
+const levelLabel = {
+  medio: 'Médio',
+  tecnico: 'Técnico',
+  superior: 'Superior completo',
+  pos: 'Pós, mestrado ou doutorado',
+}
+const ventureKnownLabel = { sim: 'Já sabe', nao: 'Ainda não' }
+const ventureExploreLabel = {
+  servicos: 'Serviços locais',
+  comida: 'Comida e bebida',
+  comercio: 'Comércio ou loja',
+  digital: 'Negócio digital ou online',
+  descobrir: 'Descobrir do zero',
+}
+
+function ventureExploreLabels(list) {
+  if (!Array.isArray(list)) return []
+  return list.map((id) => ventureExploreLabel[id]).filter(Boolean)
+}
+
+function dateLabel(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return ''
+  const [year, month, day] = iso.split('-')
+  return `${day}/${month}/${year}`
+}
+
+export function intakeFacts(answers = {}) {
+  if (!answers || typeof answers !== 'object') return []
+  const facts = []
+  const add = (label, value) => {
+    if (value) facts.push({ label, value })
+  }
+  add('Passaporte', passportLabel[answers.passport])
+  const state = stateName[answers.state]
+  add('Onde mora', [answers.city, state].filter(Boolean).join(', '))
+  add('Nome completo', String(answers.name || '').trim())
+  add('Estado civil', civilLabel[answers.civil])
+  add('Mudança de nome', nameChangeLabel[answers.nameChange])
+  add('Documento com o nome', nameDocLabel[answers.nameDoc])
+  add('Nascimento', dateLabel(answers.birth))
+  add('Sexo no documento', sexLabel[answers.sex])
+  add('Como vai se sustentar', sustainLabel[answers.sustain])
+  add(
+    answers.sustain === 'emprego' ? 'Área de emprego' : 'Profissão',
+    answers.jobKnown === 'nao' ? 'Ainda não sabe' : String(answers.job || '').trim(),
+  )
+  add('Já sabe o que empreender', ventureKnownLabel[answers.ventureKnown])
+  add('Negócio', String(answers.venture || '').trim())
+  add('Quer estudar', ventureExploreLabels(answers.ventureExplore).join(', '))
+  add(
+    'Reserva de emergência',
+    { tenho: 'Já tem', pretendo: 'Pretende juntar', nao: 'Ainda não' }[answers.reserve],
+  )
+  add('Renda mensal', answers.income === 'pular' ? 'Preferiu não falar' : incomeLabel[answers.income])
+  add(
+    'Consegue guardar no mês',
+    { sim: 'Sim', 'as-vezes': 'Às vezes', nao: 'Ainda não' }[answers.saveMonth],
+  )
+  add(
+    'Formação',
+    [levelLabel[answers.education], String(answers.area || '').trim(), answers.years ? `${answers.years} anos` : '']
+      .filter(Boolean)
+      .join(' · '),
+  )
+  add(
+    'Quando quer se mudar',
+    answers.when === 'data' ? dateLabel(answers.moveDate) || 'Data específica' : whenLabel[answers.when],
+  )
+  if (Array.isArray(answers.have) && answers.have.length && !answers.have.includes('nada')) {
+    const portugal = Boolean(answers.cdam || answers.descent || answers.party || answers.have.includes('antecedentes'))
+    const owned = haveOptions({ code: portugal ? 'PT' : '' }, answers)
+      .filter((item) => answers.have.includes(item.id) && item.id !== 'nada')
+      .map((item) => item.label)
+    add('Já tem em mãos', owned.join(', '))
+  } else if (answers.have?.includes('nada')) {
+    add('Já tem em mãos', 'Nada disso')
+  }
+  add('Quem vai', partyLabel[answers.party])
+  if (answers.kids) add('Filhos', String(answers.kids))
+  add('CDAM', cdamLabel[answers.cdam])
+  add('Descendência portuguesa', descentLabel[answers.descent])
+  add('Certidão do ascendente', answers.certificate === 'tenho' ? 'Já tem' : answers.certificate === 'nao' ? 'Ainda não' : '')
+  return facts
+}

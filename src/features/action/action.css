@@ -1,0 +1,295 @@
+.action-form {
+  width: min(720px, 100%);
+}
+
+.action-form h1 {
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.af-progress {
+  height: 6px;
+  margin-top: 18px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.af-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--menta);
+}
+
+.af-count {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.af-options {
+  display: grid;
+  gap: 10px;
+}
+
+.af-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.af-option:hover {
+  background: var(--ghost-hover);
+}
+
+.af-option.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.af-check {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  background: var(--field-bg);
+  color: var(--on-accent);
+}
+
+.af-option.on .af-check {
+  border-color: var(--on-accent);
+  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+}
+
+.af-check.on {
+  border-color: var(--on-accent);
+}
+
+.af-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.af-birth::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.af-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.action-form select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.action-form select:focus {
+  border-color: var(--field-focus);
+  outline: 2px solid var(--field-focus);
+  outline-offset: 1px;
+}
+
+.af-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.af-nav .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.af-plan {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 6px 18px;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.af-plan li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0 14px 22px;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+
+.af-plan li:last-child {
+  border-bottom: 0;
+}
+
+.af-plan li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.af-plan li.is-done::before {
+  background: var(--menta);
+}
+
+.af-plan h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.af-plan p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.af-plan li.is-done h2 {
+  color: var(--muted);
+}
+
+.af-alert {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--callout-bg);
+  border: 1px solid var(--callout-line);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.af-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.af-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+dialog.start-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  max-width: calc(100vw - 32px);
+  margin: auto;
+  padding: 28px 24px 24px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+dialog.start-dialog::backdrop {
+  background: color-mix(in srgb, var(--atlantico) 62%, transparent);
+}
+
+dialog.start-dialog .start-dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 0 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--menta) 28%, var(--surface));
+  color: var(--ink);
+}
+
+dialog.start-dialog .eyebrow {
+  margin: 0 40px 10px 0;
+  color: var(--muted);
+}
+
+dialog.start-dialog .start-dialog-why {
+  margin: 0 0 22px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+dialog.start-dialog h1 {
+  margin: 0;
+  padding-right: 8px;
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: clamp(24px, 5vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+dialog.start-dialog .lead {
+  margin: 12px 0 16px;
+  max-width: none;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+dialog.start-dialog .btn {
+  width: 100%;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+dialog.start-dialog .start-dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
