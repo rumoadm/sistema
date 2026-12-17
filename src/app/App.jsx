@@ -16,6 +16,7 @@ import { LandingPage } from '../features/landing/LandingPage'
 import { SiteFrame } from '../features/landing/Site'
 import { ChecklistPage } from '../features/plan/ChecklistPage'
 import { DocumentsPage } from '../features/plan/DocumentsPage'
+import { WorkPage } from '../features/work/WorkPage'
 import { useSessionState } from './useSession.jsx'
 
 function Loading() {
@@ -102,6 +103,7 @@ export default function App() {
         <Route element={<Planned />}>
           <Route path="/plano" element={<DashboardPage />} />
           <Route path="/plano/tarefas" element={<ActionPlanPage />} />
+          <Route path="/trabalho" element={<WorkPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/documentos" element={<DocumentsPage />} />
         </Route>

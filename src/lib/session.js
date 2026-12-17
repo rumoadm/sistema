@@ -55,6 +55,20 @@ async function toPublic(firebaseUser) {
     emailVerified: firebaseUser.emailVerified,
     plan: data.plan || null,
     intake: data.intake || null,
+    finance: normalizeFinance(data.finance),
+  }
+}
+
+function normalizeFinance(value) {
+  if (!value || typeof value !== 'object') return null
+  const goal = Number(value.goal)
+  const saved = Number(value.saved)
+  const monthly = Number(value.monthly)
+  if (!Number.isFinite(goal) || goal <= 0) return null
+  return {
+    goal: Math.round(goal),
+    saved: Number.isFinite(saved) && saved >= 0 ? Math.round(saved) : 0,
+    monthly: Number.isFinite(monthly) && monthly >= 0 ? Math.round(monthly) : 0,
   }
 }
 
@@ -81,6 +95,7 @@ onAuthStateChanged(auth, async (firebaseUser) => {
           emailVerified: firebaseUser.emailVerified,
           plan: null,
           intake: null,
+          finance: null,
         }
       : null
   }
@@ -197,6 +212,23 @@ export async function saveIntake(intake) {
   }
 }
 
+export async function saveFinance({ goal, saved = 0, monthly = 0 }) {
+  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar a meta.' }
+  const finance = normalizeFinance({ goal, saved, monthly })
+  if (!finance) return { ok: false, error: 'Defina uma meta maior que zero.' }
+  const previous = current
+  current = { ...current, finance }
+  emit()
+  try {
+    await updateDoc(userRef(auth.currentUser.uid), { finance })
+    return { ok: true }
+  } catch (error) {
+    current = previous
+    emit()
+    return { ok: false, error: authMessage(error) }
+  }
+}
+
 export async function choosePath(countryCode, pathId) {
   if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para salvar o caminho.' }
   const created = createPlan(countryCode, pathId)
@@ -256,6 +288,27 @@ export function cycleDocument(documentId) {
       return { ...document, status: order[(index + 1) % order.length] }
     }),
   }))
+}
+
+export function toggleActionStep(stepId, currentlyDone) {
+  return withPlan((plan) => ({
+    ...plan,
+    actionChecks: {
+      ...(plan.actionChecks || {}),
+      [stepId]: !currentlyDone,
+    },
+  }))
+}
+
+export function cycleActionDocument(documentId, currentStatus = 'pendente') {
+  const order = ['pendente', 'andamento', 'pronto']
+  return withPlan((plan) => {
+    const docs = { ...(plan.actionDocs || {}) }
+    const current = docs[documentId] || currentStatus
+    const index = Math.max(0, order.indexOf(current))
+    docs[documentId] = order[(index + 1) % order.length]
+    return { ...plan, actionDocs: docs }
+  })
 }
 
 export function planStats(plan, path) {

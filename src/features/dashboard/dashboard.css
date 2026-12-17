@@ -20,20 +20,14 @@
 .dash-hero {
   display: grid;
   gap: 18px;
+  align-items: center;
   margin-bottom: 22px;
-}
-
-.dash-hero-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
 }
 
 .dash-hero-copy {
   display: grid;
-  gap: 4px;
+  gap: 8px;
+  justify-items: start;
   min-width: 0;
 }
 
@@ -47,6 +41,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin-top: 4px;
 }
 
 .dash-route {
@@ -54,10 +49,11 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 16px;
-  row-gap: 12px;
+  column-gap: 12px;
+  row-gap: 10px;
   width: 100%;
-  padding: 22px 22px 16px;
+  min-width: 0;
+  padding: 18px 18px 14px;
   border-radius: var(--radius);
   background: var(--card);
   border: 1px solid var(--line);
@@ -162,9 +158,9 @@
 
 .dash-next {
   display: grid;
-  gap: 10px;
-  align-content: start;
-  padding: 24px 22px;
+  grid-template-rows: minmax(160px, 1.2fr) auto;
+  min-height: 100%;
+  padding: 0;
   background:
     radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--on-accent) 10%, transparent) 0 1px, transparent 1.5px),
     radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--on-accent) 8%, transparent) 0 1px, transparent 1.5px),
@@ -172,6 +168,14 @@
   background-size: 22px 22px, 28px 28px, auto;
   color: var(--on-accent);
   border-color: transparent;
+}
+
+.dash-next-main {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 24px 22px 16px;
+  min-width: 0;
 }
 
 .dash-next .eyebrow {
@@ -193,13 +197,19 @@
   font-size: clamp(24px, 3vw, 34px);
   letter-spacing: -0.03em;
   line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .dash-next-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
-  margin-top: 8px;
+  padding: 16px 18px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--on-accent) 16%, transparent);
 }
 
 .dash-next .btn {
@@ -216,7 +226,7 @@
 
 .dash-dest {
   display: grid;
-  grid-template-rows: minmax(140px, 1fr) auto;
+  grid-template-rows: minmax(160px, 1.2fr) auto;
   background: var(--card);
   color: inherit;
   text-decoration: none;
@@ -227,17 +237,21 @@
   border-color: var(--field-focus);
 }
 
+.dash-dest:hover .dash-dest-link {
+  color: var(--accent);
+}
+
 .dash-dest-photo {
   width: 100%;
   height: 100%;
-  min-height: 148px;
+  min-height: 160px;
   object-fit: cover;
   display: block;
 }
 
 .dash-dest-body {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   padding: 16px 18px 18px;
 }
 
@@ -251,41 +265,511 @@
 .dash-dest h2 {
   margin: 0;
   font-family: var(--font-title);
-  font-size: 26px;
+  font-size: 28px;
   letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
-.dash-dest-row svg {
-  color: var(--muted);
+.dash-dest-link {
+  display: grid;
+  place-items: center;
+  color: var(--menta);
   flex: none;
 }
 
-.dash-dest-facts {
+.dash-dest-meta {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
-.dash-dest-facts li {
+.dash-dest-meta li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  align-items: center;
+  gap: 8px;
   color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dash-dest-meta svg {
+  color: var(--muted);
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.dash-dest-clock {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.dash-finance-card {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 28px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.dash-finance-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dash-finance-title {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dash-finance-piggy {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--menta) 28%, var(--surface));
+  color: var(--atlantico);
+  flex: none;
+}
+
+:root[data-theme='dark'] .dash-finance-piggy {
+  color: var(--menta);
+  background: color-mix(in srgb, var(--menta) 18%, var(--surface));
+}
+
+.dash-finance-head .eyebrow {
+  margin: 0;
+}
+
+.dash-finance-head h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.dash-finance-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dash-finance-empty {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dash-finance-empty:hover {
+  border-color: var(--ink);
+}
+
+.dash-finance-empty-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dash-finance-empty-copy strong {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.dash-finance-empty-copy span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.dash-finance-empty > svg {
+  color: var(--muted);
+  flex: none;
+}
+
+.finance-dialog-note {
+  margin: -8px 0 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.dash-finance-summary {
+  display: grid;
+  gap: 10px;
+}
+
+.dash-finance-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.dash-finance-progress span {
+  display: block;
+  height: 100%;
+  width: var(--finance-progress, 0%);
+  border-radius: inherit;
+  background: var(--menta);
+  transition: width 0.35s ease;
+}
+
+.dash-finance-percent {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dash-finance-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.dash-finance-stats div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.dash-finance-stats dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dash-finance-stats dd {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dash-finance-add {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.dash-finance-add:hover {
+  text-decoration: underline;
+}
+
+.dash-finance-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+  text-decoration: none;
+}
+
+.dash-finance-error {
+  margin: 0;
+  color: var(--danger);
   font-size: 14px;
   font-weight: 600;
 }
 
+.dash-finance-form {
+  display: grid;
+  gap: 12px;
+}
+
+.dash-finance-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dash-finance-form input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dash-finance-form input:focus {
+  outline: 2px solid var(--field-focus);
+  outline-offset: 1px;
+}
+
+dialog.finance-dialog,
+dialog.dash-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: min(460px, calc(100% - 32px));
+  max-height: min(88vh, 720px);
+  margin: auto;
+  padding: 24px 22px 22px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+dialog.dash-dialog-help {
+  width: min(560px, calc(100% - 24px));
+  max-height: min(90vh, 820px);
+}
+
+dialog.finance-dialog::backdrop,
+dialog.dash-dialog::backdrop {
+  background: color-mix(in srgb, var(--atlantico) 62%, transparent);
+}
+
+.finance-dialog-close,
+.dash-dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.finance-dialog .eyebrow,
+.dash-dialog .eyebrow {
+  margin: 0 40px 8px 0;
+}
+
+.finance-dialog h2,
+.dash-dialog h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+
+.finance-dialog-lead,
+.dash-dialog-lead {
+  margin: 10px 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.finance-dialog .btn {
+  width: 100%;
+}
+
+.dash-dialog-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.dash-dialog-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.dash-help-intro {
+  margin: -4px 0 16px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.dash-help-office {
+  margin: 0 0 18px;
+  padding: 14px 14px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 6px;
+}
+
+.dash-help-office-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dash-help-office-name {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  display: grid;
+  gap: 2px;
+}
+
+.dash-help-office-name span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dash-help-office-address,
+.dash-help-office-hours {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.dash-help-office-hours {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dash-help-office-alts {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.dash-help-office-alts strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.dash-help-section {
+  margin: 0 0 16px;
+}
+
+.dash-help-section h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dash-help-section p {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.dash-help-section p:last-child {
+  margin-bottom: 0;
+}
+
+.dash-help-actions {
+  margin: 0;
+  padding: 0 0 0 1.15em;
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.dash-help-tip {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.dash-help-links,
+.dash-help-videos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dash-help-links a,
+.dash-help-videos a {
+  display: inline-flex;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dash-help-links a:hover,
+.dash-help-videos a:hover {
+  text-decoration: underline;
+}
+
 .dash-board {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   margin-bottom: 28px;
 }
 
 .dash-board-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 16px;
 }
 
 .dash-board-head h2 {
@@ -295,68 +779,6 @@
 }
 
 .dash-board-head p {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.dash-board-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--accent);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.dash-board-more:hover {
-  text-decoration: underline;
-}
-
-.dash-board-more-stage {
-  justify-self: start;
-  margin-top: 2px;
-  font-size: 14px;
-}
-
-.dash-focus {
-  display: grid;
-  gap: 14px;
-  padding: 18px 18px 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-
-.dash-focus.is-next {
-  border-color: color-mix(in srgb, var(--menta) 55%, var(--line));
-}
-
-.dash-focus.is-done {
-  opacity: 0.92;
-}
-
-.dash-focus-top {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-}
-
-.dash-focus h3 {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: clamp(22px, 3vw, 28px);
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-
-.dash-focus.is-done h3 {
-  color: var(--muted);
-}
-
-.dash-focus-count {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
@@ -365,46 +787,116 @@
 
 .dash-stage-tabs {
   display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .dash-stage-tab {
   display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  flex: none;
-  padding: 12px 14px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  background: transparent;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
   color: var(--muted);
   font: inherit;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.dash-stage-tab span {
-  font-weight: 700;
-  font-size: 14px;
 }
 
 .dash-stage-tab small {
   font-size: 12px;
   font-weight: 600;
+  opacity: 0.8;
 }
 
 .dash-stage-tab.on {
-  color: var(--ink);
-  border-bottom-color: var(--menta);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .dash-stage-panel {
   display: grid;
   gap: 10px;
+}
+
+.dash-finance-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.dash-finance-inline div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.dash-finance-inline dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dash-finance-inline dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dash-focus {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.dash-focus.is-done {
+  opacity: 0.88;
+}
+
+.dash-focus-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dash-focus h3 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  max-width: 28ch;
+}
+
+.dash-focus.is-done h3 {
+  color: var(--muted);
+}
+
+.dash-focus-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
 }
 
 .dash-finance {
@@ -462,23 +954,48 @@
 }
 
 .dash-steps li {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.dash-step {
+  display: flex;
+  align-items: flex-start;
   gap: 12px;
-  align-items: start;
-  padding: 16px 16px;
+  width: 100%;
+  margin: 0;
+  padding: 14px 14px;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--card);
   box-shadow: var(--shadow);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dash-step:hover {
+  border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+}
+
+.dash-step.is-done .dash-step-mark {
+  background: color-mix(in srgb, var(--menta) 40%, var(--surface));
+  border-color: color-mix(in srgb, var(--menta) 65%, var(--line));
+}
+
+.dash-step.is-next {
+  border-color: color-mix(in srgb, var(--menta) 55%, var(--line));
 }
 
 .dash-step-mark {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-top: 1px;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
   border-radius: 999px;
   background: var(--surface);
   border: 1.5px solid var(--line);
@@ -486,24 +1003,21 @@
   flex: none;
 }
 
-.dash-steps li.is-done .dash-step-mark {
-  background: color-mix(in srgb, var(--menta) 40%, var(--surface));
-  border-color: color-mix(in srgb, var(--menta) 65%, var(--line));
-}
-
-.dash-steps li.is-next {
-  border-color: color-mix(in srgb, var(--menta) 55%, var(--line));
+.dash-step-mark svg {
+  width: 12px;
+  height: 12px;
+  display: block;
 }
 
 .dash-step-copy {
   display: grid;
   gap: 4px;
+  flex: 1;
   min-width: 0;
 }
 
 .dash-step-badge {
   width: fit-content;
-  margin-bottom: 2px;
   padding: 3px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--menta) 35%, var(--surface));
@@ -513,17 +1027,18 @@
   letter-spacing: 0.02em;
 }
 
-.dash-steps h4 {
+.dash-step-copy h4 {
   margin: 0;
   font-size: 16px;
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
-.dash-steps li.is-done h4 {
+.dash-step.is-done .dash-step-copy h4 {
   color: var(--muted);
 }
 
-.dash-steps p {
+.dash-step-copy p {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
@@ -533,8 +1048,17 @@
 .dash-step-go {
   display: grid;
   place-items: center;
-  margin-top: 4px;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
   color: var(--muted);
+  flex: none;
+}
+
+.dash-step-go svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .dash-notes {
@@ -583,7 +1107,12 @@
   margin-top: 8px;
 }
 
-@media (min-width: 800px) {
+@media (min-width: 860px) {
+  .dash-hero {
+    grid-template-columns: minmax(0, 0.95fr) minmax(280px, 1.05fr);
+    gap: 22px;
+  }
+
   .dash-top {
     grid-template-columns: 1.25fr 0.95fr;
     align-items: stretch;
@@ -591,21 +1120,18 @@
 }
 
 @media (max-width: 719px) {
-  .dash-hero-top {
-    align-items: stretch;
-  }
-
   .dash-adjust {
     width: 100%;
     justify-content: center;
   }
 
   .dash-route {
-    padding: 18px 16px 14px;
+    padding: 16px 14px 12px;
     column-gap: 10px;
   }
 
-  .dash-finance-cards {
+  .dash-finance-cards,
+  .dash-finance-stats {
     grid-template-columns: 1fr;
   }
 }

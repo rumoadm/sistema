@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
 import { IconChevron } from '../../components/Icons'
-import { buildPlan, financeSummary, planStages } from '../action/plan'
+import { toggleActionStep } from '../../lib/session'
+import { buildPlan, financeSummary, planStages, withActionChecks } from '../action/plan'
+import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
 
 function stampNow() {
@@ -14,13 +16,15 @@ export function ActionPlanPage() {
   const user = useSession()
   const [now] = useState(stampNow)
   const [searchParams, setSearchParams] = useSearchParams()
+  const [help, setHelp] = useState(null)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const intakeReady =
     user.intake &&
     user.intake.status !== 'draft' &&
     user.intake.countryCode === country?.code &&
     user.intake.answers
-  const action = intakeReady && country ? buildPlan(country, user.intake.answers, now) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now) : null
+  const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []
   const requested = searchParams.get('etapa')
   const activeStage =
@@ -30,6 +34,7 @@ export function ActionPlanPage() {
     null
   const finance = financeSummary(user.intake?.answers || {})
   const nextId = action?.steps?.find((step) => !step.done)?.id
+  const active = stages.find((stage) => stage.id === activeStage) || null
 
   useEffect(() => {
     document.title = 'Tarefas · Rumo'
@@ -53,11 +58,9 @@ export function ActionPlanPage() {
       <p className="eyebrow">
         Meu plano <span aria-hidden="true">/</span> {country.name}
       </p>
-      <div className="dash-hero-top">
-        <div className="dash-hero-copy">
-          <h1>Todas as tarefas</h1>
-          <p className="lead">Por etapas, na ordem do seu caso.</p>
-        </div>
+      <div className="dash-hero-copy">
+        <h1>Todas as tarefas</h1>
+        <p className="lead">Por etapas, na ordem do seu caso.</p>
         <Link className="btn ghost dash-adjust" to="/plano">
           Voltar ao plano
         </Link>
@@ -87,30 +90,32 @@ export function ActionPlanPage() {
           })}
         </div>
 
-        {stages.map((stage) => {
-          if (stage.id !== activeStage) return null
-          return (
-            <div key={stage.id} className="dash-stage-panel" role="tabpanel">
-              {stage.id === 'reserva' && finance.length ? (
-                <div className="dash-finance" aria-label="Resumo financeiro">
-                  <p className="dash-finance-lead">Plano financeiro a partir do que você respondeu.</p>
-                  <dl className="dash-finance-cards">
-                    {finance.map((card) => (
-                      <div key={card.id}>
-                        <dt>{card.label}</dt>
-                        <dd>{card.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ) : null}
-              <ol className="dash-steps">
-                {stage.steps.map((item) => {
-                  const isNext = item.id === nextId && !item.done
-                  return (
-                    <li
-                      key={item.id}
-                      className={[item.done ? 'is-done' : '', isNext ? 'is-next' : ''].filter(Boolean).join(' ') || undefined}
+        {active ? (
+          <div className="dash-stage-panel" role="tabpanel">
+            {active.id === 'reserva' && finance.length ? (
+              <div className="dash-finance" aria-label="Resumo financeiro">
+                <p className="dash-finance-lead">Plano financeiro a partir do que você respondeu.</p>
+                <dl className="dash-finance-cards">
+                  {finance.map((card) => (
+                    <div key={card.id}>
+                      <dt>{card.label}</dt>
+                      <dd>{card.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : null}
+            <ol className="dash-steps">
+              {active.steps.map((item) => {
+                const isNext = item.id === nextId && !item.done
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={['dash-step', item.done ? 'is-done' : '', isNext ? 'is-next' : '']
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => setHelp({ step: item, stageId: active.id, stageTitle: active.title })}
                     >
                       <span className="dash-step-mark" aria-hidden="true">
                         {item.done ? (
@@ -126,22 +131,38 @@ export function ActionPlanPage() {
                           </svg>
                         ) : null}
                       </span>
-                      <div className="dash-step-copy">
+                      <span className="dash-step-copy">
                         {isNext ? <span className="dash-step-badge">Próximo passo</span> : null}
                         <h4>{item.title}</h4>
                         <p>{item.detail}</p>
-                      </div>
+                      </span>
                       <span className="dash-step-go" aria-hidden="true">
                         <IconChevron />
                       </span>
-                    </li>
-                  )
-                })}
-              </ol>
-            </div>
-          )
-        })}
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        ) : null}
       </section>
+
+      {help ? (
+        <StepHelpDialog
+          key={help.step.id}
+          step={help.step}
+          answers={user.intake?.answers || {}}
+          country={country}
+          stageId={help.stageId}
+          stageTitle={help.stageTitle}
+          onClose={() => setHelp(null)}
+          onDone={async () => {
+            await toggleActionStep(help.step.id, Boolean(help.step.done))
+            setHelp(null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

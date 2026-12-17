@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useMatch, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useMatch, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { Flag } from '../../components/Flag'
 import { countries, countryOf, pathOf } from '../../data/countries'
@@ -13,6 +13,7 @@ export function CountriesPage() {
   const user = useSession()
   const { code } = useParams()
   const about = useMatch('/paises/:code/sobre')
+  const [searchParams] = useSearchParams()
   const country = code ? countryOf(code) : null
 
   useEffect(() => {
@@ -23,8 +24,14 @@ export function CountriesPage() {
   if (country && about) return <CountryAbout country={country} />
   if (country) return <CountryStart user={user} country={country} />
 
-  const current = user.plan ? countryOf(user.plan.countryCode) : null
-  const currentPath = user.plan ? pathOf(user.plan) : null
+  const selectedCode = user?.plan?.countryCode || (user?.intake?.status === 'done' ? user.intake.countryCode : null)
+  const current = selectedCode ? countryOf(selectedCode) : null
+  const currentPath = user?.plan ? pathOf(user.plan) : null
+  const explore = searchParams.get('explorar') === '1'
+
+  if (user && current && !explore) {
+    return <Navigate to={`/paises/${current.code}/sobre`} replace />
+  }
 
   return (
     <div className="page countries">
@@ -35,6 +42,11 @@ export function CountriesPage() {
         <p className="current-plan">
           Seu plano agora é {current.name}, {currentPath.name.toLowerCase()}.{' '}
           <Link to="/plano">Voltar ao plano</Link>
+        </p>
+      ) : current ? (
+        <p className="current-plan">
+          Seu destino agora é {current.name}.{' '}
+          <Link to={`/paises/${current.code}/sobre`}>Ver as infos do país</Link>
         </p>
       ) : null}
 
@@ -91,7 +103,7 @@ function PathChoice({ user, country, onBack }) {
         <h1>{country.name}</h1>
         <p className="lead">Os caminhos deste país ainda não estão abertos.</p>
         <p>
-          <Link to="/paises">Ver os países</Link>
+          <Link to="/paises?explorar=1">Ver os países</Link>
         </p>
       </div>
     )
@@ -148,7 +160,7 @@ function PathChoice({ user, country, onBack }) {
         Qual caminho combina com a sua vida? Trabalho remoto e estudo não pedem a mesma papelada.
       </p>
       <p>
-        <Link to="/paises">Ver os países</Link>
+        <Link to="/paises?explorar=1">Ver os países</Link>
       </p>
 
       <div className="path-grid">
@@ -203,6 +215,9 @@ function CountryAbout({ country }) {
 
   return (
     <div className="page countries">
+      <p className="dest-switch">
+        <Link to="/paises?explorar=1">Trocar destino</Link>
+      </p>
       <CountryTitle country={country} />
       <p className="lead">{country.about}</p>
       {country.paths.length ? (
@@ -259,6 +274,9 @@ function CountryPortrait({ country }) {
 
   return (
     <div className="page countries">
+      <p className="dest-switch">
+        <Link to="/paises?explorar=1">Trocar destino</Link>
+      </p>
       <figure className="place">
         <img src={`${import.meta.env.BASE_URL}${portrait.image}`} alt={portrait.imageAlt} />
         <div className="place-shade" aria-hidden="true" />
@@ -708,7 +726,7 @@ function AboutActions() {
   const user = useSession()
   return (
     <div className="country-actions about-actions">
-      <Link className="btn ghost" to={user ? '/paises' : { pathname: '/', hash: '#destinos' }}>
+      <Link className="btn ghost" to={user ? '/paises?explorar=1' : { pathname: '/', hash: '#destinos' }}>
         Ver os países
       </Link>
     </div>

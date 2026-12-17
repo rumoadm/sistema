@@ -1,3 +1,5 @@
+import { getPassportPostForCity } from '../../data/passportPosts'
+
 export const states = [
   ['AC', 'Acre'],
   ['AL', 'Alagoas'],
@@ -765,6 +767,396 @@ export function actionProgress(plan) {
   }
 }
 
+/** Ajuda prática do passo: por quê, o que fazer e links oficiais quando existirem. */
+export function stepHelp(step, answers = {}, country = null) {
+  if (!step) return null
+  const place = placeOf(answers)
+  const cert = certLabel[answers.civil] || 'certidão recente'
+  const name = String(answers.name || '').trim() || 'o seu nome'
+  const state = stateName[answers.state] || 'seu estado'
+  const countryName = country?.name || 'o destino'
+  const oldName = answers.nameDoc === 'antigo' || answers.nameChange === 'sim-antigo'
+  const job = String(answers.job || '').trim()
+  const passportOffice = getPassportPostForCity(answers.city, answers.state)
+  const passport = {
+    label: 'Serviço oficial: obter passaporte (gov.br)',
+    url: 'https://www.gov.br/pt-br/servicos/obter-passaporte-comum-para-brasileiro',
+  }
+  const passportDocs = {
+    label: 'Lista de documentos (Polícia Federal)',
+    url: 'https://www.gov.br/pf/pt-br/assuntos/passaporte/documentacao/lista-brasileiro',
+  }
+  const passportForm = {
+    label: 'Preencher formulário / nova solicitação (PF)',
+    url: 'https://servicos.pf.gov.br/sinpa/inicializacaoSolicitacao.do?dispatch=inicializarSolicitacaoPassaporte',
+  }
+  const passportSchedule = {
+    label: 'Agendar atendimento (PF)',
+    url: 'https://servicos.pf.gov.br/sinpa/paginaInicialAgendamento.do',
+  }
+  const antecedentes = {
+    label: 'Antecedentes criminais (PF)',
+    url: 'https://www.gov.br/pf/pt-br/assuntos/antecedentes-criminais',
+  }
+  const apostila = {
+    label: 'Apostila de Haia (CNJ)',
+    url: 'https://www.cnj.jus.br/poder-judiciario/relacoes-internacionais/apostila-da-haya/',
+  }
+  const vistos = {
+    label: 'Vistos de Portugal (MNE)',
+    url: 'https://vistos.mne.gov.pt/pt/',
+  }
+
+  const byId = {
+    passaporte: () => {
+      const office = passportOffice
+      const officeIntro = office
+        ? office.note
+        : place
+          ? `Você está em ${place}. O atendimento presencial é na unidade da PF que você escolher no agendamento; a retirada do passaporte pronto é no mesmo posto.`
+          : 'O atendimento presencial é na unidade da PF que você escolher no agendamento; a retirada do passaporte pronto é no mesmo posto.'
+
+      const links = [passport, passportDocs, passportForm, passportSchedule]
+      if (office?.officialUrl) {
+        links.push({
+          label: `Unidades da PF em ${state}`,
+          url: office.officialUrl,
+        })
+      }
+
+      return {
+        why: oldName
+          ? `No seu caso, o passaporte precisa sair já no nome atual (${name}). Sem isso, tradução, apostila e visto ficam para depois.`
+          : `Este é o passo que mais atrasa o plano. Tudo começa no site oficial da Polícia Federal — não use intermediário.`,
+        intro: officeIntro,
+        office: office
+          ? {
+              city: office.post.city,
+              uf: office.uf,
+              name: office.post.name,
+              address: office.post.address,
+              hours: office.post.hours,
+              note: office.note,
+              match: office.match,
+              alternatives: office.alternatives,
+              officialUrl: office.officialUrl,
+            }
+          : null,
+        sections: [
+          {
+            title: 'O que você vai fazer',
+            paragraphs: [
+              'No Brasil não existe “renovação”: você sempre abre uma nova solicitação. O fluxo oficial tem cinco etapas: formulário online → pagar a taxa → agendar → comparecer com os originais → retirar quando o sistema liberar.',
+              oldName
+                ? `Como houve mudança de nome, leve a ${cert.toLowerCase()} que comprove o nome atual e declare o nome anterior no formulário. A PF exige original (cópia autenticada não serve).`
+                : 'Antes de preencher, confira a lista de documentos do seu perfil no site da PF. Todo mundo precisa de CPF válido e documento de identificação original.',
+            ],
+          },
+          {
+            title: 'Onde acessar (só o oficial)',
+            paragraphs: [
+              '1. Abra o serviço “Obter passaporte” no gov.br (link abaixo).',
+              '2. Em “Preencher formulário”, inicie a nova solicitação no sistema da PF (SINPA).',
+              '3. Depois do envio, pague a taxa gerada (PagTesouro/PIX costuma liberar em minutos; boleto pode levar até 72 horas úteis).',
+              office
+                ? `4. Com o pagamento reconhecido, entre em “Agendar” e escolha o posto de ${office.post.city} (ou outro da lista). Se o pagamento não aparecer, tente de novo só com CPF e data de nascimento, sem protocolo.`
+                : '4. Com o pagamento reconhecido, entre em “Agendar” e escolha posto e horário. Se o pagamento não aparecer, tente de novo só com CPF e data de nascimento, sem protocolo.',
+              '5. No dia, compareça com os originais. A PF tira foto e digitais no local (acima de 5 anos você não leva foto 3x4).',
+              '6. Acompanhe o andamento no site. Quando estiver disponível, retire no mesmo posto em até 90 dias — depois disso o documento é cancelado e a taxa se perde.',
+            ],
+          },
+          {
+            title: 'Documentos para levar no dia',
+            paragraphs: [
+              'Lista mínima (confirme a sua no site da PF): CPF válido; documento de identificação original (RG ou CNH com nome, nascimento, naturalidade e filiação);' +
+                (oldName ? ` ${cert.toLowerCase()} comprovando a alteração de nome;` : '') +
+                ' passaporte anterior, se ainda estiver válido (será cancelado e devolvido).',
+              'Homens em idade de serviço militar: regularidade militar. Eleitores: situação eleitoral em dia (a PF costuma consultar na base).',
+              'Valores publicados no gov.br (podem mudar): taxa comum R$ 257,25. Situações especiais (urgência, perda de passaporte válido) têm acréscimo — veja sempre a página oficial no dia do pagamento.',
+            ],
+          },
+          {
+            title: 'Prazos (para não deixar para a última hora)',
+            paragraphs: [
+              'Fila de agendamento varia por posto (pode ser de poucos dias a algumas semanas). Depois do atendimento, a fabricação costuma levar a partir de cerca de 6 dias úteis, conforme a região.',
+              'Some fila + produção + margem. Se a mudança for em meses, comece o passaporte agora.',
+            ],
+          },
+        ],
+        actions: [
+          oldName
+            ? `Separe a ${cert.toLowerCase()} no nome atual e o documento de identidade.`
+            : 'Separe CPF, identidade e (se tiver) o passaporte antigo.',
+          'Abra o serviço oficial no gov.br e preencha o formulário com calma.',
+          'Pague a taxa e agende só depois da compensação.',
+          office
+            ? `No agendamento, escolha o posto em ${office.post.city}: ${office.post.address}.`
+            : 'Escolha o posto e o horário no agendamento da PF.',
+          'No atendimento, confira se o nome no protocolo é exatamente o da certidão.',
+          'Acompanhe a entrega e retire no mesmo posto.',
+        ],
+        videos: [
+          {
+            title: 'Passo a passo atualizado (YouTube)',
+            url: 'https://www.youtube.com/watch?v=FhPIK-0jvzI',
+          },
+          {
+            title: 'Tirar ou renovar: formulário e taxa (YouTube)',
+            url: 'https://www.youtube.com/watch?v=GXMuj6SBwPo',
+          },
+        ],
+        links,
+        tip: 'Ignore sites que prometem “furar fila”. Só o gov.br / PF emitem. Vídeos ajudam a ver a tela, mas a lista oficial de documentos manda.',
+      }
+    },
+    certidao: () => ({
+      why: `A ${cert.toLowerCase()} prova estado civil e o nome que deve aparecer em tudo.`,
+      actions: [
+        'Peça no cartório onde o registro está (nascimento ou casamento).',
+        'Peça emissão recente: muitos pedidos pedem documento dos últimos meses.',
+        'Confira se o nome está idêntico ao que você quer no passaporte.',
+        'Guarde o original em pasta seca; a apostila/tradução vêm depois, se o caminho pedir.',
+      ],
+      links: [],
+      tip: 'Se o nome mudou, a certidão precisa já refletir a mudança antes do passaporte.',
+    }),
+    nome: () => ({
+      why: `Tradução e apostila travam se ${name} aparecer diferente em cada papel.`,
+      actions: [
+        'Abra passaporte, certidão e diploma (se houver) lado a lado.',
+        'Marque qualquer diferença de acento, sobrenome ou ordem dos nomes.',
+        'Corrija o documento errado no órgão que emitiu antes de apostilar.',
+        'Só depois avance para tradução ou pedido de visto.',
+      ],
+      links: [],
+      tip: 'Uma letra a mais no meio do nome já vira problema no consulado.',
+    }),
+    militar: () => ({
+      why: 'Homens de 19 a 45 anos costumam precisar da quitação na lista do passaporte.',
+      actions: [
+        'Confira no site da PF se o seu caso exige o documento no agendamento.',
+        'Se precisar, peça a quitação no órgão militar da sua região.',
+        'Leve o comprovante no dia do passaporte.',
+      ],
+      links: [passport],
+      tip: 'Se a PF não pedir no seu perfil, pode marcar o passo depois de confirmar no agendamento.',
+    }),
+    diploma: () => ({
+      why: 'Diploma sem apostila e tradução juramentada não serve para a maior parte dos pedidos no exterior.',
+      actions: [
+        'Confira se o nome no diploma é o mesmo do passaporte.',
+        'Apostile o diploma (e histórico, se pedirem) via Cartório/CNJ.',
+        'Contrate tradução juramentada para o idioma do destino.',
+        'Guarde cópias digitais legíveis antes de enviar originais.',
+      ],
+      links: [apostila],
+      tip: 'Apostila vem antes da tradução na maioria dos fluxos.',
+    }),
+    antecedentes: () => ({
+      why: 'Em Portugal, maiores de 16 anos pedem a certidão da PF com apostila. O Consulado em Curitiba informa validade de cerca de 90 dias.',
+      actions: [
+        'Emita a certidão de antecedentes da Polícia Federal.',
+        'Apostile o documento.',
+        'Peça perto da data do visto: se vencer, terá de emitir de novo.',
+        'Guarde o PDF e o original apostilado juntos.',
+      ],
+      links: [antecedentes, apostila],
+      tip: 'Não peça cedo demais se a mudança ainda está longe.',
+    }),
+    cdam: () => ({
+      why:
+        answers.cdam === 'tenho'
+          ? 'Com o CDAM, depois da residência você valida o certificado num centro de saúde para o número de utente.'
+          : 'O CDAM (antigo PB4) ajuda no atendimento médico em Portugal. Sem ele, o plano é seguro com assistência urgente e repatriamento.',
+      actions:
+        answers.cdam === 'tenho'
+          ? [
+              'Leve o CDAM na bagagem de mão.',
+              'Após residência, valide num centro de saúde para o número de utente.',
+            ]
+          : [
+              'Reúna RG, CPF, passaporte válido e comprovante de residência no Brasil.',
+              'Peça o CDAM no Ministério da Saúde (é gratuito) ou compare com um seguro de viagem.',
+              'Se for de seguro, confira cobertura médica urgente e repatriamento.',
+              'Guarde o comprovante digital e uma via impressa.',
+            ],
+      links: [],
+      tip: 'Quase ninguém tem CDAM no começo: pedir cedo evita correria na semana do visto.',
+    }),
+    rota: () => {
+      if (answers.sustain === 'emprego') {
+        return {
+          why: `A busca de emprego em ${countryName} anda em paralelo aos documentos${job ? ` (área: ${job})` : ''}.`,
+          actions: [
+            'Escreva um CV no formato local (curto, com datas claras).',
+            'Liste 10 empresas ou vagas na sua área e acompanhe toda semana.',
+            'Ajuste o LinkedIn com localização e idioma do destino.',
+            'Guarde prints e e-mails: alguns vistos pedem prova de esforço de busca.',
+          ],
+          links: [],
+          tip: 'Não espere o passaporte ficar pronto para começar a olhar vagas.',
+        }
+      }
+      if (answers.sustain === 'remoto') {
+        return {
+          why: `Este caminho pede prova de trabalho para fora de ${countryName}.`,
+          actions: [
+            'Reúna contratos ou notas com clientes fora do destino.',
+            'Separe extratos que mostrem renda recorrente.',
+            'Organize uma pasta com comprovantes dos últimos meses.',
+            'Confira no tipo de visto quais provas o consulado lista.',
+          ],
+          links: country?.code === 'PT' ? [vistos] : [],
+          tip: 'Renda irregular pede mais meses de comprovante: comece a arquivar já.',
+        }
+      }
+      if (answers.sustain === 'estudo') {
+        return {
+          why: `Sem aceite da instituição, o visto de estudo para ${countryName} não começa.`,
+          actions: [
+            'Escolha cursos ou instituições e anote prazos de inscrição.',
+            'Separe diploma, histórico e comprovante de idioma se pedirem.',
+            'Só depois do aceite avance o pedido de visto.',
+          ],
+          links: country?.code === 'PT' ? [vistos] : [],
+          tip: 'O Rumo não promete visto: o aceite é o gatilho.',
+        }
+      }
+      if (answers.sustain === 'empreender') {
+        return {
+          why: 'Empreender no destino pede ideia clara e documentos em dia; a rota específica ainda amadurece no Rumo.',
+          actions: [
+            'Escreva em uma página o que você vende, para quem e como cobra.',
+            'Liste o que já tem (clientes, produto, capital) e o que falta.',
+            'Siga com passaporte e certidões enquanto a rota abre.',
+          ],
+          links: [],
+          tip: 'Negócio vago atrasa o visto: feche o problema que você resolve.',
+        }
+      }
+      return {
+        why: `A forma de se sustentar em ${countryName} ainda não tem caminho completo no Rumo.`,
+        actions: [
+          'Mantenha passaporte e certidões em dia.',
+          'Anote a área em que você atua para quando a rota abrir.',
+          'Volte na aba Destino quando houver novidade no caminho.',
+        ],
+        links: [],
+        tip: 'Documentos prontos encurtam a espera quando a rota existir.',
+      }
+    },
+    cidadania: () => ({
+      why: 'Filiação portuguesa pode abrir nacionalidade, mas o visto de residência segue em paralelo até a concessão.',
+      actions: [
+        answers.descent === 'nao-sei'
+          ? 'Pergunte na família se a ligação é por pai, mãe, avô ou avó.'
+          : 'Reúna a certidão de nascimento da linha portuguesa (e a sua).',
+        'Se o documento for brasileiro, planeje apostila e tradução.',
+        'Não pause o visto à espera da nacionalidade: os prazos são longos.',
+      ],
+      links: country?.code === 'PT' ? [vistos] : [],
+      tip: 'Bisavô sozinho não abre o mesmo caminho que pai/mãe ou avô/avó.',
+    }),
+    'reserva-saldo': () => ({
+      why: 'Sem o valor de hoje, a meta da reserva vira chute.',
+      actions: [
+        'Some contas, aplicações e dinheiro separado só para a mudança.',
+        'Anote o total no card Reserva do plano.',
+        'Ignore o que você não pode mexer (emergência da família, por exemplo).',
+      ],
+      links: [],
+      tip: 'Use o botão do card Reserva: o formulário já sugere meta a partir das suas respostas.',
+    }),
+    'reserva-meta': () => ({
+      why: 'A meta cobre os primeiros meses no destino até a renda estabilizar.',
+      actions: [
+        'Abra o card Reserva e defina meta total, o que já tem e o valor por mês.',
+        'Ajuste a meta ao seu prazo de mudança: prazo curto pede ritmo maior.',
+        'Revise a meta quando o custo de vida ou a data mudarem.',
+      ],
+      links: [],
+      tip: 'Comece com uma meta possível. Aumentar depois é melhor do que travar agora.',
+    }),
+    'reserva-mensal': () => ({
+      why: 'Meta sem ritmo mensal quase não anda.',
+      actions: [
+        answers.saveMonth === 'nao'
+          ? 'Liste gastos do mês e marque o que dá para cortar ou adiar.'
+          : 'Escolha um valor fixo que caiba depois das contas.',
+        'Programe a transferência no dia do salário ou da entrada principal.',
+        'No card Reserva, use “Somei o mês” quando guardar.',
+      ],
+      links: [],
+      tip: 'Valor pequeno e constante costuma vencer o “guardo se sobrar”.',
+    }),
+    meios: () => ({
+      why: 'O consulado confere se você tem meios para se manter. Em 2026 a referência pública é 920 €/mês (100% no 1º adulto, 50% em cada adulto a mais, 30% em cada filho).',
+      actions: [
+        'Some quantas pessoas vão no pedido (você, cônjuge, filhos).',
+        'Calcule a referência com essa regra e compare com a sua reserva.',
+        'Separe extratos e comprovantes que mostrem o valor.',
+        'Lembre: a referência orienta; quem decide é o consulado.',
+      ],
+      links: [vistos],
+      tip: 'Não trate 920 € como taxa: é referência de meios, não preço do visto.',
+    }),
+    conjuge: () => ({
+      why: 'Quem vai junto precisa do próprio passaporte e da própria conferência de nome.',
+      actions: [
+        'Confira se o passaporte da outra pessoa está válido.',
+        'Alinhe o nome com a certidão de casamento ou união.',
+        'Separe documentos pessoais dela na mesma pasta do seu pedido.',
+      ],
+      links: [passport],
+      tip: 'Cada pessoa tem o próprio passo: não misture protocolos.',
+    }),
+    filhos: () => ({
+      why: 'Filhos entram com passaporte próprio; se não viajarem com os dois pais, falta autorização.',
+      actions: [
+        'Emita ou renove o passaporte de cada filho.',
+        'Se um dos pais não viaja, providencie autorização de viagem.',
+        'Guarde certidões de nascimento acessíveis para o pedido.',
+      ],
+      links: [passport],
+      tip: 'Autorização costuma precisar de reconhecimento de firma: deixe margem de prazo.',
+    }),
+    consulado: () => ({
+      why: `O visto de Portugal é pedido no posto que cobre ${state}, com agendamento.`,
+      actions: [
+        'Descubra qual consulado atende o seu estado na lista oficial do MNE.',
+        'Leia a documentação do tipo de visto da sua rota.',
+        'Só agende quando passaporte, meios e papéis pedidos estiverem quase prontos.',
+        'Anote o que o posto lista de forma diferente do guia geral.',
+      ],
+      links: [vistos],
+      tip: 'Cada posto pode pedir detalhes extras: a lista do seu consulado manda.',
+    }),
+  }
+
+  const build = byId[step.id]
+  const help = build ? build() : null
+  if (!help) {
+    return {
+      why: step.detail || 'Siga este passo na ordem do seu plano.',
+      intro: '',
+      sections: [],
+      actions: [],
+      videos: [],
+      links: [],
+      tip: '',
+    }
+  }
+  return {
+    why: help.why || step.detail || '',
+    intro: help.intro || '',
+    sections: help.sections || [],
+    actions: help.actions || [],
+    videos: help.videos || [],
+    links: help.links || [],
+    tip: help.tip || '',
+  }
+}
+
 export function financeSummary(answers = {}) {
   const cards = []
   const reserve = { tenho: 'Já tem', pretendo: 'Pretende juntar', nao: 'Ainda não' }[answers.reserve]
@@ -777,6 +1169,89 @@ export function financeSummary(answers = {}) {
   const save = { sim: 'Consegue guardar', 'as-vezes': 'Guarda às vezes', nao: 'Ainda não guarda' }[answers.saveMonth]
   if (save) cards.push({ id: 'save', label: 'No mês', value: save })
   return cards
+}
+
+const incomeGoalHint = {
+  ate10: { goal: 18000, monthly: 900 },
+  '10a20': { goal: 30000, monthly: 1500 },
+  '20a30': { goal: 42000, monthly: 2200 },
+  acima30: { goal: 60000, monthly: 3500 },
+}
+
+export function financeSuggestion(answers = {}) {
+  const base = incomeGoalHint[answers.income] || { goal: 24000, monthly: 1000 }
+  let monthly = base.monthly
+  if (answers.saveMonth === 'as-vezes') monthly = Math.round(monthly * 0.7)
+  if (answers.saveMonth === 'nao') monthly = Math.round(monthly * 0.45)
+  if (!answers.income || answers.income === 'pular') {
+    if (answers.saveMonth === 'sim') monthly = 1200
+    else if (answers.saveMonth === 'as-vezes') monthly = 700
+    else if (answers.saveMonth === 'nao') monthly = 400
+  }
+
+  const goal = base.goal
+  const saved = answers.reserve === 'tenho' ? Math.round(goal * 0.4) : 0
+
+  let lead = 'Sugestão para começar. Você pode ajustar os valores.'
+  if (answers.reserve === 'tenho') {
+    lead = 'Você já tem reserva. Anote o valor e confira se cobre a meta dos primeiros meses.'
+  } else if (answers.reserve === 'pretendo') {
+    lead = 'Você pretende juntar. Esta sugestão parte da renda e do ritmo de guardar que você descreveu.'
+  } else if (answers.reserve === 'nao') {
+    lead = 'Ainda sem reserva. Comece com uma meta simples e um valor mensal que caiba no mês.'
+  } else if (answers.income && answers.income !== 'pular') {
+    lead = `Com renda ${incomeLabel[answers.income]}, esta é uma meta inicial para a reserva.`
+  }
+
+  if (answers.saveMonth === 'sim') {
+    lead += ' Como você já consegue guardar, o valor mensal pode ser o ponto de partida.'
+  } else if (answers.saveMonth === 'as-vezes') {
+    lead += ' Como você guarda às vezes, a sugestão mensal ficou mais leve.'
+  } else if (answers.saveMonth === 'nao') {
+    lead += ' Como ainda não sobra, a sugestão mensal é baixa para caber no começo.'
+  }
+
+  return {
+    goal,
+    monthly,
+    saved,
+    lead,
+    fromForm: Boolean(answers.reserve || (answers.income && answers.income !== 'pular') || answers.saveMonth),
+  }
+}
+
+const documentStepIds = new Set([
+  'passaporte',
+  'certidao',
+  'nome',
+  'militar',
+  'diploma',
+  'antecedentes',
+  'cdam',
+])
+
+export function withActionChecks(plan, actionChecks = {}) {
+  const steps = (plan?.steps || []).map((step) => ({
+    ...step,
+    done: Object.prototype.hasOwnProperty.call(actionChecks, step.id) ? Boolean(actionChecks[step.id]) : step.done,
+  }))
+  return { ...plan, steps }
+}
+
+export function actionDocumentList(plan, actionDocs = {}) {
+  return (plan?.steps || [])
+    .filter((step) => documentStepIds.has(step.id))
+    .map((step) => {
+      const stored = actionDocs[step.id]
+      const status = stored || (step.done ? 'pronto' : 'pendente')
+      return {
+        id: step.id,
+        name: step.title,
+        note: step.detail,
+        status,
+        done: step.done,
+      }
+    })
 }
 
 const passportLabel = {

@@ -139,6 +139,41 @@ export function IconChevron() {
   )
 }
 
+export function IconExternal() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M8 16 16 8M10 8h6v6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function IconBriefcase() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+      <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12h17" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function IconCalendar() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="4" y="5.5" width="16" height="14" rx="2" />
+      <path d="M8 3.5v4M16 3.5v4M4 10h16" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function IconClock() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function IconCompass() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -147,3 +182,17 @@ export function IconCompass() {
     </svg>
   )
 }
+
+export function IconCifrao() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 6.2v11.6" strokeLinecap="round" />
+      <path
+        d="M14.8 9.1c-.45-.9-1.35-1.45-2.55-1.45-1.7 0-2.95 1.05-2.95 2.45 0 1.35 1.05 2.05 2.7 2.45l.85.2c1.55.4 2.45 1.05 2.45 2.35 0 1.5-1.3 2.6-3.15 2.6-1.35 0-2.4-.55-2.95-1.55"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+

@@ -3,13 +3,14 @@ import { NavLink } from 'react-router-dom'
 import { isAdmin } from '../features/admin/data'
 import { firstName } from '../lib/format'
 import { logout } from '../lib/session'
-import { IconChart, IconCheck, IconFile, IconFlag, IconHome } from './Icons'
+import { IconBriefcase, IconChart, IconCheck, IconFile, IconFlag, IconHome } from './Icons'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 
 const baseLinks = [
   { to: '/plano', label: 'Plano', icon: IconHome, end: true },
   { to: '/paises', label: 'Destino', icon: IconFlag },
+  { to: '/trabalho', label: 'Trabalho', icon: IconBriefcase },
   { to: '/checklist', label: 'Checklist', icon: IconCheck },
   { to: '/documentos', label: 'Documentos', icon: IconFile },
 ]

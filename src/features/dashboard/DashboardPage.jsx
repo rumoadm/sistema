@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf, pathOf } from '../../data/countries'
 import { Flag } from '../../components/Flag'
-import { IconChevron, IconCompass, IconGear, IconPlane } from '../../components/Icons'
+import { IconBriefcase, IconChevron, IconClock, IconCompass, IconExternal, IconGear, IconPlane } from '../../components/Icons'
 import { greeting, reviewedOn } from '../../lib/format'
-import { planStats, startActionPlan } from '../../lib/session'
-import { actionProgress, buildPlan, financeSummary, planStages } from '../action/plan'
+import { planStats, startActionPlan, toggleActionStep } from '../../lib/session'
+import { actionProgress, buildPlan, financeSuggestion, financeSummary, planStages, withActionChecks } from '../action/plan'
+import { FinanceCard } from './FinanceCard'
+import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
 
 function stampNow() {
@@ -22,9 +24,13 @@ function dateLabel(iso) {
 export function DashboardPage() {
   const user = useSession()
   const [now] = useState(stampNow)
+  const [clockNow, setClockNow] = useState(stampNow)
   const [openStage, setOpenStage] = useState(null)
+  const [helpOpen, setHelpOpen] = useState(0)
   const countryCode = user.plan?.countryCode || user.intake?.countryCode
   const country = countryOf(countryCode)
+  const moveDeadline = moveDeadlineOf(user.intake?.answers, user.intake?.updatedAt || user.plan?.createdAt)
+  const moveClock = moveDeadline ? countdownLabel(moveDeadline, clockNow) : ''
 
   useEffect(() => {
     if (user.plan?.countryCode) return
@@ -32,13 +38,20 @@ export function DashboardPage() {
     startActionPlan(user.intake.countryCode, user.intake.answers || {})
   }, [user.plan?.countryCode, user.intake])
 
+  useEffect(() => {
+    if (!moveDeadline) return
+    const timer = window.setInterval(() => setClockNow(stampNow()), 1000)
+    return () => window.clearInterval(timer)
+  }, [moveDeadline])
+
   const path = pathOf(user.plan)
   const intakeReady =
     user.intake &&
     user.intake.status !== 'draft' &&
     user.intake.countryCode === country?.code &&
     user.intake.answers
-  const action = intakeReady ? buildPlan(country, user.intake.answers, now) : null
+  const actionRaw = intakeReady ? buildPlan(country, user.intake.answers, now) : null
+  const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []
   const progress = action ? actionProgress(action) : null
   const checklist = path ? planStats(user.plan, path) : null
@@ -54,6 +67,7 @@ export function DashboardPage() {
     stages[0]?.id ||
     null
   const nextId = next?.id
+  const nextStage = nextId ? stages.find((stage) => stage.steps.some((step) => step.id === nextId)) : null
   const finance = financeSummary(user.intake?.answers || {})
 
   useEffect(() => {
@@ -75,13 +89,11 @@ export function DashboardPage() {
   return (
     <div className="page dash">
       <header className="dash-hero">
-        <div className="dash-hero-top">
-          <div className="dash-hero-copy">
-            <p className="eyebrow">
-              Meu plano <span aria-hidden="true">/</span> {country.name}
-            </p>
-            <h1>{greeting(user.name)}!</h1>
-          </div>
+        <div className="dash-hero-copy">
+          <p className="eyebrow">
+            Meu plano <span aria-hidden="true">/</span> {country.name}
+          </p>
+          <h1>{greeting(user.name)}!</h1>
           <Link className="btn ghost dash-adjust" to={`/paises/${country.code}`}>
             <IconGear />
             Ajustar respostas
@@ -128,33 +140,44 @@ export function DashboardPage() {
 
       <section className="dash-top" aria-label="Resumo">
         <article className="dash-next">
-          <p className="eyebrow">
-            <IconCompass />
-            Próximo passo
-          </p>
-          <h2>{next ? next.title : 'Plano em dia'}</h2>
-          <p>{next ? next.detail : 'As etapas deste plano estão concluídas por agora.'}</p>
+          <div className="dash-next-main">
+            <p className="eyebrow">
+              <IconCompass />
+              Próximo passo
+            </p>
+            <h2>{next ? next.title : 'Plano em dia'}</h2>
+            {!next ? <p>As etapas deste plano estão concluídas por agora.</p> : null}
+          </div>
           <div className="dash-next-actions">
-            {next && stages.length ? (
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  const stage = stages.find((item) => item.steps.some((step) => step.id === next.id))
-                  if (stage) setOpenStage(stage.id)
-                }}
-              >
-                Ver tarefa
+            {next ? (
+              <button type="button" className="btn" onClick={() => setHelpOpen((n) => n + 1)}>
+                Ajuda com esse processo
                 <IconChevron />
               </button>
             ) : path ? (
               <Link className="btn" to="/checklist">
-                Abrir checklist
+                Ajuda com esse processo
                 <IconChevron />
               </Link>
             ) : null}
           </div>
         </article>
+
+        {helpOpen && next ? (
+          <StepHelpDialog
+            key={helpOpen}
+            step={next}
+            answers={user.intake?.answers || {}}
+            country={country}
+            stageId={nextStage?.id}
+            stageTitle={nextStage?.title}
+            onClose={() => setHelpOpen(0)}
+            onDone={async () => {
+              await toggleActionStep(next.id, Boolean(next.done))
+              setHelpOpen(0)
+            }}
+          />
+        ) : null}
 
         <Link className="dash-dest" to={`/paises/${country.code}/sobre`}>
           {country.cover ? (
@@ -167,27 +190,41 @@ export function DashboardPage() {
           <div className="dash-dest-body">
             <div className="dash-dest-row">
               <h2>{country.name}</h2>
-              <IconChevron />
+              <span className="dash-dest-link" aria-hidden="true">
+                <IconExternal />
+              </span>
             </div>
-            <ul className="dash-dest-facts">
-              <li>{routeLabel}</li>
-              {moveWhen ? <li>{moveWhen}</li> : null}
-            </ul>
+            {(routeLabel || moveClock || moveWhen) && (
+              <ul className="dash-dest-meta">
+                {routeLabel ? (
+                  <li>
+                    <IconBriefcase />
+                    <span>{routeLabel}</span>
+                  </li>
+                ) : null}
+                {moveClock || moveWhen ? (
+                  <li>
+                    <IconClock />
+                    <span className={moveClock ? 'dash-dest-clock' : undefined}>
+                      {moveClock || moveWhen}
+                    </span>
+                  </li>
+                ) : null}
+              </ul>
+            )}
           </div>
         </Link>
       </section>
 
+      <FinanceCard finance={user.finance} suggestion={financeSuggestion(user.intake?.answers || {})} />
+
       {stages.length ? (
-        <section className="dash-board" aria-label="Plano de ação por etapas">
+        <section className="dash-board" id="plano-acao" aria-label="Plano de ação por etapas">
           <div className="dash-board-head">
-            <div>
-              <h2>Plano de ação</h2>
-              <p>Uma tarefa por vez. O restante fica na lista completa.</p>
-            </div>
-            <Link className="dash-board-more" to="/plano/tarefas">
-              Ver todas
-              <IconChevron />
-            </Link>
+            <h2>Plano de ação</h2>
+            <p>
+              {doneCount} de {totalCount} tarefas
+            </p>
           </div>
 
           <div className="dash-stage-tabs" role="tablist" aria-label="Etapas">
@@ -204,7 +241,7 @@ export function DashboardPage() {
                   className={on ? 'dash-stage-tab on' : 'dash-stage-tab'}
                   onClick={() => setOpenStage(stage.id)}
                 >
-                  <span>{stage.title}</span>
+                  {stage.title}
                   <small>
                     {done}/{total}
                   </small>
@@ -218,63 +255,32 @@ export function DashboardPage() {
             const focus = stage.steps.find((step) => !step.done) || stage.steps[stage.steps.length - 1]
             const done = stage.steps.filter((step) => step.done).length
             const stageDone = done === stage.steps.length
-            const isNext = focus && focus.id === nextId && !focus.done
             return (
               <div key={stage.id} className="dash-stage-panel" role="tabpanel">
                 {stage.id === 'reserva' && finance.length ? (
-                  <div className="dash-finance" aria-label="Resumo financeiro">
-                    <p className="dash-finance-lead">Plano financeiro a partir do que você respondeu.</p>
-                    <dl className="dash-finance-cards">
-                      {finance.map((card) => (
-                        <div key={card.id}>
-                          <dt>{card.label}</dt>
-                          <dd>{card.value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
+                  <dl className="dash-finance-inline" aria-label="Resumo financeiro">
+                    {finance.map((card) => (
+                      <div key={card.id}>
+                        <dt>{card.label}</dt>
+                        <dd>{card.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 ) : null}
 
                 {focus ? (
-                  <article className={['dash-focus', stageDone ? 'is-done' : '', isNext ? 'is-next' : ''].filter(Boolean).join(' ')}>
-                    <div className="dash-focus-top">
-                      <span className="dash-step-mark" aria-hidden="true">
-                        {focus.done ? (
-                          <svg viewBox="0 0 12 12" width="12" height="12">
-                            <path
-                              d="M2.5 6.2 5 8.7 9.5 3.5"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        ) : null}
-                      </span>
-                      <div className="dash-step-copy">
-                        {stageDone ? (
-                          <span className="dash-step-badge">Etapa concluída</span>
-                        ) : isNext ? (
-                          <span className="dash-step-badge">Próximo passo</span>
-                        ) : (
-                          <span className="dash-step-badge">Nesta etapa</span>
-                        )}
-                        <h3>{focus.title}</h3>
-                        <p>{focus.detail}</p>
-                      </div>
-                    </div>
-                    <p className="dash-focus-count">
-                      {done} de {stage.steps.length} nesta etapa
+                  <article className={stageDone ? 'dash-focus is-done' : 'dash-focus'}>
+                    <p className="dash-focus-meta">
+                      {stageDone ? 'Etapa concluída' : stage.title}
+                      <span aria-hidden="true"> · </span>
+                      {done}/{stage.steps.length}
                     </p>
+                    <h3>{focus.title}</h3>
+                    <Link className="btn ghost dash-focus-more" to={`/plano/tarefas?etapa=${stage.id}`}>
+                      Ver detalhes
+                      <IconChevron />
+                    </Link>
                   </article>
-                ) : null}
-
-                {stage.steps.length > 1 ? (
-                  <Link className="dash-board-more dash-board-more-stage" to={`/plano/tarefas?etapa=${stage.id}`}>
-                    Ver as {stage.steps.length} tarefas de {stage.title.toLowerCase()}
-                    <IconChevron />
-                  </Link>
                 ) : null}
               </div>
             )
@@ -337,4 +343,51 @@ function whenLabel(answers = {}) {
       'sem-data': 'Ainda sem data',
     }[answers.when] || ''
   )
+}
+
+function parseStamp(value) {
+  if (!value) return null
+  if (typeof value?.toDate === 'function') return value.toDate()
+  const date = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+function addMonths(date, months) {
+  const next = new Date(date.getTime())
+  next.setMonth(next.getMonth() + months)
+  return next
+}
+
+function moveDeadlineOf(answers = {}, startedAt) {
+  if (!answers?.when || answers.when === 'sem-data') return null
+  if (answers.when === 'data') {
+    if (!answers.moveDate || !/^\d{4}-\d{2}-\d{2}$/.test(answers.moveDate)) return null
+    const [year, month, day] = answers.moveDate.split('-').map(Number)
+    return new Date(year, month - 1, day, 23, 59, 59)
+  }
+  const start = parseStamp(startedAt) || new Date()
+  const months = { '6m': 6, '12m': 12, '2a': 24 }[answers.when]
+  if (!months) return null
+  return addMonths(start, months)
+}
+
+function pad(value) {
+  return String(value).padStart(2, '0')
+}
+
+function countdownLabel(deadline, now) {
+  const ms = deadline.getTime() - now.getTime()
+  if (ms <= 0) return 'Prazo chegou'
+  const totalSec = Math.floor(ms / 1000)
+  const days = Math.floor(totalSec / 86400)
+  const hours = Math.floor((totalSec % 86400) / 3600)
+  const minutes = Math.floor((totalSec % 3600) / 60)
+  const seconds = totalSec % 60
+  if (days >= 30) {
+    const months = Math.floor(days / 30)
+    const restDays = days % 30
+    return `Faltam ${months}m ${restDays}d · ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+  }
+  if (days >= 1) return `Faltam ${days}d · ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+  return `Faltam ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
 }

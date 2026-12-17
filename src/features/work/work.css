@@ -1,0 +1,137 @@
+.work {
+  width: min(920px, 100%);
+}
+
+.work h1 {
+  margin: 8px 0 8px;
+  font-family: var(--font-title);
+  font-size: clamp(32px, 5vw, 44px);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.work .lead {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--muted);
+}
+
+.work-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.work-badge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--menta) 28%, var(--surface));
+  color: var(--atlantico);
+}
+
+:root[data-theme='dark'] .work-badge {
+  color: var(--menta);
+  background: color-mix(in srgb, var(--menta) 18%, var(--surface));
+}
+
+.work-hero {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding: 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.work-hero .eyebrow {
+  margin: 0;
+}
+
+.work-hero h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.work-focus {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.work-section {
+  margin: 0 0 22px;
+}
+
+.work-section h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.work-section p {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+
+.work-section p:last-child {
+  margin-bottom: 0;
+}
+
+.work-actions {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.work-tip {
+  margin: 0 0 22px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.work-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.work-links a {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.work-links a:hover {
+  text-decoration: underline;
+}

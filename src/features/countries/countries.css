@@ -40,6 +40,22 @@
   color: var(--muted);
 }
 
+.dest-switch {
+  margin: 0 0 12px;
+}
+
+.dest-switch a {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dest-switch a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 .country-pick,
 .path-grid {
   display: grid;
