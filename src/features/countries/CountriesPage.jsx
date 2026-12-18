@@ -646,7 +646,8 @@ function titleOnly(item) {
     item.id === 'clima' ||
     item.id === 'saude' ||
     item.id === 'transporte' ||
-    item.id === 'lazer'
+    item.id === 'lazer' ||
+    item.id === 'chegada'
   )
 }
 
