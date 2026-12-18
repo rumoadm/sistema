@@ -282,6 +282,13 @@ p {
     padding-right: 4px;
   }
 
+  .side-toggles {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
   .sidenav nav {
     display: grid;
     gap: 6px;
@@ -436,6 +443,68 @@ p {
   color: var(--ink);
   border-radius: 999px;
   padding: 0;
+}
+
+.access-toggle[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.trial-gate-dialog {
+  width: min(420px, calc(100% - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.trial-gate-dialog::backdrop {
+  background: color-mix(in srgb, var(--atlantico) 62%, transparent);
+}
+
+.trial-gate-card {
+  display: grid;
+  gap: 12px;
+  padding: 22px 20px 20px;
+}
+
+.trial-gate-tag {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.trial-gate-card h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(22px, 4vw, 28px);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.trial-gate-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.trial-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.trial-gate-note {
+  font-size: 12px !important;
 }
 
 :root[data-theme='dark'] .mark {

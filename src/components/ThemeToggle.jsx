@@ -9,6 +9,7 @@ export function ThemeToggle() {
     <button
       type="button"
       className="theme-toggle"
+      data-access-exempt="true"
       onClick={toggleTheme}
       aria-pressed={night}
       aria-label={night ? 'Usar modo dia' : 'Usar modo noite'}
