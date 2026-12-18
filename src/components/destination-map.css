@@ -51,8 +51,17 @@
 }
 
 .destino-map.is-world .destino-map-frame {
-  aspect-ratio: 16 / 10;
+  width: 100%;
+  min-height: 280px;
+  aspect-ratio: 21 / 9;
   border-radius: 14px;
+}
+
+@media (max-width: 640px) {
+  .destino-map.is-world .destino-map-frame {
+    min-height: 220px;
+    aspect-ratio: 16 / 10;
+  }
 }
 
 .city-distance-board {

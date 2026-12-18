@@ -396,7 +396,8 @@
   gap: 10px;
 }
 
-.fact-card:nth-child(n + 5) {
+.fact-card:nth-child(n + 5),
+.fact-cards > .country-map-block {
   grid-column: 1 / -1;
 }
 
@@ -514,6 +515,10 @@ div.fact-toggle {
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
+}
+
+.fact-extra[hidden] {
+  display: none !important;
 }
 
 .fact-extra p {

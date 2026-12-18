@@ -2,11 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { Flag } from '../../components/Flag'
 import { useSession } from '../../app/useSession.jsx'
 import { cidadePtById } from '../../data/cidades-pt'
-import {
-  readFinanceHidden,
-  subscribeFinanceHidden,
-  writeFinanceHidden,
-} from '../../lib/financePrivacy'
 import { formatEuroCentimos } from '../../lib/portugalCards'
 import {
   anosCelta,
@@ -29,17 +24,6 @@ import './portugal-card-details.css'
 
 const dados = vidaPortugal()
 
-function useFinanceHide() {
-  const [hidden, setHidden] = useState(readFinanceHidden)
-  useEffect(() => subscribeFinanceHidden(setHidden), [])
-  function toggle() {
-    const next = !hidden
-    setHidden(next)
-    writeFinanceHidden(next)
-  }
-  return { hidden, toggle }
-}
-
 function Fontes({ links, atualizadoEm }) {
   return (
     <details className="pt-sources">
@@ -57,20 +41,6 @@ function Fontes({ links, atualizadoEm }) {
         ))}
       </ol>
     </details>
-  )
-}
-
-function HideMoneyButton({ hidden, toggle }) {
-  return (
-    <button
-      type="button"
-      className="btn ghost"
-      onClick={toggle}
-      aria-pressed={hidden}
-      aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'}
-    >
-      {hidden ? 'Mostrar valores' : 'Ocultar valores'}
-    </button>
   )
 }
 
@@ -214,7 +184,6 @@ export function TransporteDetail() {
   const user = useSession()
   const planCity = cidadePtById(user?.plan?.destinationCityId)
   const planKey = tarifaCidadeKey(planCity?.id || planCity?.nome)
-  const { hidden, toggle } = useFinanceHide()
   const anoOk = transporteAnoAtual()
 
   const [consultaKey, setConsultaKey] = useState(planKey || '')
@@ -254,10 +223,6 @@ export function TransporteDetail() {
 
   return (
     <div className="pt-detail">
-      <div className="pt-actions">
-        <HideMoneyButton hidden={hidden} toggle={toggle} />
-      </div>
-
       {!anoOk ? (
         <p className="pt-banner">
           Tarifas de {dados.transporte.ano} (histórico). Calculadora suspensa até nova revisão.
@@ -310,13 +275,13 @@ export function TransporteDetail() {
               {bilhetes.map(([nome, cent]) => (
                 <li key={nome}>
                   <span>Bilhete · {nome}</span>
-                  <strong>{formatCentimosEuro(cent, { hidden })}</strong>
+                  <strong>{formatCentimosEuro(cent)}</strong>
                 </li>
               ))}
               {passes.map(([nome, cent]) => (
                 <li key={nome}>
                   <span>Passe · {nome}</span>
-                  <strong>{formatCentimosEuro(cent, { hidden })}</strong>
+                  <strong>{formatCentimosEuro(cent)}</strong>
                 </li>
               ))}
             </ul>
@@ -342,7 +307,6 @@ export function TransporteDetail() {
                 id="tr-dias"
                 inputMode="numeric"
                 value={dias}
-                disabled={hidden}
                 onChange={(e) => setDias(e.target.value)}
               />
             </div>
@@ -352,7 +316,6 @@ export function TransporteDetail() {
                 id="tr-por-dia"
                 inputMode="numeric"
                 value={porDia}
-                disabled={hidden}
                 onChange={(e) => setPorDia(e.target.value)}
               />
             </div>
@@ -398,21 +361,17 @@ export function TransporteDetail() {
             />
             <span>Os dois cobrem o mesmo caminho</span>
           </label>
-          {hidden ? (
-            <p className="pt-result">Valores ocultos</p>
-          ) : (
-            <p className="pt-result">
-              Bilhetes: {totalAvulso != null ? formatCentimosEuro(totalAvulso) : '—'}
-              {passeCent != null ? ` · Passe: ${formatCentimosEuro(passeCent)}` : ''}
-              {mesmoCaminho && bragaOk && totalAvulso != null && passeCent != null
-                ? totalAvulso === passeCent
-                  ? ' · Empate'
-                  : totalAvulso > passeCent
-                    ? ` · Passe economiza ${formatCentimosEuro(totalAvulso - passeCent)}`
-                    : ` · Bilhetes economizam ${formatCentimosEuro(passeCent - totalAvulso)}`
-                : ''}
-            </p>
-          )}
+          <p className="pt-result">
+            Bilhetes: {totalAvulso != null ? formatCentimosEuro(totalAvulso) : '—'}
+            {passeCent != null ? ` · Passe: ${formatCentimosEuro(passeCent)}` : ''}
+            {mesmoCaminho && bragaOk && totalAvulso != null && passeCent != null
+              ? totalAvulso === passeCent
+                ? ' · Empate'
+                : totalAvulso > passeCent
+                  ? ` · Passe economiza ${formatCentimosEuro(totalAvulso - passeCent)}`
+                  : ` · Bilhetes economizam ${formatCentimosEuro(passeCent - totalAvulso)}`
+              : ''}
+          </p>
         </section>
       ) : null}
 
@@ -446,9 +405,9 @@ const LAZER_ITENS = [
     id: 'sintra',
     regioes: ['Lisboa'],
     title: 'Sintra',
-    body: (hidden, { pena }) => (
+    body: ({ pena }) => (
       <>
-        Palácio da Pena: {formatEuroCentimos(pena.adulto, { hidden })} (adulto {pena.idades[0]}–
+        Palácio da Pena: {formatEuroCentimos(pena.adulto)} (adulto {pena.idades[0]}–
         {pena.idades[1]} anos).{' '}
         <a href={pena.url} target="_blank" rel="noopener noreferrer">
           Confirmar preço
@@ -494,7 +453,6 @@ export function LazerDetail() {
   const user = useSession()
   const answers = user?.intake?.answers || user?.plan?.answers || {}
   const planCity = cidadePtById(user?.plan?.destinationCityId)
-  const { hidden, toggle } = useFinanceHide()
   const anoCorrente = new Date().getFullYear()
   const [anoPasseio, setAnoPasseio] = useState(anoCorrente)
   const celta = celtaPorAno(anoPasseio)
@@ -516,10 +474,6 @@ export function LazerDetail() {
 
   return (
     <div className="pt-detail">
-      <div className="pt-actions">
-        <HideMoneyButton hidden={hidden} toggle={toggle} />
-      </div>
-
       <section className="pt-block">
         <h4>Ideias de fim de semana</h4>
         <div className="pt-field">
@@ -544,15 +498,9 @@ export function LazerDetail() {
           <div key={item.id} className="pt-lazer-item">
             <h4>{item.title}</h4>
             {item.id === 'porto' ? (
-              <CeltaBlock
-                ano={anoPasseio}
-                celta={celta}
-                hidden={hidden}
-                comFilhos={comFilhos}
-                comPet={comPet}
-              />
+              <CeltaBlock ano={anoPasseio} celta={celta} comFilhos={comFilhos} comPet={comPet} />
             ) : (
-              <p>{item.body(hidden, { pena: dados.lazer.pena })}</p>
+              <p>{item.body({ pena: dados.lazer.pena })}</p>
             )}
           </div>
         ))}
@@ -572,7 +520,7 @@ export function LazerDetail() {
   )
 }
 
-function CeltaBlock({ ano, celta, hidden, comFilhos, comPet }) {
+function CeltaBlock({ ano, celta, comFilhos, comPet }) {
   if (!celta) {
     return (
       <p>
@@ -591,9 +539,8 @@ function CeltaBlock({ ano, celta, hidden, comFilhos, comPet }) {
   return (
     <>
       <p>
-        Trem Celta: {formatCentimosEuro(celta.ida, { hidden })} ida ·{' '}
-        {formatCentimosEuro(celta.idaVolta, { hidden })} ida e volta ({celta.ano}). Fora comida e
-        hospedagem.
+        Trem Celta: {formatCentimosEuro(celta.ida)} ida · {formatCentimosEuro(celta.idaVolta)} ida e
+        volta ({celta.ano}). Fora comida e hospedagem.
       </p>
       {(comFilhos || comPet) && (
         <p className="pt-muted">Com família ou pet, confira as regras no operador.</p>

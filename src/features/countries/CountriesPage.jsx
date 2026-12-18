@@ -487,7 +487,7 @@ function FactCard({
           type="button"
           className="fact-toggle"
           aria-expanded={popup ? undefined : Boolean(open)}
-          aria-controls={!popup ? panelId : undefined}
+          aria-controls={!popup && open ? panelId : undefined}
           aria-haspopup={popup ? 'dialog' : undefined}
           onClick={onToggle}
         >
@@ -497,16 +497,14 @@ function FactCard({
         <div className="fact-toggle">{summary}</div>
       )}
       {!quiet && item.prices ? <PriceCompare kicker={item.kicker} prices={item.prices} /> : null}
-      {!popup ? (
-        <div className="fact-extra" id={panelId} hidden={!open}>
-          {open ? (
-            <FactExtra
-              item={item}
-              place={place}
-              onOpenCompra={onOpenCompra}
-              onOpenTransporte={onOpenTransporte}
-            />
-          ) : null}
+      {!popup && open ? (
+        <div className="fact-extra" id={panelId}>
+          <FactExtra
+            item={item}
+            place={place}
+            onOpenCompra={onOpenCompra}
+            onOpenTransporte={onOpenTransporte}
+          />
         </div>
       ) : null}
     </article>

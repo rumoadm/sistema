@@ -24,7 +24,7 @@ const baseLinks = [
   { to: '/ajuda', label: 'Ajuda', icon: IconCompass },
   { to: '/paises', label: 'Destino', icon: IconFlag },
   { to: '/trabalho', label: 'Trabalho', icon: IconBriefcase },
-  { to: '/checklist', label: 'Pessoal', icon: IconCheck },
+  { to: '/checklist', label: 'Checklist pessoal', icon: IconCheck },
   { to: '/documentos', label: 'Documentos', icon: IconFile },
 ]
 
