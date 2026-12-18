@@ -1,0 +1,396 @@
+.flights-guide {
+  display: grid;
+  gap: 18px;
+}
+
+.flights-tabs {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
+.flights-tab {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flights-tab strong {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.flights-tab span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.flights-tab.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+
+.flights-summary .flights-note {
+  margin-top: 4px;
+}
+
+.flights-step-nav {
+  display: grid;
+  gap: 10px;
+}
+
+.flights-step-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.flights-step-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.flights-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+}
+
+.flights-dot.is-done {
+  background: var(--menta);
+}
+
+.flights-dot.is-current {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.flights-step-body.is-focus {
+  padding-left: 0;
+}
+
+.flights-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+@media (min-width: 720px) {
+  .flights-tabs {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+}
+
+.flights-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.flights-meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.flights-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.flights-card h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.flights-card h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+
+.flights-card p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.flights-highlight {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--menta) 45%, var(--line));
+  background: color-mix(in srgb, var(--menta) 14%, var(--card));
+}
+
+.flights-note {
+  color: var(--muted) !important;
+  font-size: 13px !important;
+}
+
+.flights-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.flights-table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.flights-table th,
+.flights-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.flights-table th {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.flights-table tr.is-you {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-weight: 650;
+}
+
+.flights-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  counter-reset: none;
+}
+
+.flights-step {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+}
+
+.flights-step-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.flights-step-body {
+  display: grid;
+  gap: 10px;
+  padding-left: 28px;
+}
+
+.flights-bullets {
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.flights-faqs {
+  display: grid;
+  gap: 8px;
+}
+
+.flights-faq {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.flights-faq summary {
+  padding: 12px 14px;
+  cursor: pointer;
+  font-weight: 650;
+  list-style: none;
+}
+
+.flights-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.flights-faq p {
+  padding: 0 14px 12px;
+  color: var(--muted);
+}
+
+.flights-promo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.flights-promo-list li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.flights-promo-list li.is-near {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  color: var(--ink);
+}
+
+.flights-promo-list span {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.flights-bag-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
+.flights-bag label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.flights-bag input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.flights-bought-box {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.flights-videos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.flights-embed {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.flights-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.flights-videos p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.flights-preboard {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.flights-preboard li {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.flights-preboard li.is-soon {
+  border-color: color-mix(in srgb, var(--amanhecer) 55%, var(--line));
+  background: color-mix(in srgb, var(--amanhecer) 16%, var(--card));
+}
+
+.flights-preboard li.is-past {
+  opacity: 0.72;
+}
+
+.flights-preboard div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.flights-preboard span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.flights-preboard p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+@media (min-width: 720px) {
+  .flights-bag-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

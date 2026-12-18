@@ -19,7 +19,7 @@ export function ActionPlanPage() {
   const [help, setHelp] = useState(null)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []
   const requested = searchParams.get('etapa')

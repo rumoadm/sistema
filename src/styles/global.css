@@ -249,6 +249,20 @@ p {
     grid-template-columns: 248px 1fr;
   }
 
+  .shell.is-onboarding {
+    display: block;
+    grid-template-columns: none;
+  }
+
+  .shell.is-onboarding .topbar {
+    display: flex;
+  }
+
+  .shell.is-onboarding .content {
+    min-height: calc(100vh - 72px);
+    padding-bottom: 0;
+  }
+
   .sidenav {
     display: flex;
     flex-direction: column;
@@ -314,11 +328,11 @@ p {
     min-height: 36px;
   }
 
-  .topbar {
+  .shell:not(.is-onboarding) .topbar {
     display: none;
   }
 
-  .content {
+  .shell:not(.is-onboarding) .content {
     min-height: 100vh;
   }
 }
@@ -380,8 +394,12 @@ p {
     color: var(--accent);
   }
 
-  .content {
+  .shell:not(.is-onboarding) .content {
     padding-bottom: 120px;
+  }
+
+  .shell.is-onboarding .content {
+    padding-bottom: 0;
   }
 
   .page {

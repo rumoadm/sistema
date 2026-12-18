@@ -1,0 +1,488 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useSession } from '../../app/useSession.jsx'
+import { countryOf } from '../../data/countries'
+import { IconChevron, IconCifrao, IconEye, IconEyeOff } from '../../components/Icons'
+import { financePace, monthsUntilMove } from '../action/plan'
+import { readFinanceHidden, subscribeFinanceHidden, writeFinanceHidden } from '../../lib/financePrivacy'
+import { saveExtraIncome, saveFinance } from '../../lib/session'
+import {
+  CUT_COSTS,
+  REMOTE_TYPES,
+  SCAM_ITEMS,
+  SELL_CHANNELS,
+  SELL_TIMELINE,
+  SIDE_GIGS,
+} from './extraIncomeData'
+import './help.css'
+import './extra-income.css'
+
+const money = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 0,
+})
+
+function parseMoney(value) {
+  const digits = String(value || '').replace(/\D/g, '')
+  return digits ? Number(digits) : 0
+}
+
+function formatInput(value) {
+  if (!value && value !== 0) return ''
+  return money.format(Number(value)).replace(/\s/g, ' ')
+}
+
+function showMoney(value, hidden) {
+  if (hidden) return 'R$ ••••'
+  return money.format(value || 0)
+}
+
+function dateLabel(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return ''
+  const [year, month, day] = iso.split('-')
+  return `${day}/${month}/${year}`
+}
+
+function areaOf(answers = {}) {
+  return String(answers.job || answers.area || '').trim()
+}
+
+const TABS = [
+  { id: 'vender', title: 'Vender o que não leva', text: 'Marque categorias e anote o que já vendeu.' },
+  { id: 'trabalhos', title: 'Trabalhos extras', text: 'Bicos aqui e renda que pode seguir em Portugal.' },
+  { id: 'economizar', title: 'Economizar com', text: 'Cortes simples até a ida.' },
+]
+
+export function ExtraIncomePage() {
+  const user = useSession()
+  const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
+  const answers = user.intake?.answers || {}
+  const finance = user.finance
+  const extra = user.extraIncome || { items: [], cuts: {} }
+  const items = extra.items || []
+  const [hidden, setHidden] = useState(readFinanceHidden)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [ok, setOk] = useState('')
+  const [tab, setTab] = useState('vender')
+  const [draftTitle, setDraftTitle] = useState('')
+  const pace = finance ? financePace(finance, answers) : null
+  const monthsLeft = monthsUntilMove(answers)
+  const moveDate = answers.moveDate
+  const area = areaOf(answers)
+
+  const soldTotal = useMemo(() => {
+    return items.reduce((sum, item) => {
+      if (!item?.checked) return sum
+      return sum + (Number(item.amount) || 0)
+    }, 0)
+  }, [items])
+
+  useEffect(() => {
+    document.title = 'Juntar mais para a viagem · Rumo'
+  }, [])
+
+  useEffect(() => subscribeFinanceHidden(setHidden), [])
+
+  function toggleHidden() {
+    const next = !hidden
+    setHidden(next)
+    writeFinanceHidden(next)
+  }
+
+  async function patchExtra(patch) {
+    setBusy(true)
+    setError('')
+    setOk('')
+    const result = await saveExtraIncome(patch)
+    setBusy(false)
+    if (!result.ok) setError(result.error)
+    return result
+  }
+
+  async function saveItems(nextItems) {
+    return patchExtra({ items: nextItems })
+  }
+
+  async function addItem(event) {
+    event.preventDefault()
+    const title = draftTitle.trim()
+    if (!title) {
+      setError('Digite o nome do que quer vender.')
+      return
+    }
+    const id = `item_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+    const result = await saveItems([{ id, title, checked: true, amount: 0 }, ...items])
+    if (result?.ok) setDraftTitle('')
+  }
+
+  async function updateItem(id, patch) {
+    return saveItems(items.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+  }
+
+  async function removeItem(id) {
+    return saveItems(items.filter((item) => item.id !== id))
+  }
+
+  async function toggleCut(id, on) {
+    await patchExtra({ cuts: { [id]: on } })
+  }
+
+  async function addSoldToReserve() {
+    if (!finance || !soldTotal) return
+    setBusy(true)
+    setError('')
+    setOk('')
+    const result = await saveFinance({
+      goal: finance.goal,
+      saved: finance.saved + soldTotal,
+      monthly: finance.monthly,
+      depositOrigin: 'venda',
+      depositAmount: soldTotal,
+    })
+    setBusy(false)
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    setOk(`Somou ${showMoney(soldTotal, false)} à reserva (origem: Venda).`)
+  }
+
+  const gapMonthly =
+    finance && monthsLeft != null && monthsLeft > 0
+      ? Math.max(0, Math.ceil(Math.max(0, finance.goal - finance.saved) / monthsLeft) - (finance.monthly || 0))
+      : null
+
+  return (
+    <div className="page help extra-income">
+      <p className="eyebrow">
+        <Link to="/ajuda">Ajuda</Link>
+        <span aria-hidden="true"> / </span>
+        {country?.name || 'Plano'}
+      </p>
+      <header className="help-head extra-income-head">
+        <div>
+          <span className="help-badge" aria-hidden="true">
+            <IconCifrao />
+          </span>
+          <h1>Juntar mais para a viagem</h1>
+          <p className="lead">Três caminhos simples: vender, trabalhar extra ou economizar.</p>
+        </div>
+        <button
+          type="button"
+          className="dash-finance-eye"
+          onClick={toggleHidden}
+          aria-pressed={hidden}
+          aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'}
+          title={hidden ? 'Mostrar valores' : 'Ocultar valores'}
+        >
+          {hidden ? <IconEyeOff /> : <IconEye />}
+        </button>
+      </header>
+
+      {error ? <p className="extra-feedback is-error">{error}</p> : null}
+      {ok ? <p className="extra-feedback is-ok">{ok}</p> : null}
+
+      <section className="extra-card" aria-label="Conta da reserva">
+        <h2>Sua conta</h2>
+        {!finance ? (
+          <>
+            <p className="lead">Defina a meta da reserva para vermos quanto falta por mês.</p>
+            <Link className="btn" to="/reserva">
+              Definir minha reserva
+              <IconChevron />
+            </Link>
+          </>
+        ) : (
+          <>
+            <dl className="extra-stats">
+              <div>
+                <dt>Meta</dt>
+                <dd>{showMoney(finance.goal, hidden)}</dd>
+              </div>
+              <div>
+                <dt>Já tenho</dt>
+                <dd>{showMoney(finance.saved, hidden)}</dd>
+              </div>
+              <div>
+                <dt>Guardo/mês</dt>
+                <dd>{finance.monthly ? showMoney(finance.monthly, hidden) : '—'}</dd>
+              </div>
+              <div>
+                <dt>Falta</dt>
+                <dd>{showMoney(Math.max(0, finance.goal - finance.saved), hidden)}</dd>
+              </div>
+            </dl>
+            {monthsLeft == null ? (
+              <p className="extra-gap">
+                Defina a data da ida ou o prazo para calcular quanto falta por mês.{' '}
+                <Link to="/plano">Informar no plano</Link>
+              </p>
+            ) : (
+              <p className={gapMonthly > 0 ? 'extra-gap is-tight' : 'extra-gap'}>
+                {monthsLeft === 0
+                  ? 'O prazo da ida já chegou ou está nesta contagem.'
+                  : `Cerca de ${monthsLeft} ${monthsLeft === 1 ? 'mês' : 'meses'} até a ida${
+                      moveDate ? ` (${dateLabel(moveDate)})` : ''
+                    }.`}
+                {pace?.monthsNeeded != null && pace.monthsNeeded > 0
+                  ? ` No ritmo atual você junta cerca de ${showMoney(
+                      (finance.monthly || 0) * Math.min(pace.monthsNeeded, monthsLeft || pace.monthsNeeded),
+                      hidden,
+                    )} até lá.`
+                  : ''}
+                {gapMonthly > 0
+                  ? ` Para fechar a reserva até ${
+                      moveDate ? dateLabel(moveDate) : 'o prazo'
+                    }, faltam ${showMoney(gapMonthly, hidden)} por mês além dos ${showMoney(
+                      finance.monthly || 0,
+                      hidden,
+                    )} que você já guarda.`
+                  : monthsLeft > 0
+                    ? ' No ritmo atual a meta costuma caber no prazo.'
+                    : ''}
+              </p>
+            )}
+            <Link className="btn ghost" to="/reserva">
+              Abrir Reserva
+              <IconChevron />
+            </Link>
+          </>
+        )}
+      </section>
+
+      <nav className="extra-tabs" aria-label="Escolha um caminho">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={tab === item.id ? 'extra-tab is-on' : 'extra-tab'}
+            aria-pressed={tab === item.id}
+            onClick={() => setTab(item.id)}
+          >
+            <strong>{item.title}</strong>
+            <span>{item.text}</span>
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'vender' ? (
+        <section className="extra-card" aria-label="Vender">
+          <h2>Vender o que não vai levar</h2>
+          <p className="lead">Monte sua lista: escreva o nome do item, marque quando vender e anote o valor.</p>
+          <p className="extra-sold-total">
+            Total anotado: <strong>{showMoney(soldTotal, hidden)}</strong>
+          </p>
+
+          <form className="extra-add-item" onSubmit={addItem}>
+            <label>
+              O que quer vender
+              <input
+                value={draftTitle}
+                onChange={(event) => setDraftTitle(event.target.value)}
+                placeholder="Ex.: sofá, notebook, bicicleta…"
+                maxLength={80}
+                disabled={busy}
+              />
+            </label>
+            <button type="submit" className="btn" disabled={busy || !draftTitle.trim()}>
+              Adicionar
+            </button>
+          </form>
+
+          {items.length ? (
+            <ul className="extra-check-list">
+              {items.map((item) => (
+                <li key={item.id} className="extra-sell-row">
+                  <label className="extra-check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(item.checked)}
+                      disabled={busy}
+                      onChange={(event) => updateItem(item.id, { checked: event.target.checked })}
+                    />
+                    <span className="extra-sell-name-wrap">
+                      <input
+                        className="extra-sell-name"
+                        key={`${item.id}-title-${item.title}`}
+                        defaultValue={item.title}
+                        disabled={busy}
+                        aria-label="Nome do item"
+                        onBlur={(event) => {
+                          const title = event.target.value.trim()
+                          if (!title) {
+                            event.target.value = item.title
+                            return
+                          }
+                          if (title !== item.title) updateItem(item.id, { title })
+                        }}
+                      />
+                    </span>
+                  </label>
+                  <label className="extra-amount">
+                    Vendi por
+                    <input
+                      inputMode="numeric"
+                      disabled={busy}
+                      key={`${item.id}-amount-${item.amount}`}
+                      defaultValue={item.amount ? formatInput(item.amount) : ''}
+                      placeholder="R$ 0"
+                      onBlur={(event) => {
+                        const amount = parseMoney(event.target.value)
+                        if (amount === (item.amount || 0) && (item.checked || !amount)) {
+                          event.target.value = item.amount ? formatInput(item.amount) : ''
+                          return
+                        }
+                        updateItem(item.id, {
+                          amount,
+                          checked: item.checked || amount > 0,
+                        })
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="extra-remove"
+                    disabled={busy}
+                    onClick={() => removeItem(item.id)}
+                  >
+                    Remover
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="extra-hint">Ainda sem itens. Adicione o primeiro acima.</p>
+          )}
+
+          {soldTotal > 0 ? (
+            <button type="button" className="btn" disabled={busy || !finance} onClick={addSoldToReserve}>
+              Somar {showMoney(soldTotal, hidden)} à reserva
+            </button>
+          ) : null}
+          {!finance && soldTotal > 0 ? (
+            <p className="lead">Defina a reserva antes de somar o total vendido.</p>
+          ) : null}
+
+          <div className="extra-fold-list">
+            <details className="extra-fold">
+              <summary>Onde costuma vender</summary>
+              <ul className="extra-bullets">
+                {SELL_CHANNELS.map((channel) => (
+                  <li key={channel.title}>
+                    <strong>{channel.title}:</strong> {channel.text}
+                  </li>
+                ))}
+              </ul>
+            </details>
+            <details className="extra-fold">
+              <summary>Quando vender</summary>
+              <ul className="extra-bullets">
+                {SELL_TIMELINE.map((row) => (
+                  <li key={row.when}>
+                    <strong>{row.when}:</strong> {row.text}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+          {items.some((item) => /carro|moto|ve[ií]culo/i.test(item.title)) ? (
+            <p className="extra-warn">
+              Se for vender o carro, faça depois dos documentos que pedem deslocamento — ou planeje como vai
+              circular sem ele.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {tab === 'trabalhos' ? (
+        <section className="extra-card" aria-label="Trabalhos extras">
+          <h2>Trabalhos extras</h2>
+          <p className="lead">Ideias de bico e renda a distância. Sem valores de ganho.</p>
+          {area ? <p className="extra-area">Área do formulário: <strong>{area}</strong></p> : null}
+
+          <h3>Aqui no Brasil</h3>
+          <ul className="extra-gigs">
+            {SIDE_GIGS.map((gig) => (
+              <li key={gig.id}>
+                <strong>{gig.label}</strong>
+                <p>
+                  <span>O que precisa:</span> {gig.needs}
+                </p>
+                <p>
+                  <span>Custo escondido:</span> {gig.hidden}
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <h3>Renda que pode continuar em Portugal</h3>
+          {area ? (
+            <p>
+              Na sua área (<strong>{area}</strong>), procure clientes a distância.
+            </p>
+          ) : (
+            <p>Freelance e remoto ajudam a manter renda depois da mudança.</p>
+          )}
+          <ul className="extra-chips">
+            {REMOTE_TYPES.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p className="extra-hint">
+            Comece agora: um cliente que paga hoje pode continuar pagando quando você estiver lá.
+          </p>
+        </section>
+      ) : null}
+
+      {tab === 'economizar' ? (
+        <section className="extra-card" aria-label="Economizar">
+          <h2>Economizar com</h2>
+          <p className="lead">Marque o que dá para pausar ou ajustar até a ida.</p>
+          <ul className="extra-check-list is-simple">
+            {CUT_COSTS.map((item) => (
+              <li key={item.id}>
+                <label className="extra-check">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(extra.cuts?.[item.id])}
+                    disabled={busy}
+                    onChange={(event) => toggleCut(item.id, event.target.checked)}
+                  />
+                  <span>{item.label}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <aside className="extra-fold-list" aria-label="Avisos">
+        <details className="extra-fold">
+          <summary>Cuidado com golpes</summary>
+          <ul className="extra-bullets">
+            {SCAM_ITEMS.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p className="extra-warn">Trabalho de verdade não cobra para você começar.</p>
+        </details>
+        <details className="extra-fold">
+          <summary>Comprovar renda no visto</summary>
+          <p className="extra-fold-text">
+            Se o seu visto exigir comprovar renda, dinheiro com registro (extrato, contrato, nota)
+            costuma ajudar mais. Confira a exigência da sua rota.
+          </p>
+        </details>
+      </aside>
+
+      <p className="reserva-back">
+        <Link className="btn ghost" to="/ajuda">
+          Voltar à ajuda
+          <IconChevron />
+        </Link>
+      </p>
+    </div>
+  )
+}

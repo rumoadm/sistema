@@ -18,6 +18,9 @@ import { SiteFrame } from '../features/landing/Site'
 import { ChecklistPage } from '../features/plan/ChecklistPage'
 import { DocumentsPage } from '../features/plan/DocumentsPage'
 import { HelpPage } from '../features/help/HelpPage'
+import { CityGuidePage } from '../features/help/CityGuidePage'
+import { ExtraIncomePage } from '../features/help/ExtraIncomePage'
+import { FlightsGuidePage } from '../features/help/FlightsGuidePage'
 import { HelpTopicPage } from '../features/help/HelpTopicPage'
 import { WorkPage } from '../features/work/WorkPage'
 import { useSessionState } from './useSession.jsx'
@@ -115,6 +118,9 @@ export default function App() {
           <Route path="/acao" element={<ActionPlanPage />} />
           <Route path="/plano/tarefas" element={<ActionPlanRedirect />} />
           <Route path="/ajuda" element={<HelpPage />} />
+          <Route path="/ajuda/cidade" element={<CityGuidePage />} />
+          <Route path="/ajuda/renda" element={<ExtraIncomePage />} />
+          <Route path="/ajuda/passagens" element={<FlightsGuidePage />} />
           <Route path="/ajuda/:topic" element={<HelpTopicPage />} />
           <Route path="/trabalho" element={<WorkPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />

@@ -38,7 +38,7 @@ export function ChecklistPage() {
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const path = pathOf(user.plan)
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []
   const systemIds = new Set(stages.map((stage) => stage.id))
@@ -120,7 +120,7 @@ export function ChecklistPage() {
         <p className="eyebrow">{country.name}</p>
         <h1>Checklist</h1>
         <p className="lead">O checklist abre depois do plano de ação. Conte sua situação para organizar as tarefas.</p>
-        <Link className="btn" to={`/paises/${country.code}`}>
+        <Link className="btn" to={`/paises/${country.code}?editar=1`}>
           Montar plano
         </Link>
       </div>

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
+import { cidadePtById } from '../../data/cidades-pt'
 import { IconBriefcase, IconChevron } from '../../components/Icons'
 import { workHelp } from './workHelp'
 import './work.css'
@@ -10,7 +11,8 @@ export function WorkPage() {
   const user = useSession()
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const answers = user.intake?.answers || {}
-  const help = country ? workHelp(answers, country) : null
+  const destinationCity = cidadePtById(user.plan?.destinationCityId)
+  const help = country ? workHelp(answers, country, destinationCity) : null
 
   useEffect(() => {
     document.title = 'Trabalho · Rumo'
@@ -41,7 +43,7 @@ export function WorkPage() {
           <h1>Ajuda com trabalho</h1>
           <p className="lead">{help.lead}</p>
         </div>
-        <Link className="btn ghost" to={`/paises/${country.code}`}>
+        <Link className="btn ghost" to={`/paises/${country.code}?editar=1`}>
           Ajustar respostas
           <IconChevron />
         </Link>

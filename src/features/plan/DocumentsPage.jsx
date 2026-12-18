@@ -18,7 +18,7 @@ export function DocumentsPage() {
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const path = pathOf(user.plan)
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const actionDocs = action ? actionDocumentList(action, user.plan?.actionDocs || {}) : []
   const pathStats = path ? planStats(user.plan, path) : null
@@ -52,7 +52,7 @@ export function DocumentsPage() {
         <p className="eyebrow">{country.name}</p>
         <h1>Documentos</h1>
         <p className="lead">A lista de documentos abre com o plano de ação. Conte sua situação para saber o que separar.</p>
-        <Link className="btn" to={`/paises/${country.code}`}>
+        <Link className="btn" to={`/paises/${country.code}?editar=1`}>
           Montar plano
         </Link>
       </div>

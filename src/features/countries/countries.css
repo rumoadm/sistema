@@ -742,6 +742,14 @@ div.fact-toggle {
   background: var(--accent);
 }
 
+.city-plan-note {
+  margin: 0 0 14px;
+  max-width: 52ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
 .district-filter {
   display: grid;
   gap: 8px;

@@ -7,9 +7,13 @@ import {
 } from 'firebase/auth'
 import { Timestamp, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { createPlan } from '../data/countries'
+import { cidadePtById } from '../data/cidades-pt'
 import { isMoveDate, pathIdFor } from '../features/action/plan'
+import { emptyByOrigin, SELL_CATEGORIES } from '../features/help/extraIncomeData'
 import { auth, db } from './firebase'
 import { track, visitorId } from './track'
+
+const ORIGIN_IDS = new Set(['salario', 'venda', 'bico', 'outro'])
 
 const listeners = new Set()
 let current = null
@@ -56,7 +60,18 @@ async function toPublic(firebaseUser) {
     plan: data.plan || null,
     intake: data.intake || null,
     finance: normalizeFinance(data.finance),
+    extraIncome: normalizeExtraIncome(data.extraIncome),
   }
+}
+
+function normalizeByOrigin(value) {
+  const base = emptyByOrigin()
+  if (!value || typeof value !== 'object') return base
+  for (const key of Object.keys(base)) {
+    const n = Number(value[key])
+    base[key] = Number.isFinite(n) && n >= 0 ? Math.round(n) : 0
+  }
+  return base
 }
 
 function normalizeFinance(value) {
@@ -69,6 +84,86 @@ function normalizeFinance(value) {
     goal: Math.round(goal),
     saved: Number.isFinite(saved) && saved >= 0 ? Math.round(saved) : 0,
     monthly: Number.isFinite(monthly) && monthly >= 0 ? Math.round(monthly) : 0,
+    byOrigin: normalizeByOrigin(value.byOrigin),
+  }
+}
+
+function normalizeSoldItem(entry, fallbackId = '') {
+  if (!entry || typeof entry !== 'object') return null
+  const title = String(entry.title || entry.label || '').trim()
+  if (!title) return null
+  const amount = Number(entry.amount)
+  return {
+    id: String(entry.id || fallbackId || `item_${Math.random().toString(36).slice(2, 9)}`),
+    title: title.slice(0, 80),
+    checked: Boolean(entry.checked),
+    amount: Number.isFinite(amount) && amount >= 0 ? Math.round(amount) : 0,
+  }
+}
+
+function normalizeExtraIncome(value) {
+  if (!value || typeof value !== 'object') {
+    return { hasCar: '', hasMotoBike: '', worksComputer: '', sold: {}, items: [], cuts: {} }
+  }
+  const sold = {}
+  if (value.sold && typeof value.sold === 'object' && !Array.isArray(value.sold)) {
+    for (const [id, entry] of Object.entries(value.sold)) {
+      if (!entry || typeof entry !== 'object') continue
+      const amount = Number(entry.amount)
+      sold[id] = {
+        checked: Boolean(entry.checked),
+        amount: Number.isFinite(amount) && amount >= 0 ? Math.round(amount) : 0,
+        title: String(entry.title || '').trim(),
+      }
+    }
+  }
+  let items = []
+  if (Array.isArray(value.items)) {
+    items = value.items.map((entry, index) => normalizeSoldItem(entry, `item_${index}`)).filter(Boolean)
+  } else if (Object.keys(sold).length) {
+    // legado: categorias marcadas viram itens com o rótulo conhecido
+    const legacyLabel = Object.fromEntries(SELL_CATEGORIES.map((row) => [row.id, row.label]))
+    items = Object.entries(sold)
+      .map(([id, entry]) =>
+        normalizeSoldItem(
+          {
+            id,
+            title: entry.title || legacyLabel[id] || id,
+            checked: entry.checked,
+            amount: entry.amount,
+          },
+          id,
+        ),
+      )
+      .filter(Boolean)
+  }
+  const cuts = {}
+  if (value.cuts && typeof value.cuts === 'object') {
+    for (const [id, on] of Object.entries(value.cuts)) {
+      cuts[id] = Boolean(on)
+    }
+  }
+  const yesNo = (v) => (v === 'sim' || v === 'nao' ? v : '')
+  return {
+    hasCar: yesNo(value.hasCar),
+    hasMotoBike: yesNo(value.hasMotoBike),
+    worksComputer: yesNo(value.worksComputer),
+    sold,
+    items,
+    cuts,
+  }
+}
+
+function markJuntarMais(plan, { origin, soldHasAmount } = {}) {
+  if (!plan) return plan
+  const fromOrigin = origin === 'venda' || origin === 'bico'
+  if (!fromOrigin && !soldHasAmount) return plan
+  return {
+    ...plan,
+    actionChecks: {
+      ...(plan.actionChecks || {}),
+      'juntar-mais': true,
+    },
   }
 }
 
@@ -96,6 +191,7 @@ onAuthStateChanged(auth, async (firebaseUser) => {
           plan: null,
           intake: null,
           finance: null,
+          extraIncome: { hasCar: '', hasMotoBike: '', worksComputer: '', sold: {}, cuts: {} },
         }
       : null
   }
@@ -200,11 +296,12 @@ async function withPlan(change) {
   }
 }
 
-export async function saveIntake(intake) {
+export async function saveIntake(intake, options = {}) {
   if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar o plano.' }
   // Rascunho não pode apagar um formulário já concluído do mesmo destino
-  // (ex.: pagehide/autosave depois do finish).
+  // (ex.: pagehide/autosave depois do finish), salvo edição explícita.
   if (
+    !options.force &&
     intake?.status === 'draft' &&
     current.intake?.status === 'done' &&
     (!intake.countryCode || intake.countryCode === current.intake.countryCode)
@@ -221,15 +318,111 @@ export async function saveIntake(intake) {
   }
 }
 
-export async function saveFinance({ goal, saved = 0, monthly = 0 }) {
-  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar a meta.' }
-  const finance = normalizeFinance({ goal, saved, monthly })
-  if (!finance) return { ok: false, error: 'Defina uma meta maior que zero.' }
+export async function saveDestinationCities({ cityId = '', backupId = '' } = {}) {
+  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar a cidade.' }
+  if (!current.plan) return { ok: false, error: 'Monte o plano antes de escolher a cidade.' }
+  const primary = cityId ? cidadePtById(cityId) : null
+  if (cityId && !primary) return { ok: false, error: 'Escolha uma cidade da lista.' }
+  const backup = backupId && backupId !== cityId ? cidadePtById(backupId) : null
+  if (backupId && backupId !== cityId && !backup) {
+    return { ok: false, error: 'A cidade reserva não é válida.' }
+  }
   const previous = current
-  current = { ...current, finance }
+  const plan = {
+    ...current.plan,
+    destinationCityId: primary ? primary.id : '',
+    destinationCityBackupId: backup ? backup.id : '',
+    actionChecks: {
+      ...(current.plan.actionChecks || {}),
+      ...(primary ? { 'escolher-cidade': true } : {}),
+    },
+  }
+  current = { ...current, plan }
   emit()
   try {
-    await updateDoc(userRef(auth.currentUser.uid), { finance })
+    await updateDoc(userRef(auth.currentUser.uid), { plan })
+    return { ok: true }
+  } catch (error) {
+    current = previous
+    emit()
+    return { ok: false, error: authMessage(error) }
+  }
+}
+
+export async function saveFinance({
+  goal,
+  saved = 0,
+  monthly = 0,
+  byOrigin,
+  depositOrigin,
+  depositAmount = 0,
+  undoOrigin,
+  undoAmount = 0,
+} = {}) {
+  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar a meta.' }
+  const previousFinance = current.finance
+  const originBase = normalizeByOrigin(byOrigin || previousFinance?.byOrigin)
+  let nextOrigin = { ...originBase }
+  const addOrigin = ORIGIN_IDS.has(depositOrigin) ? depositOrigin : null
+  const removeOrigin = ORIGIN_IDS.has(undoOrigin) ? undoOrigin : null
+  if (addOrigin && depositAmount > 0) {
+    nextOrigin[addOrigin] = (nextOrigin[addOrigin] || 0) + Math.round(depositAmount)
+  }
+  if (removeOrigin && undoAmount > 0) {
+    nextOrigin[removeOrigin] = Math.max(0, (nextOrigin[removeOrigin] || 0) - Math.round(undoAmount))
+  }
+  const finance = normalizeFinance({ goal, saved, monthly, byOrigin: nextOrigin })
+  if (!finance) return { ok: false, error: 'Defina uma meta maior que zero.' }
+  const previous = current
+  let plan = current.plan
+    ? {
+        ...current.plan,
+        actionChecks: {
+          ...(current.plan.actionChecks || {}),
+          'reserva-meta': true,
+          'reserva-saldo': true,
+          meios: true,
+          ...(finance.monthly > 0 ? { 'reserva-mensal': true } : {}),
+        },
+      }
+    : current.plan
+  plan = markJuntarMais(plan, { origin: addOrigin })
+  current = { ...current, finance, plan }
+  emit()
+  try {
+    const payload = { finance }
+    if (plan) payload.plan = plan
+    await updateDoc(userRef(auth.currentUser.uid), payload)
+    return { ok: true }
+  } catch (error) {
+    current = previous
+    emit()
+    return { ok: false, error: authMessage(error) }
+  }
+}
+
+export async function saveExtraIncome(patch = {}) {
+  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar.' }
+  const previous = current
+  const base = normalizeExtraIncome(current.extraIncome)
+  const merged = normalizeExtraIncome({
+    ...base,
+    ...patch,
+    items: Array.isArray(patch.items) ? patch.items : base.items,
+    sold: patch.sold ? { ...base.sold, ...patch.sold } : base.sold,
+    cuts: patch.cuts ? { ...base.cuts, ...patch.cuts } : base.cuts,
+  })
+  const soldMarked =
+    (merged.items || []).some((item) => item?.checked) ||
+    Object.values(merged.sold || {}).some((item) => item?.checked)
+  let plan = current.plan
+  plan = markJuntarMais(plan, { soldHasAmount: soldMarked })
+  current = { ...current, extraIncome: merged, plan }
+  emit()
+  try {
+    const payload = { extraIncome: merged }
+    if (plan && plan !== previous.plan) payload.plan = plan
+    await updateDoc(userRef(auth.currentUser.uid), payload)
     return { ok: true }
   } catch (error) {
     current = previous
@@ -307,7 +500,20 @@ export async function startActionPlan(countryCode, answers = {}) {
   const same =
     current.plan?.countryCode === created.countryCode && current.plan?.pathId === created.pathId
   if (same) return { ok: true }
-  const plan = { ...created, createdAt: new Date().toISOString() }
+  const sameCountry = current.plan?.countryCode === created.countryCode
+  const keptCityId = sameCountry ? current.plan?.destinationCityId || '' : ''
+  const keptBackupId = sameCountry ? current.plan?.destinationCityBackupId || '' : ''
+  const plan = {
+    ...created,
+    createdAt: new Date().toISOString(),
+    ...(keptCityId
+      ? {
+          destinationCityId: keptCityId,
+          destinationCityBackupId: keptBackupId && keptBackupId !== keptCityId ? keptBackupId : '',
+          actionChecks: { 'escolher-cidade': true },
+        }
+      : {}),
+  }
   const previous = current
   current = { ...current, plan }
   emit()
@@ -346,6 +552,16 @@ export function toggleActionStep(stepId, currentlyDone) {
     ...plan,
     actionChecks: {
       ...(plan.actionChecks || {}),
+      [stepId]: !currentlyDone,
+    },
+  }))
+}
+
+export function toggleFlightGuideStep(stepId, currentlyDone) {
+  return withPlan((plan) => ({
+    ...plan,
+    flightGuideChecks: {
+      ...(plan.flightGuideChecks || {}),
       [stepId]: !currentlyDone,
     },
   }))

@@ -489,21 +489,54 @@ function placeOf(answers) {
   return state ? `${city}, ${state}` : city
 }
 
-export function buildPlan(country, answers, now) {
+export function buildPlan(country, answers, now, options = {}) {
   const steps = []
   const notes = []
   const place = placeOf(answers)
   const portugal = country.code === 'PT'
+  const finance = options.finance || null
   const name = String(answers.name || '').trim()
   const age = ageAt(answers.birth, now)
   const oldName = answers.nameDoc === 'antigo' || answers.nameChange === 'sim-antigo'
   const cert = certLabel[answers.civil] || 'Certidão'
+  const needsMilitary = answers.sex === 'masculino' && age != null && age >= 19 && age <= 45
+  const passportPending = answers.passport !== 'valido' || oldName
+
+  // Pré-requisitos do atendimento na PF vêm antes do passaporte.
+  steps.push({
+    id: 'certidao',
+    title: cert,
+    detail: passportPending
+      ? 'Ela comprova o estado civil e o nome. Separe antes de agendar o passaporte.'
+      : 'Ela comprova o estado civil e o nome que deve aparecer nos outros documentos.',
+    done: has(answers, 'certidao'),
+  })
+
+  steps.push({
+    id: 'nome',
+    title: `Conferir o nome ${name} em todos os papéis`,
+    detail: passportPending
+      ? 'Confira identidade e certidão antes do agendamento na PF. Depois, o passaporte precisa nascer com o mesmo nome.'
+      : 'Passaporte, certidão e diploma precisam coincidir antes de qualquer tradução ou apostila.',
+    done: !oldName && has(answers, 'certidao') && answers.passport === 'valido',
+  })
+
+  if (needsMilitary) {
+    steps.push({
+      id: 'militar',
+      title: 'Tirar a quitação militar',
+      detail: passportPending
+        ? 'No seu caso, a quitação militar entra na lista do atendimento na PF. Resolva antes de ir ao posto.'
+        : 'No seu caso, a quitação militar costuma entrar na lista do passaporte. Guarde o comprovante.',
+      done: false,
+    })
+  }
 
   if (answers.passport === 'nao' && oldName) {
     steps.push({
       id: 'passaporte',
       title: 'Emitir o passaporte já no nome atual',
-      detail: `A certidão entra antes do agendamento em ${place}. O posto da região aparece quando tivermos a lista da Polícia Federal.`,
+      detail: `Com certidão e nome conferidos, agende em ${place}. O posto da região aparece na ajuda do passo.`,
       done: false,
     })
   } else if (oldName) {
@@ -517,7 +550,7 @@ export function buildPlan(country, answers, now) {
     steps.push({
       id: 'passaporte',
       title: 'Emitir o passaporte na Polícia Federal',
-      detail: `Agende a partir de ${place}. O posto da região entra com a lista oficial.`,
+      detail: `Agende a partir de ${place} depois de separar os documentos da lista. O posto da região entra na ajuda do passo.`,
       done: false,
     })
   } else if (answers.passport === 'curto') {
@@ -526,7 +559,7 @@ export function buildPlan(country, answers, now) {
       title: 'Renovar o passaporte antes do pedido',
       detail: portugal
         ? `O visto pede validade de mais de 3 meses além da estada. O plano renova quando falta menos de 1 ano. Agende em ${place}.`
-        : `Agende a renovação em ${place}. O posto da região entra com a lista oficial.`,
+        : `Agende a renovação em ${place}. O posto da região entra na ajuda do passo.`,
       done: false,
     })
   } else {
@@ -540,39 +573,25 @@ export function buildPlan(country, answers, now) {
     })
   }
 
-  steps.push({
-    id: 'certidao',
-    title: cert,
-    detail: 'Ela comprova o estado civil e o nome que deve aparecer nos outros documentos.',
-    done: has(answers, 'certidao'),
-  })
-
-  steps.push({
-    id: 'nome',
-    title: `Conferir o nome ${name} em todos os papéis`,
-    detail: 'Passaporte, certidão e diploma precisam coincidir antes de qualquer tradução ou apostila.',
-    done: !oldName && has(answers, 'certidao') && answers.passport === 'valido',
-  })
-
-  if (answers.sex === 'masculino' && age != null && age >= 19 && age <= 45) {
+  const markedDiploma = has(answers, 'diploma')
+  const superior = answers.education === 'superior' || answers.education === 'pos'
+  const needsDiplomaWork =
+    (answers.sustain === 'estudo' || answers.sustain === 'remoto') && superior
+  if (markedDiploma || needsDiplomaWork) {
+    const area = String(answers.area || '').trim()
+    const years = answers.years ? `${answers.years} anos de experiência` : ''
     steps.push({
-      id: 'militar',
-      title: 'Tirar a quitação militar',
-      detail: 'Para homens de 19 a 45 anos, ela entra na lista do passaporte.',
-      done: false,
+      id: 'diploma',
+      title: markedDiploma
+        ? 'Diploma em mãos'
+        : 'Apostilar, traduzir e reconhecer o diploma',
+      detail: markedDiploma
+        ? needsDiplomaWork
+          ? `Você marcou que o diploma já está em mãos${area ? ` (${area})` : ''}. Se o pedido pedir, ainda confira apostila e tradução com o nome igual ao do passaporte.`
+          : 'Você marcou que o diploma já está em mãos. Guarde o original; apostila e tradução entram se o caminho pedir.'
+        : [area, years, 'A conferência do nome vem antes da apostila.'].filter(Boolean).join('. '),
+      done: markedDiploma && !oldName,
     })
-  }
-
-  if (answers.sustain === 'estudo' || answers.sustain === 'remoto') {
-    const superior = answers.education === 'superior' || answers.education === 'pos'
-    if (superior) {
-      steps.push({
-        id: 'diploma',
-        title: 'Apostilar, traduzir e reconhecer o diploma',
-        detail: `Área: ${String(answers.area || '').trim()}. ${answers.years} anos de experiência. A conferência do nome vem antes da apostila.`,
-        done: has(answers, 'diploma') && !oldName,
-      })
-    }
   }
 
   if (answers.sustain === 'estudo') {
@@ -627,6 +646,16 @@ export function buildPlan(country, answers, now) {
       detail: job
         ? `Você trabalha como ${job}. Passaporte e certidões seguem. A rota para exercer isso em ${country.name} fica fechada até existir no Rumo.`
         : `Passaporte e certidões seguem. Esta forma de se sustentar em ${country.name} ainda não tem caminho no Rumo.`,
+      done: false,
+    })
+  }
+
+  if (portugal) {
+    steps.push({
+      id: 'escolher-cidade',
+      title: 'Escolher a cidade onde vai começar',
+      detail:
+        'Compare aluguel pedido em anúncio, aeroporto e perfil. Defina uma cidade principal (e, se quiser, uma reserva) na ajuda de Cidade.',
       done: false,
     })
   }
@@ -799,6 +828,19 @@ export function buildPlan(country, answers, now) {
     }
   }
 
+  if (finance) {
+    const pace = financePace(finance, answers, now)
+    if (pace?.tight) {
+      steps.push({
+        id: 'juntar-mais',
+        title: 'Montar um plano para juntar mais',
+        detail:
+          'No ritmo atual a meta não fecha até a ida. Abra a ajuda “Juntar mais para a viagem” para vender, bicos e renda extra.',
+        done: false,
+      })
+    }
+  }
+
   if (portugal) {
     steps.push({
       id: 'meios',
@@ -898,9 +940,11 @@ const stageByStep = {
   cdam: 'docs',
   rota: 'rota',
   cidadania: 'rota',
+  'escolher-cidade': 'rota',
   'reserva-saldo': 'reserva',
   'reserva-meta': 'reserva',
   'reserva-mensal': 'reserva',
+  'juntar-mais': 'reserva',
   meios: 'reserva',
   conjuge: 'familia',
   filhos: 'familia',
@@ -977,6 +1021,8 @@ export function stepHelp(step, answers = {}, country = null) {
   const byId = {
     passaporte: () => {
       const office = passportOffice
+      const age = ageAt(answers.birth, new Date())
+      const needsMilitary = answers.sex === 'masculino' && age != null && age >= 19 && age <= 45
       const links = [passport, passportDocs, passportForm, passportSchedule]
       if (office?.officialUrl) {
         links.push({
@@ -1005,6 +1051,12 @@ export function stepHelp(step, answers = {}, country = null) {
               'A retirada do passaporte pronto é no mesmo posto do atendimento.',
             ]
 
+      const docsExtra = []
+      if (needsMilitary) {
+        docsExtra.push('No seu caso, leve a quitação militar (regularidade). Sem ela, o atendimento na PF pode travar.')
+      }
+      docsExtra.push('Eleitores: situação eleitoral em dia (a PF costuma consultar na base).')
+
       return {
         why: oldName
           ? `No seu caso, o passaporte precisa sair já no nome atual (${name}). Sem isso, tradução, apostila e visto ficam para depois.`
@@ -1026,7 +1078,10 @@ export function stepHelp(step, answers = {}, country = null) {
               oldName
                 ? `Com mudança de nome, leve a ${cert.toLowerCase()} que comprove o nome atual e declare o nome anterior no formulário. A PF exige original.`
                 : 'Antes de preencher, confira a lista de documentos do seu perfil no site da PF.',
-            ],
+              needsMilitary
+                ? 'No seu caso, resolva a quitação militar antes do dia do atendimento.'
+                : '',
+            ].filter(Boolean),
             steps: [
               'Abra o serviço “Obter passaporte” no gov.br.',
               'Em “Preencher formulário”, inicie a solicitação no SINPA.',
@@ -1059,7 +1114,7 @@ export function stepHelp(step, answers = {}, country = null) {
               'Lista mínima (confirme a sua no site da PF): CPF válido; documento de identificação original (RG ou CNH com nome, nascimento, naturalidade e filiação);' +
                 (oldName ? ` ${cert.toLowerCase()} comprovando a alteração de nome;` : '') +
                 ' passaporte anterior, se ainda estiver válido (será cancelado e devolvido).',
-              'Homens em idade de serviço militar: regularidade militar. Eleitores: situação eleitoral em dia (a PF costuma consultar na base).',
+              ...docsExtra,
             ],
           },
           {
@@ -1078,6 +1133,7 @@ export function stepHelp(step, answers = {}, country = null) {
               oldName
                 ? `Separe a ${cert.toLowerCase()} no nome atual e o documento de identidade.`
                 : 'Separe CPF, identidade e (se tiver) o passaporte antigo.',
+              needsMilitary ? 'No seu caso, leve também a quitação militar.' : null,
               'Abra o serviço oficial no gov.br e preencha o formulário com calma.',
               'Pague a taxa e agende só depois da compensação.',
               office
@@ -1085,7 +1141,7 @@ export function stepHelp(step, answers = {}, country = null) {
                 : 'Escolha o posto e o horário no agendamento da PF.',
               'No atendimento, confira se o nome no protocolo é exatamente o da certidão.',
               'Acompanhe a entrega e retire no mesmo posto.',
-            ],
+            ].filter(Boolean),
           },
         ],
         links,
@@ -1104,25 +1160,25 @@ export function stepHelp(step, answers = {}, country = null) {
       tip: 'Se o nome mudou, a certidão precisa já refletir a mudança antes do passaporte.',
     }),
     nome: () => ({
-      why: `Tradução e apostila travam se ${name} aparecer diferente em cada papel.`,
+      why: `Antes do passaporte e de qualquer tradução, o nome ${name} precisa ser o mesmo em identidade e certidão.`,
       actions: [
-        'Abra passaporte, certidão e diploma (se houver) lado a lado.',
+        'Abra identidade, certidão e (se já tiver) passaporte ou diploma lado a lado.',
         'Marque qualquer diferença de acento, sobrenome ou ordem dos nomes.',
-        'Corrija o documento errado no órgão que emitiu antes de apostilar.',
-        'Só depois avance para tradução ou pedido de visto.',
+        'Corrija o documento errado no órgão que emitiu antes de agendar a PF.',
+        'Só depois avance para o passaporte, tradução ou pedido de visto.',
       ],
       links: [],
       tip: 'Uma letra a mais no meio do nome já vira problema no consulado.',
     }),
     militar: () => ({
-      why: 'Homens de 19 a 45 anos costumam precisar da quitação na lista do passaporte.',
+      why: 'No seu caso, a quitação militar entra na lista do atendimento na PF. Resolva antes do dia do passaporte.',
       actions: [
-        'Confira no site da PF se o seu caso exige o documento no agendamento.',
-        'Se precisar, peça a quitação no órgão militar da sua região.',
+        'Confira no site da PF se o seu perfil lista a regularidade militar.',
+        'Peça a quitação no órgão militar da sua região.',
         'Leve o comprovante no dia do passaporte.',
       ],
       links: [passport],
-      tip: 'Se a PF não pedir no seu perfil, pode marcar o passo depois de confirmar no agendamento.',
+      tip: 'Sem a quitação, o atendimento na PF pode ser recusado. Não deixe para a hora do agendamento.',
     }),
     diploma: () => ({
       why: 'Diploma sem apostila e tradução juramentada não serve para a maior parte dos pedidos no exterior.',
@@ -1272,6 +1328,22 @@ export function stepHelp(step, answers = {}, country = null) {
       links: [],
       tip: 'Valor pequeno e constante costuma vencer o “guardo se sobrar”.',
     }),
+    'juntar-mais': () => ({
+      why: 'Se o ritmo mensal não fecha a meta até a ida, dá para somar venda, bico e corte de gasto — sem prometer quanto vai entrar.',
+      actions: [
+        'Abra a ajuda “Juntar mais para a viagem”.',
+        'Marque o que pode vender e anote o valor quando vender.',
+        'Some à reserva com origem Venda ou Bico/extra quando o dinheiro entrar.',
+      ],
+      links: [
+        {
+          label: 'Juntar mais para a viagem (Rumo)',
+          url: '/ajuda/renda',
+          internal: true,
+        },
+      ],
+      tip: 'Trabalho de verdade não cobra para você começar.',
+    }),
     meios: () => ({
       why: 'O consulado confere se você tem meios para se manter. Em 2026 a referência pública é 920 €/mês (100% no 1º adulto, 50% em cada adulto a mais, 30% em cada filho).',
       actions: [
@@ -1345,6 +1417,22 @@ export function stepHelp(step, answers = {}, country = null) {
       ],
       links: [vistos],
       tip: 'Cada posto pode pedir detalhes extras: a lista do seu consulado manda.',
+    }),
+    'escolher-cidade': () => ({
+      why: 'Saber a cidade onde vai começar ajuda a calibrar aluguel, aeroporto e a reserva dos primeiros meses — sem prometer emprego nem preço de contrato.',
+      actions: [
+        'Abra a ajuda de Cidade e veja as 3 sugeridas para o seu perfil.',
+        'Compare 2 ou 3 opções (quarto, T1 estimado, aeroporto).',
+        'Defina uma cidade principal e, se quiser, uma cidade reserva.',
+      ],
+      links: [
+        {
+          label: 'Escolher cidade em Portugal (Rumo)',
+          url: '/ajuda/cidade',
+          internal: true,
+        },
+      ],
+      tip: 'Preço em anúncio costuma ser mais alto que o contrato fechado. Use os números só como referência.',
     }),
     passagem: () =>
       answers.ticket === 'sim'
@@ -1443,6 +1531,15 @@ const incomeGoalHint = {
   acima30: { goal: 60000, monthly: 3500 },
 }
 
+/** Cotação aproximada só para referência educativa (não é câmbio ao vivo). */
+export const MEANS_EUR_MONTH = 920
+export const MEANS_EUR_BRL = 6
+
+export function meansReferenceBrl(months = 3) {
+  const month = Math.round(MEANS_EUR_MONTH * MEANS_EUR_BRL)
+  return { month, total: month * months, eur: MEANS_EUR_MONTH, rate: MEANS_EUR_BRL, months }
+}
+
 export function financeSuggestion(answers = {}) {
   const base = incomeGoalHint[answers.income] || { goal: 24000, monthly: 1000 }
   let monthly = base.monthly
@@ -1456,16 +1553,19 @@ export function financeSuggestion(answers = {}) {
 
   const goal = base.goal
   const saved = answers.reserve === 'tenho' ? Math.round(goal * 0.4) : 0
+  const means = meansReferenceBrl(3)
+  const whyGoal =
+    answers.income && answers.income !== 'pular'
+      ? `Parte da faixa de renda que você informou (${incomeLabel[answers.income]}).`
+      : 'Ponto de partida genérico quando a renda não foi informada.'
 
-  let lead = 'Sugestão para começar. Você pode ajustar os valores.'
+  let lead = `${whyGoal} Compare com a referência pública de meios em Portugal: ${means.eur} €/mês (~R$ ${means.month.toLocaleString('pt-BR')}/mês na cotação aproximada de R$ ${means.rate}/€). Três meses ≈ R$ ${means.total.toLocaleString('pt-BR')}.`
   if (answers.reserve === 'tenho') {
-    lead = 'Você já tem reserva. Anote o valor e confira se cobre a meta dos primeiros meses.'
+    lead = `Você já tem reserva. ${lead}`
   } else if (answers.reserve === 'pretendo') {
-    lead = 'Você pretende juntar. Esta sugestão parte da renda e do ritmo de guardar que você descreveu.'
+    lead = `Você pretende juntar. ${lead}`
   } else if (answers.reserve === 'nao') {
-    lead = 'Ainda sem reserva. Comece com uma meta simples e um valor mensal que caiba no mês.'
-  } else if (answers.income && answers.income !== 'pular') {
-    lead = `Com renda ${incomeLabel[answers.income]}, esta é uma meta inicial para a reserva.`
+    lead = `Ainda sem reserva. ${lead}`
   }
 
   if (answers.saveMonth === 'sim') {
@@ -1481,7 +1581,44 @@ export function financeSuggestion(answers = {}) {
     monthly,
     saved,
     lead,
+    whyGoal,
+    means,
     fromForm: Boolean(answers.reserve || (answers.income && answers.income !== 'pular') || answers.saveMonth),
+  }
+}
+
+/** Meses até a mudança a partir das respostas (null se sem prazo). */
+export function monthsUntilMove(answers = {}, now = new Date()) {
+  if (!answers?.when || answers.when === 'sem-data') return null
+  if (answers.when === 'data' || answers.ticket === 'sim') {
+    if (!isMoveDate(answers.moveDate, now)) return null
+    const date = new Date(`${answers.moveDate}T12:00:00`)
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+    const diff = Math.round((day - today) / (1000 * 60 * 60 * 24))
+    return Math.max(0, Math.ceil(diff / 30))
+  }
+  return { '6m': 6, '12m': 12, '2a': 24 }[answers.when] || null
+}
+
+/** Ritmo da reserva vs prazo da mudança. */
+export function financePace(finance, answers = {}, now = new Date()) {
+  if (!finance?.goal) return null
+  const missing = Math.max(0, finance.goal - (finance.saved || 0))
+  const monthly = finance.monthly || 0
+  const monthsNeeded = monthly > 0 ? Math.ceil(missing / monthly) : null
+  const monthsLeft = monthsUntilMove(answers, now)
+  const tight =
+    monthsNeeded != null && monthsLeft != null && missing > 0 && monthsNeeded > monthsLeft
+  const neededMonthly =
+    monthsLeft != null && monthsLeft > 0 && missing > 0 ? Math.ceil(missing / monthsLeft) : null
+  return {
+    missing,
+    monthly,
+    monthsNeeded,
+    monthsLeft,
+    tight,
+    neededMonthly,
   }
 }
 

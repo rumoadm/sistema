@@ -30,6 +30,9 @@ const baseLinks = [
 
 export function AppShell({ user, children }) {
   const [admin, setAdmin] = useState(false)
+  const hasPlan = Boolean(user?.plan?.countryCode)
+  const hasIntake = user?.intake?.status === 'done' && Boolean(user?.intake?.countryCode)
+  const onboarding = !hasPlan && !hasIntake
 
   useEffect(() => {
     let live = true
@@ -44,58 +47,62 @@ export function AppShell({ user, children }) {
   const links = admin ? [...baseLinks, { to: '/admin', label: 'Admin', icon: IconChart }] : baseLinks
 
   return (
-    <div className="shell">
+    <div className={onboarding ? 'shell is-onboarding' : 'shell'}>
       <a className="skip" href="#conteudo">
         Ir para o conteúdo
       </a>
-      <aside className="sidenav">
-        <div className="side-brand">
-          <Logo />
-          <ThemeToggle />
-        </div>
-        <nav aria-label="Seções">
-          {links.map((link) => {
-            const Icon = link.icon
-            return (
-              <NavLink key={link.to} to={link.to} end={link.end}>
-                <Icon />
-                {link.label}
-              </NavLink>
-            )
-          })}
-        </nav>
-        <div className="side-user">
-          <span>{firstName(user.name)}</span>
-          <button type="button" onClick={logout}>
-            Sair
-          </button>
-        </div>
-      </aside>
+      {onboarding ? null : (
+        <aside className="sidenav">
+          <div className="side-brand">
+            <Logo />
+            <ThemeToggle />
+          </div>
+          <nav aria-label="Seções">
+            {links.map((link) => {
+              const Icon = link.icon
+              return (
+                <NavLink key={link.to} to={link.to} end={link.end}>
+                  <Icon />
+                  {link.label}
+                </NavLink>
+              )
+            })}
+          </nav>
+          <div className="side-user">
+            <span>{firstName(user.name)}</span>
+            <button type="button" onClick={logout}>
+              Sair
+            </button>
+          </div>
+        </aside>
+      )}
       <div className="shell-main">
-      <header className="topbar">
-        <Logo />
-        <div className="top-user">
-          <span>{firstName(user.name)}</span>
-          <button type="button" onClick={logout}>
-            Sair
-          </button>
-          <ThemeToggle />
-        </div>
-      </header>
-      <main className="content" id="conteudo">
-        {children}
-      </main>
-      <nav className="tabbar" aria-label="Seções">
-        {links.map((link) => {
-          const Icon = link.icon
-          return (
-            <NavLink key={link.to} to={link.to} end={link.end}>
-              <Icon />
-              <span>{link.label}</span>
-            </NavLink>
-          )
-        })}
-      </nav>
+        <header className="topbar">
+          <Logo />
+          <div className="top-user">
+            <span>{firstName(user.name)}</span>
+            <button type="button" onClick={logout}>
+              Sair
+            </button>
+            <ThemeToggle />
+          </div>
+        </header>
+        <main className="content" id="conteudo">
+          {children}
+        </main>
+        {onboarding ? null : (
+          <nav className="tabbar" aria-label="Seções">
+            {links.map((link) => {
+              const Icon = link.icon
+              return (
+                <NavLink key={link.to} to={link.to} end={link.end}>
+                  <Icon />
+                  <span>{link.label}</span>
+                </NavLink>
+              )
+            })}
+          </nav>
+        )}
       </div>
     </div>
   )

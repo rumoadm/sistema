@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import {
   IconBriefcase,
+  IconChart,
   IconChevron,
   IconCifrao,
   IconCompass,
@@ -13,6 +14,7 @@ import { helpCards } from './helpTopics'
 const icons = {
   trabalho: IconBriefcase,
   reserva: IconCifrao,
+  renda: IconChart,
   documentos: IconFile,
   cidade: IconFlag,
   passagens: IconPlane,

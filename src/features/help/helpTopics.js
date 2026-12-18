@@ -1,3 +1,5 @@
+import { CIDADES_PT } from '../../data/cidades-pt'
+
 export function helpCards(country) {
   const place = country?.name || 'o destino'
   return [
@@ -16,6 +18,13 @@ export function helpCards(country) {
       kind: 'link',
     },
     {
+      id: 'renda',
+      title: 'Juntar mais para a viagem',
+      text: 'Vender, bicos e renda extra',
+      to: '/ajuda/renda',
+      kind: 'topic',
+    },
+    {
       id: 'documentos',
       title: 'Documentos',
       text: 'Lista do seu plano.',
@@ -25,14 +34,14 @@ export function helpCards(country) {
     {
       id: 'cidade',
       title: `Cidade em ${place}`,
-      text: 'Região, custo e ritmo.',
+      text: 'Comparar e definir onde começar.',
       to: '/ajuda/cidade',
       kind: 'topic',
     },
     {
       id: 'passagens',
       title: 'Passagens',
-      text: 'Pesquisar e pagar menos.',
+      text: 'Roteiro de compra e pré-embarque.',
       to: '/ajuda/passagens',
       kind: 'topic',
     },
@@ -40,6 +49,9 @@ export function helpCards(country) {
 }
 
 function placeNames(country) {
+  if (country?.code === 'PT') {
+    return CIDADES_PT.slice(0, 5).map((city) => city.nome)
+  }
   const section = country?.portrait?.sections?.find((item) => item.id === 'gente' || Array.isArray(item.places))
   const places = section?.places || []
   return places
@@ -99,18 +111,27 @@ export function cityHelp(country) {
   }
 }
 
-export function flightsHelp(country) {
+export function flightsHelp(country, destinationCity = null) {
   const name = country?.name || 'o destino'
+  const airport = destinationCity?.aeroporto_mais_proximo || ''
+  const airportLabel = { OPO: 'Porto (OPO)', LIS: 'Lisboa (LIS)', FAO: 'Faro (FAO)' }[airport]
+  const cityName = destinationCity?.nome || ''
+
   return {
     title: 'Passagens aéreas mais baratas',
-    lead: `Comprar cedo ajuda, mas flexibilidade de data e aeroporto costuma baixar mais o preço até ${name}.`,
+    lead: airportLabel
+      ? `Com a cidade ${cityName} no plano, o destino sugerido para pesquisar é ${airportLabel}. Flexibilidade de data e aeroporto vizinho costuma baixar o preço.`
+      : `Comprar cedo ajuda, mas flexibilidade de data e aeroporto costuma baixar mais o preço até ${name}.`,
     sections: [
       {
         title: 'Como pesquisar sem se perder',
         paragraphs: [
           'Use um comparador (Google Flights, Skyscanner ou Kayak) só para achar o preço. Confirme sempre no site da companhia antes de pagar.',
           'Pesquise ida e volta separado se a volta ainda for incerta. Em alguns destinos, duas idas simples saem mais baratas.',
-        ],
+          airportLabel
+            ? `Comece pesquisando chegada em ${airportLabel}. Compare também o hub vizinho se o preço compensar o deslocamento.`
+            : null,
+        ].filter(Boolean),
       },
       {
         title: 'O que realmente muda o preço',
@@ -137,7 +158,7 @@ export function flightsHelp(country) {
       },
     ],
     actions: [
-      'Criar alerta de preço no comparador',
+      airportLabel ? `Pesquisar voos com destino ${airportLabel}` : 'Criar alerta de preço no comparador',
       'Testar ±3 dias e aeroportos próximos',
       'Conferir o valor final no site da companhia',
       'Só comprar com passaporte válido e nome conferido',
@@ -145,12 +166,13 @@ export function flightsHelp(country) {
     links: [
       { label: 'Google Flights', url: 'https://www.google.com/travel/flights' },
       { label: 'Skyscanner', url: 'https://www.skyscanner.com.br/' },
+      { label: 'Escolher cidade (Rumo)', url: '/ajuda/cidade', internal: true },
     ],
   }
 }
 
-export function topicOf(id, country) {
+export function topicOf(id, country, destinationCity = null) {
   if (id === 'cidade') return cityHelp(country)
-  if (id === 'passagens') return flightsHelp(country)
+  if (id === 'passagens') return flightsHelp(country, destinationCity)
   return null
 }

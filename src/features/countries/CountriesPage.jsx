@@ -3,6 +3,7 @@ import { Link, Navigate, useMatch, useNavigate, useParams, useSearchParams } fro
 import { useSession } from '../../app/useSession.jsx'
 import { Flag } from '../../components/Flag'
 import { countries, countryOf, pathOf } from '../../data/countries'
+import { cidadePtById } from '../../data/cidades-pt'
 import { ActionForm } from '../action/ActionForm'
 import { StartPlanDialog } from '../action/StartPlanDialog'
 import { choosePath } from '../../lib/session'
@@ -248,7 +249,12 @@ function ChooseCountryButton({ country, className = 'btn' }) {
       navigate('/cadastro')
       return
     }
-    navigate(`/paises/${country.code}`, { state: { startPlan: true } })
+    const sameCountry =
+      user.plan?.countryCode === country.code ||
+      (user.intake?.status === 'done' && user.intake?.countryCode === country.code)
+    navigate(sameCountry ? `/paises/${country.code}?editar=1` : `/paises/${country.code}`, {
+      state: { startPlan: true },
+    })
   }
 
   return (
@@ -267,9 +273,6 @@ function CountryPortrait({ country }) {
   const { portrait } = country
   const [openId, setOpenId] = useState(null)
   const [popupId, setPopupId] = useState(null)
-  const [placeId, setPlaceId] = useState(null)
-  const places = portrait.sections.find((item) => item.places)?.places || []
-  const place = places.find((item) => item.id === placeId) || null
   const popup = portrait.sections.find((item) => item.id === popupId) || null
 
   return (
@@ -291,24 +294,12 @@ function CountryPortrait({ country }) {
 
       <section className="topic-list" aria-label="Explore a vida no país">
         <h2>Explore a vida no país</h2>
-        <div className="district-filter">
-          <label className="district-label" htmlFor="filtro-cidade">
-            Visualize
-          </label>
-          <select
-            id="filtro-cidade"
-            className="district-select"
-            value={placeId || ''}
-            onChange={(event) => setPlaceId(event.target.value || null)}
-          >
-            <option value="">País inteiro</option>
-            {places.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.featured ? `${item.name} — em destaque` : item.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {country.code === 'PT' ? (
+          <p className="city-plan-note">
+            Lisboa, Porto, Braga e outras: depois do seu plano, a gente compara as cidades com base no
+            seu perfil.
+          </p>
+        ) : null}
         <div className="fact-cards">
           {portrait.sections.map((item, index) => {
             const asPopup = index < 4
@@ -316,7 +307,7 @@ function CountryPortrait({ country }) {
               <FactCard
                 key={item.id}
                 item={item}
-                place={place}
+                place={null}
                 popup={asPopup}
                 open={!asPopup && item.id === openId}
                 onToggle={
@@ -334,7 +325,7 @@ function CountryPortrait({ country }) {
       </section>
       {popup ? (
         <FactDialog key={popup.id} title={popup.title} onClose={() => setPopupId(null)}>
-          <FactExtra item={popup} place={place} />
+          <FactExtra item={popup} place={null} />
         </FactDialog>
       ) : null}
 
@@ -573,10 +564,25 @@ function JobBars({ kicker, bars, note }) {
   )
 }
 
+/** Vídeos do retrato; nome oficial vem de cidades-pt quando o id bate. */
+function placesWithCityCatalog(places = []) {
+  return places
+    .map((place) => {
+      const catalog = cidadePtById(place.id)
+      if (!catalog) return null
+      return {
+        ...place,
+        name: catalog.nome,
+        id: catalog.id,
+      }
+    })
+    .filter(Boolean)
+}
+
 function VideoCarousel({ places }) {
   const scroller = useRef(null)
   const [edge, setEdge] = useState({ start: true, end: false })
-  const videos = places.filter((place) => place.video)
+  const videos = placesWithCityCatalog(places).filter((place) => place.video)
 
   function readEdge() {
     const el = scroller.current
@@ -598,6 +604,8 @@ function VideoCarousel({ places }) {
     const width = card?.getBoundingClientRect().width || 260
     el.scrollBy({ left: direction * (width + 12), behavior: 'smooth' })
   }
+
+  if (!videos.length) return null
 
   return (
     <div className="video-carousel">

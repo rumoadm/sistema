@@ -11,7 +11,7 @@ function link(label, url) {
 }
 
 /** Ajuda de trabalho personalizada com base nas respostas do formulário. */
-export function workHelp(answers = {}, country = null) {
+export function workHelp(answers = {}, country = null, destinationCity = null) {
   const sustain = answers.sustain || ''
   const countryName = country?.name || 'o destino'
   const portugal = country?.code === 'PT'
@@ -19,6 +19,8 @@ export function workHelp(answers = {}, country = null) {
   const venture = String(answers.venture || '').trim()
   const area = String(answers.area || '').trim()
   const years = answers.years
+  const cityName = destinationCity?.nome || ''
+  const cityHint = cityName ? `Procure vagas em ${cityName} e região.` : ''
 
   const base = {
     route: sustainTitle[sustain] || 'Sua rota de sustento',
@@ -42,7 +44,8 @@ export function workHelp(answers = {}, country = null) {
             job
               ? `Foque vagas de ${job}. No LinkedIn e nos portais, use o mesmo termo em português de Portugal e, se souber, em inglês.`
               : 'Escolha 1 ou 2 áreas realistas e anote 10 empresas-alvo antes de espalhar o CV.',
-          ],
+            cityHint,
+          ].filter(Boolean),
         },
         {
           title: 'CV e perfil',
@@ -56,14 +59,16 @@ export function workHelp(answers = {}, country = null) {
           title: 'Onde procurar',
           paragraphs: portugal
             ? [
+                cityHint,
                 'IEFP (vagas para países terceiros): ofertas de empresas em Portugal que aceitam candidatura de quem ainda mora fora.',
                 'EURES: rede europeia de emprego — útil para ver o mercado e condições de vida/trabalho.',
                 'LinkedIn, Indeed.pt e sites das empresas. Prefira vagas com contrato ou promessa de contrato: isso amarra o visto de trabalho.',
-              ]
+              ].filter(Boolean)
             : [
                 `Use portais locais de ${countryName} e LinkedIn.`,
                 'Priorize vagas que aceitem candidato no exterior e peça orientação sobre o visto da sua rota.',
-              ],
+                cityHint,
+              ].filter(Boolean),
         },
         {
           title: 'Ritmo semanal',
@@ -117,7 +122,8 @@ export function workHelp(answers = {}, country = null) {
             area || years
               ? `Contexto útil no seu perfil: ${[area && `área ${area}`, years && `${years} anos de experiência`].filter(Boolean).join(', ')}.`
               : 'Anote há quanto tempo fatura remoto e para quais países.',
-          ],
+            cityHint,
+          ].filter(Boolean),
         },
         {
           title: 'Como organizar',
@@ -132,7 +138,8 @@ export function workHelp(answers = {}, country = null) {
         'Monte a pasta com os últimos 3–6 meses de comprovantes.',
         'Padronize invoices com seu nome igual ao do passaporte.',
         'Leia a documentação oficial do visto da sua rota no destino.',
-      ],
+        cityHint,
+      ].filter(Boolean),
       links: portugal
         ? [link('Vistos de Portugal (MNE)', 'https://vistos.mne.gov.pt/pt/')]
         : [],
@@ -163,14 +170,16 @@ export function workHelp(answers = {}, country = null) {
           paragraphs: [
             'Passaporte e certidões não esperam o CNPJ do destino.',
             'Anote dúvidas para quando a rota de empreender no Rumo detalhar o visto.',
-          ],
+            cityHint,
+          ].filter(Boolean),
         },
       ],
       actions: [
         venture ? `Escreva o pitch de uma página para “${venture}”.` : 'Escolha uma ideia e descreva em 5 linhas.',
         'Liste custos dos primeiros 3 meses no destino.',
         'Siga com documentos pessoais enquanto a rota abre.',
-      ],
+        cityHint,
+      ].filter(Boolean),
       links: portugal
         ? [link('Vistos de Portugal (MNE)', 'https://vistos.mne.gov.pt/pt/')]
         : [],
@@ -226,7 +235,8 @@ export function workHelp(answers = {}, country = null) {
           'Volte em Ajustar respostas e escolha: emprego, remoto, empreender ou estudo.',
           job ? `Você já apontou que atua como ${job} — isso ajuda quando a rota abrir.` : 'Anote a área em que você atua hoje.',
           'Esta aba ganha guia completo assim que a rota estiver marcada.',
-        ],
+          cityHint,
+        ].filter(Boolean),
       },
     ],
     actions: [

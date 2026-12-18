@@ -436,6 +436,48 @@
   margin-top: 4px;
 }
 
+.dash-finance-origin {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dash-finance-origin select,
+.reserva-deposit select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.reserva-origin-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.reserva-origin-summary dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reserva-origin-summary dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
 .dash-finance-deposit label {
   display: grid;
   gap: 6px;
@@ -1497,12 +1539,76 @@ dialog.dash-dialog::backdrop {
   gap: 14px;
 }
 
+.reserva-head-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.reserva-head .dash-finance-eye {
+  margin-left: auto;
+  flex: none;
+}
+
 .reserva-head h1 {
   margin: 0;
 }
 
 .reserva-head .lead {
   margin: 6px 0 0;
+}
+
+.reserva-why,
+.reserva-city-rent {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 62ch;
+}
+
+.reserva-city-rent {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.reserva-pace {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.reserva-pace.is-tight {
+  color: var(--ink);
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--amanhecer) 55%, var(--line));
+  background: color-mix(in srgb, var(--amanhecer) 18%, var(--card));
+}
+
+.reserva-undo {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.reserva-undo button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reserva-undo button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .reserva-summary,

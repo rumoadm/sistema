@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
+import { cidadePtById } from '../../data/cidades-pt'
 import { IconChevron } from '../../components/Icons'
 import { topicOf } from './helpTopics'
 import './help.css'
@@ -10,7 +11,8 @@ export function HelpTopicPage() {
   const { topic } = useParams()
   const user = useSession()
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
-  const help = topicOf(topic, country)
+  const destinationCity = cidadePtById(user.plan?.destinationCityId)
+  const help = topicOf(topic, country, destinationCity)
 
   useEffect(() => {
     document.title = help ? `${help.title} · Rumo` : 'Ajuda · Rumo'

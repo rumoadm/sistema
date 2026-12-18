@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { choosePath, saveIntake, startActionPlan } from '../../lib/session'
 import { track } from '../../lib/track'
 import { statesForCity } from './cityState'
@@ -29,15 +29,21 @@ function isComplete(intake) {
 export function ActionForm({ user, country, onShowPaths }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
   const saved = user.intake?.countryCode === country.code ? user.intake : null
+  const openForm =
+    searchParams.get('editar') === '1' ||
+    Boolean(location.state?.startPlan) ||
+    Boolean(location.state?.editPlan) ||
+    isDraft(saved)
   const [answers, setAnswers] = useState(saved?.answers || {})
   const [index, setIndex] = useState(() => {
     if (!isDraft(saved)) return 0
     const step = Number(saved.stepIndex)
     return Number.isFinite(step) && step >= 0 ? step : 0
   })
-  const [started, setStarted] = useState(() => Boolean(location.state?.startPlan) || isDraft(saved))
-  const [finished, setFinished] = useState(() => isComplete(saved))
+  const [started, setStarted] = useState(() => openForm)
+  const [finished, setFinished] = useState(() => isComplete(saved) && !openForm)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [now] = useState(() => new Date())
@@ -56,37 +62,54 @@ export function ActionForm({ user, country, onShowPaths }) {
   }, [country.code])
 
   useEffect(() => {
-    if (!location.state?.startPlan) return
-    navigate(location.pathname, { replace: true, state: {} })
-  }, [location.pathname, location.state, navigate])
+    if (!location.state?.startPlan && !location.state?.editPlan) return
+    setStarted(true)
+    setFinished(false)
+    const next = searchParams.get('editar') === '1' ? `${location.pathname}?editar=1` : location.pathname
+    navigate(next, { replace: true, state: {} })
+  }, [location.pathname, location.state, navigate, searchParams])
+
+  useEffect(() => {
+    if (searchParams.get('editar') !== '1') return
+    setStarted(true)
+    setFinished(false)
+  }, [searchParams])
+
+  const editingDone = searchParams.get('editar') === '1' && isComplete(saved)
 
   useEffect(() => {
     if (!started || finished) return
     const timer = window.setTimeout(() => {
       const draft = draftRef.current
-      saveIntake({
-        countryCode: draft.countryCode,
-        answers: draft.answers,
-        stepIndex: draft.index,
-        status: 'draft',
-        updatedAt: stamp(),
-      })
+      saveIntake(
+        {
+          countryCode: draft.countryCode,
+          answers: draft.answers,
+          stepIndex: draft.index,
+          status: 'draft',
+          updatedAt: stamp(),
+        },
+        { force: editingDone },
+      )
     }, 600)
     return () => window.clearTimeout(timer)
-  }, [answers, safeIndex, started, finished])
+  }, [answers, safeIndex, started, finished, editingDone])
 
   useEffect(() => {
     if (!started || finished) return
 
     function flush() {
       const draft = draftRef.current
-      saveIntake({
-        countryCode: draft.countryCode,
-        answers: draft.answers,
-        stepIndex: draft.index,
-        status: 'draft',
-        updatedAt: stamp(),
-      })
+      saveIntake(
+        {
+          countryCode: draft.countryCode,
+          answers: draft.answers,
+          stepIndex: draft.index,
+          status: 'draft',
+          updatedAt: stamp(),
+        },
+        { force: editingDone },
+      )
     }
 
     function onHide() {
@@ -99,7 +122,7 @@ export function ActionForm({ user, country, onShowPaths }) {
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onHide)
     }
-  }, [started, finished])
+  }, [started, finished, editingDone])
 
   function patch(partial) {
     setAnswers((current) => {
@@ -225,10 +248,10 @@ export function ActionForm({ user, country, onShowPaths }) {
         onRedo={() => {
           setAnswers({})
           setFinished(false)
-          setStarted(false)
+          setStarted(true)
           setIndex(0)
           setError('')
-          saveIntake(null)
+          navigate(`/paises/${country.code}?editar=1`, { replace: true })
         }}
         onShowPaths={onShowPaths}
       />
@@ -238,11 +261,26 @@ export function ActionForm({ user, country, onShowPaths }) {
   if (!started) {
     return (
       <div className="page countries action-form">
+        <p className="eyebrow">Plano de ação · {country.name}</p>
+        <h1>Vamos montar o seu plano</h1>
+        <p className="lead">Algumas perguntas para ordenar o que fazer até {country.name}.</p>
         <StartPlanDialog
           country={country}
           onStart={() => setStarted(true)}
           onClose={() => navigate(`/paises/${country.code}/sobre`)}
         />
+      </div>
+    )
+  }
+
+  if (!step) {
+    return (
+      <div className="page countries action-form">
+        <h1>Não foi possível abrir as perguntas</h1>
+        <p className="lead">Tente de novo ou volte ao destino.</p>
+        <Link className="btn" to={`/paises/${country.code}/sobre`}>
+          Voltar
+        </Link>
       </div>
     )
   }
@@ -254,6 +292,11 @@ export function ActionForm({ user, country, onShowPaths }) {
       <p className="eyebrow">
         Plano de ação · {country.name}
       </p>
+      {isComplete(saved) ? (
+        <p className="af-edit-note">
+          Você está ajustando as respostas. Ao terminar, o plano de ação atualiza.
+        </p>
+      ) : null}
       <div className="af-progress" aria-hidden="true">
         <span style={{ width: `${((safeIndex + 1) / steps.length) * 100}%` }} />
       </div>

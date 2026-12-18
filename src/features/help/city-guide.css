@@ -1,0 +1,375 @@
+.city-guide {
+  display: grid;
+  gap: 22px;
+}
+
+.city-chosen {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.city-chosen strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.city-feedback {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.city-feedback.is-error {
+  border: 1px solid color-mix(in srgb, var(--amanhecer) 50%, var(--line));
+  background: color-mix(in srgb, var(--amanhecer) 16%, var(--card));
+  color: var(--ink);
+}
+
+.city-feedback.is-ok {
+  border: 1px solid color-mix(in srgb, var(--menta) 45%, var(--line));
+  background: color-mix(in srgb, var(--menta) 16%, var(--card));
+  color: var(--ink);
+}
+
+.city-tabs {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
+.city-tab {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.city-tab strong {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.city-tab span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.city-tab.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+
+.city-block {
+  display: grid;
+  gap: 12px;
+}
+
+.city-block h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.city-block > .lead {
+  margin: 0;
+  font-size: 14px;
+}
+
+.city-kids-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.city-suggest-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.city-card,
+.city-compare-col {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.city-card h3,
+.city-compare-col h3 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.city-region {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.city-why {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.city-highlights,
+.city-points,
+.city-accordion-body ul {
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.city-points .is-warn {
+  color: var(--ink);
+}
+
+.city-rent-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.city-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.city-inline {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.city-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.city-card-actions .btn {
+  flex: 1 1 auto;
+}
+
+.city-metrics {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.city-metrics > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.city-metrics dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.city-metrics dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: right;
+}
+
+.city-compare-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.city-compare-picks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.city-compare-picks label.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.city-compare-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+}
+
+.city-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--city-cols, 2), minmax(220px, 1fr));
+  gap: 12px;
+  min-width: min(100%, calc(var(--city-cols, 2) * 230px));
+}
+
+.city-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.city-accordion {
+  display: grid;
+  gap: 8px;
+}
+
+.city-accordion details {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.city-accordion summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.city-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.city-accordion summary span {
+  display: grid;
+  gap: 2px;
+}
+
+.city-accordion summary small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.city-summary-rent {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.city-accordion-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+.city-accordion-body h4 {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.city-sources-fold {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.city-sources-fold summary {
+  padding: 12px 14px;
+  cursor: pointer;
+  font-weight: 650;
+  list-style: none;
+}
+
+.city-sources-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.city-sources-fold summary::after {
+  content: '+';
+  float: right;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.city-sources-fold[open] summary::after {
+  content: '–';
+}
+
+.city-sources-fold p,
+.city-sources-fold li {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.city-sources-fold p {
+  padding: 0 14px 8px;
+}
+
+.city-sources-fold ul {
+  margin: 0;
+  padding: 0 14px 14px 1.5em;
+}
+
+.city-sources-fold a {
+  color: var(--accent);
+}
+
+@media (min-width: 720px) {
+  .city-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .city-suggest-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .city-compare-grid {
+    grid-template-columns: repeat(var(--city-cols, 2), minmax(200px, 80vw));
+  }
+}

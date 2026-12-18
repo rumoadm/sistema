@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf, pathOf } from '../../data/countries'
+import { cidadePtById } from '../../data/cidades-pt'
 import { Flag } from '../../components/Flag'
 import { IconBriefcase, IconChevron, IconClock, IconCompass, IconExternal, IconGear, IconPlane } from '../../components/Icons'
 import { greeting, reviewedOn } from '../../lib/format'
@@ -17,6 +18,7 @@ import { HelpCards } from '../help/HelpCards'
 import '../help/help.css'
 import { FlightTicketPrompt } from '../plan/FlightDateForm'
 import '../plan/plan.css'
+import { maskFinanceNote, readFinanceHidden, subscribeFinanceHidden } from '../../lib/financePrivacy'
 import { FinanceCard } from './FinanceCard'
 import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
@@ -37,8 +39,10 @@ export function DashboardPage() {
   const [now] = useState(stampNow)
   const [clockNow, setClockNow] = useState(stampNow)
   const [helpOpen, setHelpOpen] = useState(0)
+  const [financeHidden, setFinanceHidden] = useState(readFinanceHidden)
   const countryCode = user.plan?.countryCode || user.intake?.countryCode
   const country = countryOf(countryCode)
+  const destinationCity = cidadePtById(user.plan?.destinationCityId)
   const moveDeadline = moveDeadlineOf(user.intake?.answers, user.intake?.updatedAt || user.plan?.createdAt)
   const moveClock = moveDeadline ? countdownLabel(moveDeadline, clockNow) : ''
 
@@ -67,7 +71,7 @@ export function DashboardPage() {
 
   const path = pathOf(user.plan)
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady ? buildPlan(country, user.intake.answers, now) : null
+  const actionRaw = intakeReady ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []
   const progress = action ? actionProgress(action) : null
@@ -86,6 +90,8 @@ export function DashboardPage() {
   useEffect(() => {
     document.title = 'Plano · Rumo'
   }, [])
+
+  useEffect(() => subscribeFinanceHidden(setFinanceHidden), [])
 
   useEffect(() => {
     if (window.location.hash !== '#reserva') return
@@ -112,7 +118,7 @@ export function DashboardPage() {
             Meu plano <span aria-hidden="true">/</span> {country.name}
           </p>
           <h1>{greeting(user.name)}!</h1>
-          <Link className="btn ghost dash-adjust" to={`/paises/${country.code}`}>
+          <Link className="btn ghost dash-adjust" to={`/paises/${country.code}?editar=1`}>
             <IconGear />
             Ajustar respostas
           </Link>
@@ -207,7 +213,9 @@ export function DashboardPage() {
           ) : null}
           <div className="dash-dest-body">
             <div className="dash-dest-row">
-              <h2>{country.name}</h2>
+              <h2>
+                {destinationCity ? `${country.name} · ${destinationCity.nome}` : country.name}
+              </h2>
               <span className="dash-dest-link" aria-hidden="true">
                 <IconExternal />
               </span>
@@ -290,9 +298,10 @@ export function DashboardPage() {
         <section className="dash-notes" aria-label="Observações">
           <h2>Para ter em mente</h2>
           <ul>
-            {action.notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
+            {action.notes.map((note) => {
+              const text = maskFinanceNote(note, financeHidden)
+              return <li key={note}>{text}</li>
+            })}
           </ul>
         </section>
       ) : null}
