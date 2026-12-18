@@ -224,6 +224,25 @@
   background: var(--on-accent-hover);
 }
 
+.dash-next .btn.ghost {
+  background: transparent;
+  color: var(--on-accent);
+  border-color: color-mix(in srgb, var(--on-accent) 42%, transparent);
+}
+
+.dash-next .btn.ghost:hover {
+  background: color-mix(in srgb, var(--on-accent) 14%, transparent);
+  color: var(--on-accent);
+}
+
+.dash-parallel-note {
+  margin: 8px 0 0;
+  max-width: 52ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
 .dash-dest {
   display: grid;
   grid-template-rows: minmax(160px, 1.2fr) auto;

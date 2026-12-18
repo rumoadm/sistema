@@ -22,18 +22,34 @@ export function ActionPlanPage() {
   const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []
+  const parallelMode = searchParams.get('modo') === 'paralelo'
+  const nextId = action?.steps?.find((step) => !step.done)?.id
+  const nextStageId = stages.find((stage) => stage.steps.some((step) => step.id === nextId))?.id
+  const parallelStageId =
+    stages.find(
+      (stage) => stage.id !== nextStageId && stage.steps.some((step) => !step.done),
+    )?.id ||
+    stages.find((stage) => stage.steps.some((step) => !step.done && step.id !== nextId))?.id ||
+    null
   const requested = searchParams.get('etapa')
   const activeStage =
     (requested && stages.some((stage) => stage.id === requested) && requested) ||
+    (parallelMode && parallelStageId) ||
     stages.find((stage) => stage.steps.some((step) => !step.done))?.id ||
     stages[0]?.id ||
     null
   const finance = financeSummary(user.intake?.answers || {})
-  const nextId = action?.steps?.find((step) => !step.done)?.id
   const active = stages.find((stage) => stage.id === activeStage) || null
 
   const doneCount = action?.steps?.filter((step) => step.done).length || 0
   const totalCount = action?.steps?.length || 0
+
+  function setStage(stageId) {
+    const nextParams = {}
+    if (stageId && stageId !== stages[0]?.id) nextParams.etapa = stageId
+    if (parallelMode) nextParams.modo = 'paralelo'
+    setSearchParams(nextParams)
+  }
 
   useEffect(() => {
     document.title = 'Plano de ação · Rumo'
@@ -58,10 +74,18 @@ export function ActionPlanPage() {
         <p className="eyebrow">
           Meu plano <span aria-hidden="true">/</span> {country.name}
         </p>
-        <h1>Plano de ação</h1>
+        <h1>{parallelMode ? 'Em paralelo' : 'Plano de ação'}</h1>
         <p className="lead">
-          {doneCount} de {totalCount} tarefas · por etapas, na ordem do seu caso.
+          {parallelMode
+            ? 'Enquanto o próximo passo anda, adiante outras etapas do plano.'
+            : `${doneCount} de ${totalCount} tarefas · por etapas, na ordem do seu caso.`}
         </p>
+        {parallelMode ? (
+          <p className="dash-parallel-note">
+            O passo principal continua marcado no plano. Aqui você vê o que dá para fazer ao mesmo
+            tempo.
+          </p>
+        ) : null}
       </header>
 
       <section className="dash-board" aria-label="Plano de ação completo">
@@ -83,7 +107,7 @@ export function ActionPlanPage() {
                 role="tab"
                 aria-selected={on}
                 className={on ? 'dash-stage-tab on' : 'dash-stage-tab'}
-                onClick={() => setSearchParams(stage.id === stages[0]?.id ? {} : { etapa: stage.id })}
+                onClick={() => setStage(stage.id)}
               >
                 <span>{stage.title}</span>
                 <small>

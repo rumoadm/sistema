@@ -86,6 +86,19 @@ export function DashboardPage() {
   const nextStage = nextId ? stages.find((stage) => stage.steps.some((step) => step.id === nextId)) : null
   const focusStage =
     nextStage || stages.find((stage) => stage.steps.some((step) => !step.done)) || stages[0] || null
+  const hasParallel = Boolean(
+    next && stages.some((stage) => stage.steps.some((step) => !step.done && step.id !== next.id)),
+  )
+  const parallelStage =
+    (nextStage &&
+      stages.find(
+        (stage) => stage.id !== nextStage.id && stage.steps.some((step) => !step.done),
+      )) ||
+    stages.find((stage) => stage.steps.some((step) => !step.done && step.id !== nextId)) ||
+    null
+  const parallelHref = parallelStage
+    ? `/acao?modo=paralelo&etapa=${encodeURIComponent(parallelStage.id)}`
+    : '/acao?modo=paralelo'
 
   useEffect(() => {
     document.title = 'Plano · Rumo'
@@ -181,6 +194,12 @@ export function DashboardPage() {
             ) : path ? (
               <Link className="btn" to="/checklist">
                 Ajuda com esse processo
+                <IconChevron />
+              </Link>
+            ) : null}
+            {hasParallel ? (
+              <Link className="btn ghost" to={parallelHref}>
+                O que fazer em paralelo
                 <IconChevron />
               </Link>
             ) : null}

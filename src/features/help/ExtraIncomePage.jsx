@@ -5,6 +5,7 @@ import { countryOf } from '../../data/countries'
 import { IconChevron, IconCifrao, IconEye, IconEyeOff } from '../../components/Icons'
 import { financePace, monthsUntilMove } from '../action/plan'
 import { readFinanceHidden, subscribeFinanceHidden, writeFinanceHidden } from '../../lib/financePrivacy'
+import { sortTrabalhosExtras, TRABALHOS_EXTRAS } from '../../data/trabalhos-extras'
 import { saveExtraIncome, saveFinance } from '../../lib/session'
 import {
   CUT_COSTS,
@@ -12,8 +13,8 @@ import {
   SCAM_ITEMS,
   SELL_CHANNELS,
   SELL_TIMELINE,
-  SIDE_GIGS,
 } from './extraIncomeData'
+import { GigDetailDialog } from './GigDetailDialog'
 import './help.css'
 import './extra-income.css'
 
@@ -61,16 +62,31 @@ export function ExtraIncomePage() {
   const finance = user.finance
   const extra = user.extraIncome || { items: [], cuts: {} }
   const items = extra.items || []
+  const actionChecks = user.plan?.actionChecks || {}
   const [hidden, setHidden] = useState(readFinanceHidden)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
   const [tab, setTab] = useState('vender')
   const [draftTitle, setDraftTitle] = useState('')
+  const [openGigId, setOpenGigId] = useState('')
   const pace = finance ? financePace(finance, answers) : null
   const monthsLeft = monthsUntilMove(answers)
   const moveDate = answers.moveDate
   const area = areaOf(answers)
+  const sellingCar = useMemo(
+    () => items.some((item) => /carro|ve[ií]culo/i.test(String(item.title || ''))),
+    [items],
+  )
+  const gigs = useMemo(
+    () =>
+      sortTrabalhosExtras(TRABALHOS_EXTRAS, {
+        hasCar: extra.hasCar,
+        hasMotoBike: extra.hasMotoBike,
+      }),
+    [extra.hasCar, extra.hasMotoBike],
+  )
+  const openGig = openGigId ? TRABALHOS_EXTRAS.find((job) => job.id === openGigId) : null
 
   const soldTotal = useMemo(() => {
     return items.reduce((sum, item) => {
@@ -402,19 +418,69 @@ export function ExtraIncomePage() {
           <p className="lead">Ideias de bico e renda a distância. Sem valores de ganho.</p>
           {area ? <p className="extra-area">Área do formulário: <strong>{area}</strong></p> : null}
 
+          <div className="extra-quiz" aria-label="O que você tem">
+            <fieldset className="extra-quiz-field">
+              <legend>Você tem carro?</legend>
+              <div className="extra-quiz-chips">
+                {[
+                  { value: 'sim', label: 'Sim' },
+                  { value: 'nao', label: 'Não' },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={extra.hasCar === option.value ? 'is-on' : undefined}
+                    disabled={busy}
+                    onClick={() => patchExtra({ hasCar: option.value })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="extra-quiz-field">
+              <legend>Tem moto ou bicicleta?</legend>
+              <div className="extra-quiz-chips">
+                {[
+                  { value: 'sim', label: 'Sim' },
+                  { value: 'nao', label: 'Não' },
+                ].map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={extra.hasMotoBike === option.value ? 'is-on' : undefined}
+                    disabled={busy}
+                    onClick={() => patchExtra({ hasMotoBike: option.value })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
           <h3>Aqui no Brasil</h3>
           <ul className="extra-gigs">
-            {SIDE_GIGS.map((gig) => (
-              <li key={gig.id}>
-                <strong>{gig.label}</strong>
-                <p>
-                  <span>O que precisa:</span> {gig.needs}
-                </p>
-                <p>
-                  <span>Custo escondido:</span> {gig.hidden}
-                </p>
-              </li>
-            ))}
+            {gigs.map((gig) => {
+              const needsCarWarn = gig.needsCar && extra.hasCar === 'nao'
+              const needsBikeWarn = gig.needsBike && extra.hasMotoBike === 'nao'
+              return (
+                <li key={gig.id}>
+                  <div className="extra-gig-head">
+                    <strong>{gig.titulo}</strong>
+                    {needsCarWarn ? <span className="extra-gig-badge">Precisa de carro</span> : null}
+                    {needsBikeWarn ? (
+                      <span className="extra-gig-badge">Precisa de moto ou bicicleta</span>
+                    ) : null}
+                  </div>
+                  <p>{gig.resumo}</p>
+                  <button type="button" className="btn ghost extra-gig-more" onClick={() => setOpenGigId(gig.id)}>
+                    Ver mais detalhes
+                    <IconChevron />
+                  </button>
+                </li>
+              )
+            })}
           </ul>
 
           <h3>Renda que pode continuar em Portugal</h3>
@@ -434,6 +500,16 @@ export function ExtraIncomePage() {
             Comece agora: um cliente que paga hoje pode continuar pagando quando você estiver lá.
           </p>
         </section>
+      ) : null}
+
+      {openGig ? (
+        <GigDetailDialog
+          key={openGig.id}
+          job={openGig}
+          checks={actionChecks}
+          sellingCar={sellingCar}
+          onClose={() => setOpenGigId('')}
+        />
       ) : null}
 
       {tab === 'economizar' ? (

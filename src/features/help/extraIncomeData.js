@@ -35,46 +35,8 @@ export const REMOTE_TYPES = [
   'Atendimento remoto',
 ]
 
-export const SIDE_GIGS = [
-  {
-    id: 'motorista',
-    label: 'Motorista de aplicativo',
-    needsCar: true,
-    needs: 'Carro em condições e cadastro na plataforma.',
-    hidden: 'Combustível, manutenção, seguro e taxa da plataforma.',
-  },
-  {
-    id: 'entregas',
-    label: 'Entregas',
-    needsBike: true,
-    needs: 'Moto ou bicicleta e app de entrega.',
-    hidden: 'Combustível ou desgaste da bike, tempo ocioso e taxa da plataforma.',
-  },
-  {
-    id: 'eventos',
-    label: 'Diárias em eventos',
-    needs: 'Disponibilidade em fins de semana e cadastro em empresas de evento.',
-    hidden: 'Deslocamento, alimentação e espera entre turnos.',
-  },
-  {
-    id: 'pet',
-    label: 'Pet sitter e passeador',
-    needs: 'Confiabilidade com animais e anúncio no bairro ou apps.',
-    hidden: 'Tempo fixo no calendário e responsabilidade se algo der errado.',
-  },
-  {
-    id: 'montagem',
-    label: 'Montagem de móveis',
-    needs: 'Ferramentas básicas e anúncio local.',
-    hidden: 'Deslocamento, tempo por peça e desgaste de ferramentas.',
-  },
-  {
-    id: 'aulas',
-    label: 'Aulas particulares',
-    needs: 'Domínio de um assunto e canal para achar alunos.',
-    hidden: 'Preparação de aula e tempo de deslocamento ou plataforma.',
-  },
-]
+/** @deprecated use TRABALHOS_EXTRAS em data/trabalhos-extras.js */
+export const SIDE_GIGS = []
 
 export const CUT_COSTS = [
   { id: 'assinaturas', label: 'Assinaturas que dá para pausar ou cancelar' },
