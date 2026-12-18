@@ -12,11 +12,24 @@
   aspect-ratio: 16 / 10;
 }
 
-.destino-map-frame iframe {
+.destino-map-frame iframe,
+.destino-map-skel {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+.destino-map-skel {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--surface) 70%, var(--atlantico) 30%), var(--surface));
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .destino-map-cap {
@@ -52,15 +65,15 @@
 
 .destino-map.is-world .destino-map-frame {
   width: 100%;
-  min-height: 280px;
-  aspect-ratio: 21 / 9;
-  border-radius: 14px;
+  min-height: 140px;
+  aspect-ratio: 3 / 1;
+  border-radius: 12px;
 }
 
 @media (max-width: 640px) {
   .destino-map.is-world .destino-map-frame {
-    min-height: 220px;
-    aspect-ratio: 16 / 10;
+    min-height: 120px;
+    aspect-ratio: 2 / 1;
   }
 }
 
