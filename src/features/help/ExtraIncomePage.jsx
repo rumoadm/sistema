@@ -69,6 +69,7 @@ export function ExtraIncomePage() {
   const [ok, setOk] = useState('')
   const [tab, setTab] = useState('vender')
   const [draftTitle, setDraftTitle] = useState('')
+  const [draftAmounts, setDraftAmounts] = useState({})
   const [openGigId, setOpenGigId] = useState('')
   const pace = finance ? financePace(finance, answers) : null
   const monthsLeft = monthsUntilMove(answers)
@@ -88,9 +89,9 @@ export function ExtraIncomePage() {
   )
   const openGig = openGigId ? TRABALHOS_EXTRAS.find((job) => job.id === openGigId) : null
 
-  const soldTotal = useMemo(() => {
+  const reservedTotal = useMemo(() => {
     return items.reduce((sum, item) => {
-      if (!item?.checked) return sum
+      if (!item?.reserved) return sum
       return sum + (Number(item.amount) || 0)
     }, 0)
   }, [items])
@@ -129,7 +130,7 @@ export function ExtraIncomePage() {
       return
     }
     const id = `item_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
-    const result = await saveItems([{ id, title, checked: true, amount: 0 }, ...items])
+    const result = await saveItems([{ id, title, checked: false, reserved: false, amount: 0 }, ...items])
     if (result?.ok) setDraftTitle('')
   }
 
@@ -138,6 +139,11 @@ export function ExtraIncomePage() {
   }
 
   async function removeItem(id) {
+    setDraftAmounts((current) => {
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
     return saveItems(items.filter((item) => item.id !== id))
   }
 
@@ -145,24 +151,55 @@ export function ExtraIncomePage() {
     await patchExtra({ cuts: { [id]: on } })
   }
 
-  async function addSoldToReserve() {
-    if (!finance || !soldTotal) return
+  function amountDraftFor(item) {
+    if (draftAmounts[item.id] != null) return draftAmounts[item.id]
+    return item.amount ? formatInput(item.amount) : ''
+  }
+
+  async function markSoldAndReserve(item) {
+    const amount = parseMoney(amountDraftFor(item))
+    if (!amount) {
+      setError('Informe o valor da venda para marcar como vendido.')
+      return
+    }
+    if (!finance) {
+      setError('Defina a reserva antes de somar o valor vendido.')
+      return
+    }
+    if (item.reserved) return
+
     setBusy(true)
     setError('')
     setOk('')
-    const result = await saveFinance({
+    const financeResult = await saveFinance({
       goal: finance.goal,
-      saved: finance.saved + soldTotal,
+      saved: finance.saved + amount,
       monthly: finance.monthly,
       depositOrigin: 'venda',
-      depositAmount: soldTotal,
+      depositAmount: amount,
     })
-    setBusy(false)
-    if (!result.ok) {
-      setError(result.error)
+    if (!financeResult.ok) {
+      setBusy(false)
+      setError(financeResult.error)
       return
     }
-    setOk(`Somou ${showMoney(soldTotal, false)} à reserva (origem: Venda).`)
+
+    const itemsResult = await saveItems(
+      items.map((row) =>
+        row.id === item.id ? { ...row, amount, checked: true, reserved: true } : row,
+      ),
+    )
+    setBusy(false)
+    if (!itemsResult.ok) {
+      setError(itemsResult.error)
+      return
+    }
+    setDraftAmounts((current) => {
+      const next = { ...current }
+      delete next[item.id]
+      return next
+    })
+    setOk(`Marcou como vendido e somou ${showMoney(amount, false)} à reserva.`)
   }
 
   const gapMonthly =
@@ -286,9 +323,12 @@ export function ExtraIncomePage() {
       {tab === 'vender' ? (
         <section className="extra-card" aria-label="Vender">
           <h2>Vender o que não vai levar</h2>
-          <p className="lead">Monte sua lista: escreva o nome do item, marque quando vender e anote o valor.</p>
+          <p className="lead">
+            Monte a lista. Quando vender, digite o valor e marque como vendido: o item fica riscado e o
+            valor entra na reserva.
+          </p>
           <p className="extra-sold-total">
-            Total anotado: <strong>{showMoney(soldTotal, hidden)}</strong>
+            Já somado à reserva: <strong>{showMoney(reservedTotal, hidden)}</strong>
           </p>
 
           <form className="extra-add-item" onSubmit={addItem}>
@@ -309,76 +349,95 @@ export function ExtraIncomePage() {
 
           {items.length ? (
             <ul className="extra-check-list">
-              {items.map((item) => (
-                <li key={item.id} className="extra-sell-row">
-                  <label className="extra-check">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(item.checked)}
-                      disabled={busy}
-                      onChange={(event) => updateItem(item.id, { checked: event.target.checked })}
-                    />
-                    <span className="extra-sell-name-wrap">
-                      <input
-                        className="extra-sell-name"
-                        key={`${item.id}-title-${item.title}`}
-                        defaultValue={item.title}
-                        disabled={busy}
-                        aria-label="Nome do item"
-                        onBlur={(event) => {
-                          const title = event.target.value.trim()
-                          if (!title) {
-                            event.target.value = item.title
-                            return
-                          }
-                          if (title !== item.title) updateItem(item.id, { title })
-                        }}
-                      />
-                    </span>
-                  </label>
-                  <label className="extra-amount">
-                    Vendi por
-                    <input
-                      inputMode="numeric"
-                      disabled={busy}
-                      key={`${item.id}-amount-${item.amount}`}
-                      defaultValue={item.amount ? formatInput(item.amount) : ''}
-                      placeholder="R$ 0"
-                      onBlur={(event) => {
-                        const amount = parseMoney(event.target.value)
-                        if (amount === (item.amount || 0) && (item.checked || !amount)) {
-                          event.target.value = item.amount ? formatInput(item.amount) : ''
-                          return
-                        }
-                        updateItem(item.id, {
-                          amount,
-                          checked: item.checked || amount > 0,
-                        })
-                      }}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="extra-remove"
-                    disabled={busy}
-                    onClick={() => removeItem(item.id)}
+              {items.map((item) => {
+                const sold = Boolean(item.reserved)
+                return (
+                  <li
+                    key={item.id}
+                    className={['extra-sell-row', sold ? 'is-sold' : ''].filter(Boolean).join(' ')}
                   >
-                    Remover
-                  </button>
-                </li>
-              ))}
+                    <div className="extra-sell-main">
+                      <span className="extra-sell-name-wrap">
+                        {sold ? (
+                          <span className="extra-sell-name is-struck">{item.title}</span>
+                        ) : (
+                          <input
+                            className="extra-sell-name"
+                            key={`${item.id}-title-${item.title}`}
+                            defaultValue={item.title}
+                            disabled={busy}
+                            aria-label="Nome do item"
+                            onBlur={(event) => {
+                              const title = event.target.value.trim()
+                              if (!title) {
+                                event.target.value = item.title
+                                return
+                              }
+                              if (title !== item.title) updateItem(item.id, { title })
+                            }}
+                          />
+                        )}
+                      </span>
+                      {sold ? (
+                        <p className="extra-sell-done">
+                          Vendido por {showMoney(item.amount, hidden)} · somado à reserva
+                        </p>
+                      ) : (
+                        <label className="extra-amount">
+                          Valor da venda
+                          <input
+                            inputMode="numeric"
+                            disabled={busy}
+                            value={amountDraftFor(item)}
+                            placeholder="R$ 0"
+                            onChange={(event) => {
+                              const raw = event.target.value
+                              setDraftAmounts((current) => ({ ...current, [item.id]: raw }))
+                            }}
+                            onBlur={(event) => {
+                              const amount = parseMoney(event.target.value)
+                              setDraftAmounts((current) => ({
+                                ...current,
+                                [item.id]: amount ? formatInput(amount) : '',
+                              }))
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                    <div className="extra-sell-actions">
+                      {!sold ? (
+                        <button
+                          type="button"
+                          className="btn"
+                          disabled={busy}
+                          onClick={() => markSoldAndReserve(item)}
+                        >
+                          Marcar como vendido e somar à reserva
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="extra-remove"
+                        disabled={busy}
+                        onClick={() => removeItem(item.id)}
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           ) : (
             <p className="extra-hint">Ainda sem itens. Adicione o primeiro acima.</p>
           )}
 
-          {soldTotal > 0 ? (
-            <button type="button" className="btn" disabled={busy || !finance} onClick={addSoldToReserve}>
-              Somar {showMoney(soldTotal, hidden)} à reserva
-            </button>
-          ) : null}
-          {!finance && soldTotal > 0 ? (
-            <p className="lead">Defina a reserva antes de somar o total vendido.</p>
+          {!finance ? (
+            <p className="lead">
+              Defina a reserva antes de marcar um item como vendido.{' '}
+              <Link to="/reserva">Abrir Reserva</Link>
+            </p>
           ) : null}
 
           <div className="extra-fold-list">

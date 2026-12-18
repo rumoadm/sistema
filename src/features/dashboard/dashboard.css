@@ -976,6 +976,38 @@ dialog.dash-dialog::backdrop {
   line-height: 1.4;
 }
 
+.dash-help-visible {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.dash-help-visible h3 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.dash-help-visible p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.dash-help-updated {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dash-ticket-visa {
+  display: grid;
+  gap: 10px;
+}
+
 .dash-help-links,
 .dash-help-videos {
   list-style: none;
@@ -1213,13 +1245,15 @@ dialog.dash-dialog::backdrop {
 }
 
 .dash-help-cta-row {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
   margin: 0 0 16px;
 }
 
 .dash-help-primary {
-  width: 100%;
+  width: auto;
   justify-content: center;
 }
 

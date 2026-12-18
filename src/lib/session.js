@@ -93,10 +93,13 @@ function normalizeSoldItem(entry, fallbackId = '') {
   const title = String(entry.title || entry.label || '').trim()
   if (!title) return null
   const amount = Number(entry.amount)
+  const reserved = Boolean(entry.reserved)
+  const checked = reserved || Boolean(entry.checked)
   return {
     id: String(entry.id || fallbackId || `item_${Math.random().toString(36).slice(2, 9)}`),
     title: title.slice(0, 80),
-    checked: Boolean(entry.checked),
+    checked,
+    reserved,
     amount: Number.isFinite(amount) && amount >= 0 ? Math.round(amount) : 0,
   }
 }
@@ -423,6 +426,34 @@ export async function saveExtraIncome(patch = {}) {
     const payload = { extraIncome: merged }
     if (plan && plan !== previous.plan) payload.plan = plan
     await updateDoc(userRef(auth.currentUser.uid), payload)
+    return { ok: true }
+  } catch (error) {
+    current = previous
+    emit()
+    return { ok: false, error: authMessage(error) }
+  }
+}
+
+/** Atualiza respostas do formulário já concluído sem reabrir o rascunho. */
+export async function patchIntakeAnswers(patch = {}) {
+  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar.' }
+  if (!current.intake || current.intake.status !== 'done') {
+    return { ok: false, error: 'Conclua o formulário do plano antes.' }
+  }
+  if (!patch || typeof patch !== 'object') return { ok: false, error: 'Nada para guardar.' }
+  const intake = {
+    ...current.intake,
+    answers: {
+      ...(current.intake.answers || {}),
+      ...patch,
+    },
+    updatedAt: new Date().toISOString(),
+  }
+  const previous = current
+  current = { ...current, intake }
+  emit()
+  try {
+    await updateDoc(userRef(auth.currentUser.uid), { intake })
     return { ok: true }
   } catch (error) {
     current = previous

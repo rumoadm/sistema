@@ -9,17 +9,24 @@ function youtubeId(url) {
   return match?.[1] || ''
 }
 
+function asList(value) {
+  if (!value) return []
+  return Array.isArray(value) ? value.filter(Boolean) : [value]
+}
+
+function HelpParagraphs({ paragraphs }) {
+  return asList(paragraphs).map((paragraph) => <p key={paragraph}>{paragraph}</p>)
+}
+
 function HelpFaq({ faqs }) {
   if (!faqs?.length) return null
   return (
     <div className="dash-help-faqs">
       {faqs.map((faq) => (
-        <details key={faq.id || faq.title} className="dash-help-faq">
+        <details key={faq.id || faq.title} className="dash-help-faq" open={Boolean(faq.open)}>
           <summary>{faq.title}</summary>
           <div className="dash-help-faq-body">
-            {faq.paragraphs?.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
+            <HelpParagraphs paragraphs={faq.paragraphs} />
             {faq.steps?.length ? (
               <ol className="dash-help-actions">
                 {faq.steps.map((item) => (
@@ -42,6 +49,7 @@ function HelpFaq({ faqs }) {
                   ),
                 )
               : null}
+            {faq.copyModel ? <p className="dash-help-tip">{faq.copyModel}</p> : null}
           </div>
         </details>
       ))}
@@ -106,6 +114,17 @@ function PrimaryCta({ action, onNavigate }) {
   )
 }
 
+function VisibleBlock({ title, paragraphs }) {
+  const list = asList(paragraphs)
+  if (!list.length) return null
+  return (
+    <section className="dash-help-visible">
+      {title ? <h3>{title}</h3> : null}
+      <HelpParagraphs paragraphs={list} />
+    </section>
+  )
+}
+
 export function StepHelpDialog({
   step,
   answers,
@@ -123,6 +142,8 @@ export function StepHelpDialog({
   const hasFaqs = Boolean(help?.faqs?.length)
   const doneLabel = help?.doneLabel || (step.done ? 'Desmarcar' : 'Concluir tarefa')
   const primary = help?.primaryAction || help?.links?.[0] || null
+  const secondary = help?.secondaryActions || []
+  const doneChoices = help?.doneChoices || []
 
   useEffect(() => {
     closeRef.current = onClose
@@ -149,6 +170,13 @@ export function StepHelpDialog({
     setBusy(false)
   }
 
+  async function chooseDone(choice) {
+    if (!choice?.completes) return
+    setBusy(true)
+    await onDone?.()
+    setBusy(false)
+  }
+
   return (
     <dialog
       className="dash-dialog dash-dialog-help"
@@ -164,11 +192,17 @@ export function StepHelpDialog({
         </svg>
       </button>
       <p className="eyebrow">O que fazer agora{stageTitle ? ` · ${stageTitle}` : ''}</p>
-      <h2 id="step-help-title">{step.title}</h2>
-      {help?.why ? <p className="dash-dialog-lead">{help.why}</p> : null}
+      <h2 id="step-help-title">{help?.headline || step.title}</h2>
+
+      <VisibleBlock title="O que é?" paragraphs={help?.whatIs} />
+      <VisibleBlock title="Por que isso apareceu no meu plano?" paragraphs={help?.whyHere || help?.why} />
+      <VisibleBlock title="Exemplo" paragraphs={help?.example} />
 
       <div className="dash-help-cta-row">
         <PrimaryCta action={primary} onNavigate={() => {}} />
+        {secondary.map((action) => (
+          <PrimaryCta key={`${action.label}-${action.url}`} action={action} onNavigate={() => {}} />
+        ))}
         {help?.linkKind && primary ? <p className="dash-help-link-kind">{help.linkKind}</p> : null}
       </div>
 
@@ -212,9 +246,7 @@ export function StepHelpDialog({
             <details key={section.title} className="dash-help-faq">
               <summary>{section.title}</summary>
               <div className="dash-help-faq-body">
-                {section.paragraphs?.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
+                <HelpParagraphs paragraphs={section.paragraphs} />
               </div>
             </details>
           ))
@@ -243,6 +275,7 @@ export function StepHelpDialog({
       ) : null}
 
       {help?.tip ? <p className="dash-help-tip">{help.tip}</p> : null}
+      {help?.updatedAt ? <p className="dash-help-updated">Atualizado em {help.updatedAt}</p> : null}
 
       {step.id === 'passagem' ? (
         <section className="dash-help-section">
@@ -276,9 +309,35 @@ export function StepHelpDialog({
       ) : null}
 
       <div className="dash-dialog-actions">
-        <button type="button" className="btn" disabled={busy} onClick={markDone}>
-          {step.done ? 'Desmarcar' : doneLabel}
-        </button>
+        {doneChoices.length ? (
+          doneChoices.map((choice) =>
+            choice.completes ? (
+              <button
+                key={choice.id || choice.label}
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => chooseDone(choice)}
+              >
+                {choice.label}
+              </button>
+            ) : (
+              <button
+                key={choice.id || choice.label}
+                type="button"
+                className="btn ghost"
+                disabled={busy}
+                onClick={() => {}}
+              >
+                {choice.label}
+              </button>
+            ),
+          )
+        ) : (
+          <button type="button" className="btn" disabled={busy} onClick={markDone}>
+            {step.done ? 'Desmarcar' : doneLabel}
+          </button>
+        )}
         {showStageLink && stageId ? (
           <Link
             className="btn ghost"

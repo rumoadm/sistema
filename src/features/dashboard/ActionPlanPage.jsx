@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
-import { toggleActionStep } from '../../lib/session'
+import { patchIntakeAnswers, toggleActionStep } from '../../lib/session'
 import {
   buildPlan,
   financeSummary,
@@ -147,9 +147,10 @@ function StepList({ items, nextId, stageTitleById, onOpen, emptyLabel }) {
                   <span className="dash-step-badge dash-step-badge-wait">Espere</span>
                 ) : null}
                 <h4>{item.title}</h4>
+                {item.detail ? <p>{item.detail}</p> : null}
                 {item.waitUntil ? (
                   <p className="dash-step-wait">
-                    Espere até {item.waitUntil}. {item.waitHow}
+                    Falta {item.waitUntil}. {item.waitHow}
                   </p>
                 ) : null}
               </span>
@@ -269,29 +270,64 @@ export function ActionPlanPage() {
         <section className="dash-ticket-alert" aria-label="Passagem e documentos pendentes">
           <p>{ticketAlert.text}</p>
           {ticketAlert.askVisa ? (
-            <p className="dash-ticket-ask">Você já tem um visto para esta viagem?</p>
-          ) : null}
-          <div className="dash-ticket-actions">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                const step = action.steps.find((s) => s.id === 'certidao' || s.id === 'passaporte')
-                if (step) {
-                  setHelp({
-                    step,
-                    stageId: 'docs',
-                    stageTitle: stageTitleById.docs,
-                  })
-                }
-              }}
-            >
-              Conferir meus documentos
-            </button>
-            <Link className="btn ghost" to="/ajuda/passagens">
-              Ver regras da passagem
-            </Link>
-          </div>
+            <div className="dash-ticket-visa">
+              <p className="dash-ticket-ask">Você já tem um visto para esta viagem?</p>
+              <div className="dash-ticket-actions">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => patchIntakeAnswers({ hasVisa: 'sim' })}
+                >
+                  Sim
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => patchIntakeAnswers({ hasVisa: 'nao' })}
+                >
+                  Não
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => {
+                    const step = action.steps.find((s) => s.id === 'consulado')
+                    if (step) {
+                      setHelp({
+                        step,
+                        stageId: 'visto',
+                        stageTitle: stageTitleById.visto,
+                      })
+                    }
+                  }}
+                >
+                  Não sei o que é um visto
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="dash-ticket-actions">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const step = action.steps.find((s) => s.id === 'certidao' || s.id === 'passaporte')
+                  if (step) {
+                    setHelp({
+                      step,
+                      stageId: 'docs',
+                      stageTitle: stageTitleById.docs,
+                    })
+                  }
+                }}
+              >
+                Conferir meus documentos
+              </button>
+              <Link className="btn ghost" to="/ajuda/passagens">
+                Ver o que conferir na passagem
+              </Link>
+            </div>
+          )}
         </section>
       ) : null}
 
@@ -302,9 +338,7 @@ export function ActionPlanPage() {
             <button type="button" className="dash-linkish" onClick={clearStageFilter}>
               Ver por prioridade
             </button>
-          ) : (
-            <p>Progresso exibido uma única vez acima</p>
-          )}
+          ) : null}
         </div>
 
         <StageCarousel stages={stages} activeStage={activeStage} onSelect={setStage} />
@@ -335,7 +369,6 @@ export function ActionPlanPage() {
           <div className="dash-priority-panels">
             <section className="dash-bucket" aria-labelledby="bucket-now">
               <h3 id="bucket-now">Para fazer agora</h3>
-              <p className="dash-bucket-lead">Comece por uma ação concreta.</p>
               <StepList
                 items={taggedBuckets.now}
                 nextId={nextId}
@@ -347,9 +380,6 @@ export function ActionPlanPage() {
 
             <section className="dash-bucket" aria-labelledby="bucket-advance">
               <h3 id="bucket-advance">Pode adiantar</h3>
-              <p className="dash-bucket-lead">
-                Dá para avançar em paralelo, sem esperar o próximo documento.
-              </p>
               <StepList
                 items={taggedBuckets.advance}
                 nextId={nextId}
@@ -361,10 +391,7 @@ export function ActionPlanPage() {
 
             {taggedBuckets.wait.length ? (
               <section className="dash-bucket dash-bucket-wait" aria-labelledby="bucket-wait">
-                <h3 id="bucket-wait">Espere até a condição indicada</h3>
-                <p className="dash-bucket-lead">
-                  Cada item diz o que falta e como avançar. Isso não impede a busca de emprego.
-                </p>
+                <h3 id="bucket-wait">Para fazer mais tarde</h3>
                 <StepList
                   items={taggedBuckets.wait}
                   nextId={nextId}

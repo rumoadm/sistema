@@ -203,6 +203,13 @@
 
 .extra-sell-row {
   grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.extra-sell-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
 
 .extra-sell-name-wrap {
@@ -222,10 +229,35 @@
   font-size: 14px;
 }
 
+.extra-sell-name.is-struck,
+.extra-sell-row.is-sold .extra-sell-name {
+  text-decoration: line-through;
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .extra-sell-name:focus {
   border-color: var(--line);
   background: var(--field-bg);
   outline: none;
+}
+
+.extra-sell-done {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.extra-sell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.extra-sell-actions .btn {
+  width: auto;
 }
 
 .extra-remove {
@@ -696,6 +728,6 @@ dialog.gig-dialog {
   }
 
   .extra-check-list > li.extra-sell-row {
-    grid-template-columns: 1fr minmax(140px, 180px) auto;
+    grid-template-columns: 1fr;
   }
 }
