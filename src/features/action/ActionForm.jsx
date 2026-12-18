@@ -126,8 +126,33 @@ export function ActionForm({ user, country, onShowPaths }) {
       }
       if (partial.ventureKnown === 'sim') delete next.ventureExplore
       if (partial.ventureKnown === 'nao') delete next.venture
+      if (partial.ticket === 'nao') {
+        delete next.moveDate
+        delete next.when
+      }
+      if (partial.ticket === 'sim') {
+        delete next.when
+      }
       if (partial.when && partial.when !== 'data') delete next.moveDate
+      if (partial.moveDate && next.ticket === 'sim') next.when = 'data'
       if (partial.income === 'pular') delete next.saveMonth
+      if (partial.pet === 'nao') delete next.petTake
+      if (partial.party === 'so') {
+        delete next.kids
+        delete next.partnerPassport
+        delete next.partnerName
+        delete next.kidsPassport
+        delete next.kidsName
+      }
+      if (partial.party === 'conjuge') {
+        delete next.kids
+        delete next.kidsPassport
+        delete next.kidsName
+      }
+      if (partial.party === 'filhos') {
+        delete next.partnerPassport
+        delete next.partnerName
+      }
       return next
     })
     setError('')
@@ -259,6 +284,15 @@ export function ActionForm({ user, country, onShowPaths }) {
             <MoveDateField value={answers.moveDate || ''} now={now} onChange={(moveDate) => patch({ moveDate })} />
           ) : null}
         </div>
+      ) : null}
+
+      {step.kind === 'ticketDate' ? (
+        <MoveDateField
+          label="Data da ida"
+          value={answers.moveDate || ''}
+          now={now}
+          onChange={(moveDate) => patch({ moveDate, when: 'data' })}
+        />
       ) : null}
 
       {step.kind === 'place' ? (
@@ -459,7 +493,7 @@ function parseMove(text, now) {
   return { iso, hint: '' }
 }
 
-function MoveDateField({ value, now, onChange }) {
+function MoveDateField({ value, now, onChange, label = 'Data da mudança' }) {
   const [text, setText] = useState(() => isoToBr(value))
   const [hint, setHint] = useState('')
   const sent = useRef(value || '')
@@ -482,7 +516,7 @@ function MoveDateField({ value, now, onChange }) {
 
   return (
     <label className="field">
-      <span>Data da mudança</span>
+      <span>{label}</span>
       <input
         className="af-birth"
         inputMode="numeric"

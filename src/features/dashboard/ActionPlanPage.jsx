@@ -32,18 +32,21 @@ export function ActionPlanPage() {
   const nextId = action?.steps?.find((step) => !step.done)?.id
   const active = stages.find((stage) => stage.id === activeStage) || null
 
+  const doneCount = action?.steps?.filter((step) => step.done).length || 0
+  const totalCount = action?.steps?.length || 0
+
   useEffect(() => {
-    document.title = 'Tarefas · Rumo'
+    document.title = 'Plano de ação · Rumo'
   }, [])
 
   if (!country || !stages.length) {
     return (
       <div className="page dash">
-        <p className="eyebrow">Plano</p>
-        <h1>Tarefas</h1>
-        <p className="lead">O plano de ação ainda não está pronto.</p>
+        <p className="eyebrow">Plano de ação</p>
+        <h1>Ainda não está pronto</h1>
+        <p className="lead">Responda o formulário do destino para montar as etapas.</p>
         <Link className="btn" to="/plano">
-          Voltar ao plano
+          Voltar ao resumo
         </Link>
       </div>
     )
@@ -51,18 +54,23 @@ export function ActionPlanPage() {
 
   return (
     <div className="page dash">
-      <p className="eyebrow">
-        Meu plano <span aria-hidden="true">/</span> {country.name}
-      </p>
-      <div className="dash-hero-copy">
-        <h1>Todas as tarefas</h1>
-        <p className="lead">Por etapas, na ordem do seu caso.</p>
-        <Link className="btn ghost dash-adjust" to="/plano">
-          Voltar ao plano
-        </Link>
-      </div>
+      <header className="dash-hero-copy">
+        <p className="eyebrow">
+          Meu plano <span aria-hidden="true">/</span> {country.name}
+        </p>
+        <h1>Plano de ação</h1>
+        <p className="lead">
+          {doneCount} de {totalCount} tarefas · por etapas, na ordem do seu caso.
+        </p>
+      </header>
 
       <section className="dash-board" aria-label="Plano de ação completo">
+        <div className="dash-board-head">
+          <h2>Etapas</h2>
+          <p>
+            {doneCount} de {totalCount} tarefas
+          </p>
+        </div>
         <div className="dash-stage-tabs" role="tablist" aria-label="Etapas">
           {stages.map((stage) => {
             const done = stage.steps.filter((step) => step.done).length

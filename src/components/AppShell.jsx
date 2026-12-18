@@ -3,12 +3,25 @@ import { NavLink } from 'react-router-dom'
 import { isAdmin } from '../features/admin/data'
 import { firstName } from '../lib/format'
 import { logout } from '../lib/session'
-import { IconBriefcase, IconChart, IconCheck, IconFile, IconFlag, IconHome } from './Icons'
+import {
+  IconBriefcase,
+  IconChart,
+  IconCheck,
+  IconCifrao,
+  IconCompass,
+  IconFile,
+  IconFlag,
+  IconHome,
+  IconPlan,
+} from './Icons'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 
 const baseLinks = [
   { to: '/plano', label: 'Plano', icon: IconHome, end: true },
+  { to: '/reserva', label: 'Reserva', icon: IconCifrao },
+  { to: '/acao', label: 'Ação', icon: IconPlan },
+  { to: '/ajuda', label: 'Ajuda', icon: IconCompass },
   { to: '/paises', label: 'Destino', icon: IconFlag },
   { to: '/trabalho', label: 'Trabalho', icon: IconBriefcase },
   { to: '/checklist', label: 'Checklist', icon: IconCheck },
@@ -72,13 +85,13 @@ export function AppShell({ user, children }) {
       <main className="content" id="conteudo">
         {children}
       </main>
-      <nav className="tabbar" style={{ gridTemplateColumns: `repeat(${links.length}, 1fr)` }} aria-label="Seções">
+      <nav className="tabbar" aria-label="Seções">
         {links.map((link) => {
           const Icon = link.icon
           return (
             <NavLink key={link.to} to={link.to} end={link.end}>
               <Icon />
-              {link.label}
+              <span>{link.label}</span>
             </NavLink>
           )
         })}

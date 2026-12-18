@@ -32,6 +32,107 @@
   font-weight: 700;
 }
 
+.plan-progress-bar {
+  --plan-progress: 0%;
+  display: grid;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.plan-progress-bar > span {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.plan-progress-bar > span::after {
+  content: '';
+  display: block;
+  width: var(--plan-progress);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.plan-progress-bar p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.plan-add {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.plan-add .field {
+  margin: 0;
+}
+
+.plan-add .btn {
+  justify-self: start;
+}
+
+.plan-all {
+  display: grid;
+  gap: 22px;
+}
+
+.plan-all-stage h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.plan-empty {
+  margin: 0;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.plan-item-row.has-remove {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.plan-item-custom .plan-item-hint {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.plan-item-remove {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.plan-item-remove:hover {
+  color: var(--danger);
+}
+
 .plan-board {
   display: grid;
   gap: 14px;
@@ -82,6 +183,42 @@
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
+}
+
+.plan-stage-add {
+  width: 40px;
+  min-width: 40px;
+  padding: 8px 0;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.plan-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plan-category-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.plan-category-head h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.plan-category-panel {
+  display: grid;
+  gap: 0;
 }
 
 .plan-list {
@@ -180,12 +317,43 @@
   transform: rotate(-90deg);
 }
 
+.plan-item-detail-wrap {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 38px;
+}
+
+.plan-item-detail-wrap .plan-item-detail {
+  margin: 0;
+  padding-left: 0;
+}
+
 .plan-item-detail {
   margin: 10px 0 0;
   padding-left: 38px;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.45;
+}
+
+.plan-item-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.plan-item-link:hover {
+  text-decoration: underline;
+}
+
+.plan-item-link svg {
+  width: 14px;
+  height: 14px;
 }
 
 .docs-list .plan-item-detail {
@@ -245,6 +413,131 @@
   background: var(--callout-bg);
   color: var(--ink);
   border: 1px solid var(--callout-line);
+}
+
+.flight-ticket-prompt {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin: 4px 0 0;
+  min-width: 0;
+}
+
+.flight-ticket-ask {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.flight-ticket-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.flight-ticket-choice {
+  min-width: 88px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flight-ticket-choice.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.flight-ticket-later {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.flight-date-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.flight-date-form.is-compact {
+  margin: 0;
+}
+
+.flight-date-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.flight-date-form input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.flight-date-form input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.flight-date-form .btn {
+  height: 42px;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+
+.flight-date-form .flight-date-error,
+.flight-date-form .flight-date-ok {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .flight-date-form {
+    grid-template-columns: 1fr;
+  }
+
+  .flight-date-form .btn {
+    width: 100%;
+  }
+}
+
+.flight-date-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.flight-date-ok {
+  margin: 0;
+  color: var(--menta);
+  font-size: 13px;
 }
 
 @media (max-width: 719px) {

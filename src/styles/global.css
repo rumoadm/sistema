@@ -331,8 +331,12 @@ p {
 
 @media (max-width: 800px) {
   .tabbar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     position: fixed;
     left: 0;
     right: 0;
@@ -343,12 +347,33 @@ p {
     z-index: 6;
   }
 
+  .tabbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .tabbar a {
     display: grid;
     justify-items: center;
     gap: 2px;
-    padding: 8px 4px;
-    font-size: 11px;
+    flex: 0 0 auto;
+    min-width: 64px;
+    max-width: 84px;
+    padding: 8px 6px;
+    font-size: 10px;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .tabbar a:last-child {
+    margin-right: 4px;
+  }
+
+  .tabbar a span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .tabbar a.active {
@@ -357,6 +382,10 @@ p {
 
   .content {
     padding-bottom: 120px;
+  }
+
+  .page {
+    padding: 20px 16px 48px;
   }
 }
 

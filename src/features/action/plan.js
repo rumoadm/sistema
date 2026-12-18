@@ -276,7 +276,26 @@ export function stepsFor(country, answers) {
   }
 
   steps.push(
-    {
+    choice(
+      'ticket',
+      'Você por acaso já comprou a passagem aérea?',
+      'Se já tiver bilhete, o plano usa a data da ida e pula a pergunta de quando pretende ir.',
+      [
+        { id: 'sim', label: 'Sim' },
+        { id: 'nao', label: 'Não' },
+      ],
+    ),
+  )
+
+  if (answers.ticket === 'sim') {
+    steps.push({
+      id: 'ticketDate',
+      kind: 'ticketDate',
+      title: 'Qual é a data da ida?',
+      hint: 'Com a passagem comprada, essa data organiza o calendário do plano.',
+    })
+  } else if (answers.ticket === 'nao') {
+    steps.push({
       id: 'when',
       kind: 'when',
       title: 'Quando você quer se mudar?',
@@ -288,23 +307,96 @@ export function stepsFor(country, answers) {
         { id: 'data', label: 'Data específica' },
         { id: 'sem-data', label: 'Ainda sem data' },
       ],
-    },
-    {
-      id: 'have',
-      kind: 'have',
-      title: 'Marque quais dos documentos você já tem?',
-      hint: 'Pode marcar mais de um. O que estiver marcado nasce concluído no plano.',
-    },
+    })
+  }
+
+  steps.push({
+    id: 'have',
+    kind: 'have',
+    title: 'Marque quais dos documentos você já tem?',
+    hint: 'Pode marcar mais de um. O que estiver marcado nasce concluído no plano.',
+  })
+
+  steps.push(
+    choice('pet', 'Você tem um pet?', 'Se for levar, o plano inclui o que costuma faltar: microchip, vacinas e o certificado zoossanitário.', [
+      { id: 'sim', label: 'Sim' },
+      { id: 'nao', label: 'Não' },
+    ]),
   )
+  if (answers.pet === 'sim') {
+    steps.push(
+      choice(
+        'petTake',
+        'Pretende levá-lo na mudança?',
+        'Levar pet muda prazo e custo. Se ainda não souber, o plano deixa o passo em aberto.',
+        [
+          { id: 'sim', label: 'Sim, pretendo levar' },
+          { id: 'nao', label: 'Não' },
+          { id: 'ainda', label: 'Ainda não sei' },
+        ],
+      ),
+    )
+  }
 
   if (portugal) {
+    steps.push({
+      id: 'party',
+      kind: 'party',
+      title: 'Quem vai com você?',
+      hint: 'Cada pessoa ganha passaporte no plano. Filho que não viaja com os dois pais precisa de autorização.',
+    })
+
+    if (answers.party === 'conjuge' || answers.party === 'ambos') {
+      steps.push(
+        choice(
+          'partnerPassport',
+          'Quem vai com você tem passaporte brasileiro?',
+          'Cônjuge ou companheiro(a) precisa do próprio passaporte. Sem ele, esse passo entra no plano.',
+          [
+            { id: 'nao', label: 'Não tem' },
+            { id: 'curto', label: 'Tem, e vence em menos de 1 ano' },
+            { id: 'valido', label: 'Tem, válido por mais de 1 ano' },
+          ],
+        ),
+        choice(
+          'partnerName',
+          'O nome no documento de quem vai junto está correto?',
+          'Tem que bater com a certidão de casamento ou união. Se mudou de nome e o passaporte ficou antigo, atualize antes.',
+          [
+            { id: 'ok', label: 'Sim, está igual e correto' },
+            { id: 'diferente', label: 'Não, está diferente ou desatualizado' },
+            { id: 'nao-sei', label: 'Ainda não conferei' },
+          ],
+        ),
+      )
+    }
+
+    if (answers.party === 'filhos' || answers.party === 'ambos') {
+      steps.push(
+        choice(
+          'kidsPassport',
+          'Os filhos que vão já têm passaporte?',
+          'Cada filho precisa do próprio. Se algum não tem, o plano inclui emitir.',
+          [
+            { id: 'todos', label: 'Todos já têm' },
+            { id: 'alguns', label: 'Alguns têm, outros não' },
+            { id: 'nenhum', label: 'Nenhum tem ainda' },
+          ],
+        ),
+        choice(
+          'kidsName',
+          'O nome no documento de cada filho está correto?',
+          'Tem que ser igual ao da certidão de nascimento. Divergência trava emissão e pedido.',
+          [
+            { id: 'ok', label: 'Sim, está correto' },
+            { id: 'diferente', label: 'Há divergência em algum' },
+            { id: 'nao-sei', label: 'Ainda não conferi' },
+          ],
+        ),
+      )
+    }
+
     steps.push(
-      {
-        id: 'party',
-        kind: 'party',
-        title: 'Quem vai com você?',
-        hint: 'Cada pessoa ganha passaporte no plano. Filho que não viaja com os dois pais precisa de autorização.',
-      },
       choice(
         'cdam',
         'Você já tem o certificado de saúde para Portugal?',
@@ -367,6 +459,9 @@ export function stepReady(step, answers, now) {
   if (step.kind === 'when') {
     if (!answers.when) return false
     if (answers.when !== 'data') return true
+    return Boolean(answers.moveDate) && isMoveDate(answers.moveDate, now)
+  }
+  if (step.kind === 'ticketDate') {
     return Boolean(answers.moveDate) && isMoveDate(answers.moveDate, now)
   }
   if (step.kind === 'have') return Array.isArray(answers.have) && answers.have.length > 0
@@ -584,20 +679,39 @@ export function buildPlan(country, answers, now) {
     }
 
     if (answers.party === 'conjuge' || answers.party === 'ambos') {
+      const partnerReady = answers.partnerPassport === 'valido' && answers.partnerName === 'ok'
       steps.push({
         id: 'conjuge',
-        title: 'Passaporte de quem vai junto',
-        detail: 'Cônjuge ou companheiro(a) entra com o próprio passaporte e a própria conferência de nome.',
-        done: false,
+        title:
+          answers.partnerPassport === 'nao'
+            ? 'Emitir o passaporte de quem vai junto'
+            : answers.partnerPassport === 'curto'
+              ? 'Renovar o passaporte de quem vai junto'
+              : answers.partnerName === 'diferente'
+                ? 'Atualizar o nome no documento de quem vai junto'
+                : 'Conferir passaporte e nome de quem vai junto',
+        detail: partnerReady
+          ? 'Passaporte válido e nome conferido. Guarde na mesma pasta do seu pedido.'
+          : 'Cônjuge ou companheiro(a) precisa do próprio passaporte e do nome igual ao da certidão.',
+        done: partnerReady,
       })
     }
     if (answers.party === 'filhos' || answers.party === 'ambos') {
       const kids = Number(answers.kids)
+      const kidsReady = answers.kidsPassport === 'todos' && answers.kidsName === 'ok'
+      const kidsLabel = kids === 1 ? 'do filho' : kids > 1 ? `dos ${kids} filhos` : 'dos filhos'
       steps.push({
         id: 'filhos',
-        title: kids === 1 ? 'Passaporte do filho' : `Passaporte dos ${kids} filhos`,
-        detail: 'Se algum filho não viajar com os dois pais, providencie a autorização de viagem.',
-        done: false,
+        title:
+          answers.kidsPassport === 'nenhum' || answers.kidsPassport === 'alguns'
+            ? `Emitir o passaporte ${kidsLabel}`
+            : answers.kidsName === 'diferente'
+              ? 'Corrigir o nome nos documentos dos filhos'
+              : `Conferir passaporte e nome ${kidsLabel}`,
+        detail: kidsReady
+          ? 'Passaportes e nomes conferidos. Se algum filho não viajar com os dois pais, providencie a autorização.'
+          : 'Cada filho precisa de passaporte próprio e nome igual ao da certidão. Sem os dois pais na viagem, falta autorização.',
+        done: kidsReady,
       })
     }
 
@@ -605,6 +719,18 @@ export function buildPlan(country, answers, now) {
       id: 'consulado',
       title: `Conferir o consulado que atende ${stateName[answers.state] || 'o seu estado'}`,
       detail: 'O pedido de visto é no posto de Portugal que cobre o estado onde você mora, com agendamento. O plano nomeia o consulado quando tivermos a lista oficial.',
+      done: false,
+    })
+  }
+
+  if (answers.pet === 'sim' && (answers.petTake === 'sim' || answers.petTake === 'ainda')) {
+    steps.push({
+      id: 'pet',
+      title: answers.petTake === 'ainda' ? 'Decidir se o pet vai junto' : 'Preparar a viagem do pet',
+      detail:
+        answers.petTake === 'ainda'
+          ? 'Se for levar, reserve prazo para microchip, vacinas e certificado zoossanitário.'
+          : 'Microchip, vacinas em dia e certificado zoossanitário costumam ser pedidos. Confira as regras do destino e da companhia aérea.',
       done: false,
     })
   }
@@ -683,14 +809,34 @@ export function buildPlan(country, answers, now) {
     })
   }
 
+  const soon =
+    answers.when === '6m' || (answers.when === 'data' && isWithinMonths(answers.moveDate, now, 6))
+  const ticketBought = answers.ticket === 'sim' && Boolean(answers.moveDate)
+
+  steps.push(
+    ticketBought
+      ? {
+          id: 'passagem',
+          title: `Passagem aérea para ${country.name}`,
+          detail: `Ida em ${dateLabel(answers.moveDate)}. Confira se o nome no bilhete é igual ao do passaporte.`,
+          done: true,
+        }
+      : {
+          id: 'passagem',
+          title: `Comprar passagem aérea para ${country.name}`,
+          detail: soon
+            ? 'Com a mudança mais perto, compare datas flexíveis e confirme o nome igual ao do passaporte antes de pagar.'
+            : 'Ainda sem pressa de fechar, mas vale criar alerta de preço e só comprar com passaporte válido.',
+          done: false,
+        },
+  )
+
   if (answers.income && answers.income !== 'pular') {
     notes.push(`Renda informada: ${incomeLabel[answers.income]}. Use a aba Reserva para organizar a meta com o que cabe no mês.`)
   } else if (answers.income === 'pular') {
     notes.push('Renda não informada. Na aba Reserva você ainda organiza a meta pelo valor mensal que quiser guardar.')
   }
 
-  const soon =
-    answers.when === '6m' || (answers.when === 'data' && isWithinMonths(answers.moveDate, now, 6))
   const urgent = soon && (answers.passport !== 'valido' || oldName)
   return {
     steps,
@@ -758,7 +904,9 @@ const stageByStep = {
   meios: 'reserva',
   conjuge: 'familia',
   filhos: 'familia',
+  pet: 'familia',
   consulado: 'visto',
+  passagem: 'visto',
 }
 
 export function planStages(plan) {
@@ -829,12 +977,6 @@ export function stepHelp(step, answers = {}, country = null) {
   const byId = {
     passaporte: () => {
       const office = passportOffice
-      const officeIntro = office
-        ? office.note
-        : place
-          ? `Você está em ${place}. O atendimento presencial é na unidade da PF que você escolher no agendamento; a retirada do passaporte pronto é no mesmo posto.`
-          : 'O atendimento presencial é na unidade da PF que você escolher no agendamento; a retirada do passaporte pronto é no mesmo posto.'
-
       const links = [passport, passportDocs, passportForm, passportSchedule]
       if (office?.officialUrl) {
         links.push({
@@ -843,89 +985,111 @@ export function stepHelp(step, answers = {}, country = null) {
         })
       }
 
+      const ondeParagraphs = office
+        ? [
+            office.note || `Há posto de passaporte em ${office.post.city}. Agende e retire neste mesmo local.`,
+            `${office.post.name} — ${office.post.city}/${office.uf}`,
+            office.post.address,
+            office.post.hours ? `Horário: ${office.post.hours}` : '',
+            ...(office.alternatives?.length
+              ? office.alternatives.map((alt) => `${alt.city}: ${alt.address}`)
+              : []),
+          ].filter(Boolean)
+        : place
+          ? [
+              `Você está em ${place}. No agendamento, escolha a unidade da PF da lista oficial.`,
+              'A retirada do passaporte pronto é no mesmo posto do atendimento.',
+            ]
+          : [
+              'No agendamento, escolha a unidade da PF da lista oficial.',
+              'A retirada do passaporte pronto é no mesmo posto do atendimento.',
+            ]
+
       return {
         why: oldName
           ? `No seu caso, o passaporte precisa sair já no nome atual (${name}). Sem isso, tradução, apostila e visto ficam para depois.`
-          : `Este é o passo que mais atrasa o plano. Tudo começa no site oficial da Polícia Federal — não use intermediário.`,
-        intro: officeIntro,
-        office: office
-          ? {
-              city: office.post.city,
-              uf: office.uf,
-              name: office.post.name,
-              address: office.post.address,
-              hours: office.post.hours,
-              note: office.note,
-              match: office.match,
-              alternatives: office.alternatives,
-              officialUrl: office.officialUrl,
-            }
-          : null,
-        sections: [
+          : 'Este é o passo que mais atrasa o plano. Use só o site oficial da Polícia Federal.',
+        videos: [
           {
-            title: 'O que você vai fazer',
+            title: 'Como tirar ou renovar o passaporte em 2026 (formulário, taxa e agendamento)',
+            url: 'https://www.youtube.com/watch?v=GXMuj6SBwPo',
+            embed: 'GXMuj6SBwPo',
+          },
+        ],
+        faqs: [
+          {
+            id: 'como',
+            title: 'Como tirar',
             paragraphs: [
-              'No Brasil não existe “renovação”: você sempre abre uma nova solicitação. O fluxo oficial tem cinco etapas: formulário online → pagar a taxa → agendar → comparecer com os originais → retirar quando o sistema liberar.',
+              'No Brasil não existe “renovação”: você sempre abre uma nova solicitação.',
+              'Fluxo oficial: formulário online → pagar a taxa → agendar → comparecer com os originais → retirar quando o sistema liberar.',
               oldName
-                ? `Como houve mudança de nome, leve a ${cert.toLowerCase()} que comprove o nome atual e declare o nome anterior no formulário. A PF exige original (cópia autenticada não serve).`
-                : 'Antes de preencher, confira a lista de documentos do seu perfil no site da PF. Todo mundo precisa de CPF válido e documento de identificação original.',
+                ? `Com mudança de nome, leve a ${cert.toLowerCase()} que comprove o nome atual e declare o nome anterior no formulário. A PF exige original.`
+                : 'Antes de preencher, confira a lista de documentos do seu perfil no site da PF.',
             ],
-          },
-          {
-            title: 'Onde acessar (só o oficial)',
-            paragraphs: [
-              '1. Abra o serviço “Obter passaporte” no gov.br (link abaixo).',
-              '2. Em “Preencher formulário”, inicie a nova solicitação no sistema da PF (SINPA).',
-              '3. Depois do envio, pague a taxa gerada (PagTesouro/PIX costuma liberar em minutos; boleto pode levar até 72 horas úteis).',
+            steps: [
+              'Abra o serviço “Obter passaporte” no gov.br.',
+              'Em “Preencher formulário”, inicie a solicitação no SINPA.',
+              'Pague a taxa (PIX costuma liberar em minutos; boleto pode levar até 72 horas úteis).',
               office
-                ? `4. Com o pagamento reconhecido, entre em “Agendar” e escolha o posto de ${office.post.city} (ou outro da lista). Se o pagamento não aparecer, tente de novo só com CPF e data de nascimento, sem protocolo.`
-                : '4. Com o pagamento reconhecido, entre em “Agendar” e escolha posto e horário. Se o pagamento não aparecer, tente de novo só com CPF e data de nascimento, sem protocolo.',
-              '5. No dia, compareça com os originais. A PF tira foto e digitais no local (acima de 5 anos você não leva foto 3x4).',
-              '6. Acompanhe o andamento no site. Quando estiver disponível, retire no mesmo posto em até 90 dias — depois disso o documento é cancelado e a taxa se perde.',
+                ? `Com o pagamento reconhecido, agende e escolha o posto de ${office.post.city} (ou outro da lista). Se o pagamento não aparecer, tente só com CPF e data de nascimento.`
+                : 'Com o pagamento reconhecido, agende posto e horário. Se o pagamento não aparecer, tente só com CPF e data de nascimento.',
+              'No dia, leve os originais. A PF tira foto e digitais no local (acima de 5 anos não leva foto 3x4).',
+              'Acompanhe no site e retire no mesmo posto em até 90 dias — depois disso o documento é cancelado e a taxa se perde.',
             ],
           },
           {
-            title: 'Documentos para levar no dia',
+            id: 'onde',
+            title: 'Onde ir',
+            paragraphs: ondeParagraphs,
+          },
+          {
+            id: 'valor',
+            title: 'Qual o valor',
+            paragraphs: [
+              'Taxa comum publicada no gov.br: R$ 257,25 (pode mudar).',
+              'Urgência ou perda de passaporte válido podem ter acréscimo.',
+              'Confira sempre o valor na página oficial no dia do pagamento.',
+            ],
+          },
+          {
+            id: 'docs',
+            title: 'O que levar no dia',
             paragraphs: [
               'Lista mínima (confirme a sua no site da PF): CPF válido; documento de identificação original (RG ou CNH com nome, nascimento, naturalidade e filiação);' +
                 (oldName ? ` ${cert.toLowerCase()} comprovando a alteração de nome;` : '') +
                 ' passaporte anterior, se ainda estiver válido (será cancelado e devolvido).',
               'Homens em idade de serviço militar: regularidade militar. Eleitores: situação eleitoral em dia (a PF costuma consultar na base).',
-              'Valores publicados no gov.br (podem mudar): taxa comum R$ 257,25. Situações especiais (urgência, perda de passaporte válido) têm acréscimo — veja sempre a página oficial no dia do pagamento.',
             ],
           },
           {
-            title: 'Prazos (para não deixar para a última hora)',
+            id: 'prazos',
+            title: 'Prazos',
             paragraphs: [
-              'Fila de agendamento varia por posto (pode ser de poucos dias a algumas semanas). Depois do atendimento, a fabricação costuma levar a partir de cerca de 6 dias úteis, conforme a região.',
+              'Fila de agendamento varia por posto: de poucos dias a algumas semanas.',
+              'Depois do atendimento, a fabricação costuma levar a partir de cerca de 6 dias úteis, conforme a região.',
               'Some fila + produção + margem. Se a mudança for em meses, comece o passaporte agora.',
             ],
           },
-        ],
-        actions: [
-          oldName
-            ? `Separe a ${cert.toLowerCase()} no nome atual e o documento de identidade.`
-            : 'Separe CPF, identidade e (se tiver) o passaporte antigo.',
-          'Abra o serviço oficial no gov.br e preencha o formulário com calma.',
-          'Pague a taxa e agende só depois da compensação.',
-          office
-            ? `No agendamento, escolha o posto em ${office.post.city}: ${office.post.address}.`
-            : 'Escolha o posto e o horário no agendamento da PF.',
-          'No atendimento, confira se o nome no protocolo é exatamente o da certidão.',
-          'Acompanhe a entrega e retire no mesmo posto.',
-        ],
-        videos: [
           {
-            title: 'Passo a passo atualizado (YouTube)',
-            url: 'https://www.youtube.com/watch?v=FhPIK-0jvzI',
-          },
-          {
-            title: 'Tirar ou renovar: formulário e taxa (YouTube)',
-            url: 'https://www.youtube.com/watch?v=GXMuj6SBwPo',
+            id: 'checklist',
+            title: 'Checklist rápido',
+            steps: [
+              oldName
+                ? `Separe a ${cert.toLowerCase()} no nome atual e o documento de identidade.`
+                : 'Separe CPF, identidade e (se tiver) o passaporte antigo.',
+              'Abra o serviço oficial no gov.br e preencha o formulário com calma.',
+              'Pague a taxa e agende só depois da compensação.',
+              office
+                ? `No agendamento, escolha o posto em ${office.post.city}: ${office.post.address}.`
+                : 'Escolha o posto e o horário no agendamento da PF.',
+              'No atendimento, confira se o nome no protocolo é exatamente o da certidão.',
+              'Acompanhe a entrega e retire no mesmo posto.',
+            ],
           },
         ],
         links,
-        tip: 'Ignore sites que prometem “furar fila”. Só o gov.br / PF emitem. Vídeos ajudam a ver a tela, mas a lista oficial de documentos manda.',
+        tip: 'Ignore sites que prometem “furar fila”. Só o gov.br / PF emitem. O vídeo ajuda a ver a tela; a lista oficial de documentos manda.',
       }
     },
     certidao: () => ({
@@ -1120,24 +1284,56 @@ export function stepHelp(step, answers = {}, country = null) {
       tip: 'Não trate 920 € como taxa: é referência de meios, não preço do visto.',
     }),
     conjuge: () => ({
-      why: 'Quem vai junto precisa do próprio passaporte e da própria conferência de nome.',
+      why:
+        answers.partnerPassport === 'nao'
+          ? 'Quem vai junto ainda não tem passaporte. Esse documento entra no plano antes do pedido.'
+          : answers.partnerName === 'diferente'
+            ? 'O nome no documento de quem vai junto não bate com a certidão. Corrija isso antes de traduzir ou apostilar.'
+            : 'Quem vai junto precisa do próprio passaporte e do nome igual ao da certidão.',
       actions: [
-        'Confira se o passaporte da outra pessoa está válido.',
-        'Alinhe o nome com a certidão de casamento ou união.',
+        answers.partnerPassport === 'nao' || answers.partnerPassport === 'curto'
+          ? 'Abra a solicitação de passaporte dela no gov.br / PF.'
+          : 'Confira se o passaporte dela vale por mais de 1 ano.',
+        answers.partnerName === 'ok'
+          ? 'Guarde passaporte e certidão na mesma pasta do seu pedido.'
+          : 'Compare o nome no passaporte (ou RG) com a certidão de casamento ou união.',
         'Separe documentos pessoais dela na mesma pasta do seu pedido.',
       ],
       links: [passport],
       tip: 'Cada pessoa tem o próprio passo: não misture protocolos.',
     }),
     filhos: () => ({
-      why: 'Filhos entram com passaporte próprio; se não viajarem com os dois pais, falta autorização.',
+      why:
+        answers.kidsPassport === 'nenhum' || answers.kidsPassport === 'alguns'
+          ? 'Falta passaporte para um ou mais filhos. Cada um precisa do próprio documento.'
+          : answers.kidsName === 'diferente'
+            ? 'Há divergência de nome nos documentos dos filhos. Isso trava emissão e pedido.'
+            : 'Filhos entram com passaporte próprio; se não viajarem com os dois pais, falta autorização.',
       actions: [
-        'Emita ou renove o passaporte de cada filho.',
+        answers.kidsPassport === 'todos'
+          ? 'Confira a validade do passaporte de cada filho.'
+          : 'Emita ou renove o passaporte de cada filho que ainda não tem.',
+        answers.kidsName === 'ok'
+          ? 'Guarde as certidões de nascimento acessíveis para o pedido.'
+          : 'Confera se o nome em cada documento é igual ao da certidão de nascimento.',
         'Se um dos pais não viaja, providencie autorização de viagem.',
-        'Guarde certidões de nascimento acessíveis para o pedido.',
       ],
       links: [passport],
       tip: 'Autorização costuma precisar de reconhecimento de firma: deixe margem de prazo.',
+    }),
+    pet: () => ({
+      why:
+        answers.petTake === 'ainda'
+          ? 'Você ainda não decidiu se o pet vai. Se for, o prazo de documentos veterinários costuma ser o que aperta.'
+          : 'Levar pet exige microchip, vacinas e certificado. A regra muda por destino e por companhia aérea.',
+      actions: [
+        'Confirme se o pet vai mesmo na mudança.',
+        'Veja as regras do destino e da companhia aérea (cabine ou porão).',
+        'Agende microchip e reforço de vacinas com margem.',
+        'Peça o certificado zoossanitário perto da viagem, no prazo que o destino pedir.',
+      ],
+      links: [],
+      tip: 'Não deixe o pet para a última semana: certificado e vaga no voo esgotam.',
     }),
     consulado: () => ({
       why: `O visto de Portugal é pedido no posto que cobre ${state}, com agendamento.`,
@@ -1150,6 +1346,47 @@ export function stepHelp(step, answers = {}, country = null) {
       links: [vistos],
       tip: 'Cada posto pode pedir detalhes extras: a lista do seu consulado manda.',
     }),
+    passagem: () =>
+      answers.ticket === 'sim'
+        ? {
+            why: `Você já comprou a passagem. Confira se o nome no bilhete é igual ao do passaporte e se a data da ida (${dateLabel(answers.moveDate) || 'informada'}) ainda cabe no restante do plano.`,
+            intro: 'Com o bilhete em mãos, o foco passa a ser documentos e chegada.',
+            actions: [
+              'Confira o nome de cada passageiro no bilhete.',
+              'Guarde o localizador e o comprovante em PDF.',
+              'Confirme bagagem e regras de remarcação.',
+              'Alinhe a data da ida com visto e documentos pendentes.',
+            ],
+            links: [
+              {
+                label: 'Google Flights',
+                url: 'https://www.google.com/travel/flights',
+              },
+            ],
+            tip: 'Se o visto atrasar, veja a regra de remarcação antes de qualquer mudança de data.',
+          }
+        : {
+            why: `A passagem para ${countryName} só fecha com o nome igual ao do passaporte. Flexibilidade de data costuma baixar o preço.`,
+            intro: 'Use a ajuda de passagens do Rumo para comparar com calma antes de pagar.',
+            actions: [
+              'Confirme se o passaporte de todo mundo que viaja está válido.',
+              'Pesquise com ±3 dias e, se fizer sentido, aeroportos próximos.',
+              'Some bagagem e remarcação no preço final.',
+              'Só compre com o nome idêntico ao do passaporte.',
+            ],
+            links: [
+              {
+                label: 'Como comprar passagens mais baratas (Rumo)',
+                url: '/ajuda/passagens',
+                internal: true,
+              },
+              {
+                label: 'Google Flights',
+                url: 'https://www.google.com/travel/flights',
+              },
+            ],
+            tip: 'Promoção de 24 horas sem regra de remarcação é risco se o visto atrasar.',
+          },
   }
 
   const build = byId[step.id]
@@ -1158,7 +1395,9 @@ export function stepHelp(step, answers = {}, country = null) {
     return {
       why: step.detail || 'Siga este passo na ordem do seu plano.',
       intro: '',
+      office: null,
       sections: [],
+      faqs: [],
       actions: [],
       videos: [],
       links: [],
@@ -1168,7 +1407,9 @@ export function stepHelp(step, answers = {}, country = null) {
   return {
     why: help.why || step.detail || '',
     intro: help.intro || '',
+    office: help.office || null,
     sections: help.sections || [],
+    faqs: help.faqs || [],
     actions: help.actions || [],
     videos: help.videos || [],
     links: help.links || [],
@@ -1252,6 +1493,9 @@ const documentStepIds = new Set([
   'diploma',
   'antecedentes',
   'cdam',
+  'conjuge',
+  'filhos',
+  'pet',
 ])
 
 export function withActionChecks(plan, actionChecks = {}) {
@@ -1395,9 +1639,12 @@ export function intakeFacts(answers = {}) {
       .filter(Boolean)
       .join(' · '),
   )
+  add('Passagem aérea', { sim: 'Já comprou', nao: 'Ainda não' }[answers.ticket])
   add(
-    'Quando quer se mudar',
-    answers.when === 'data' ? dateLabel(answers.moveDate) || 'Data específica' : whenLabel[answers.when],
+    answers.ticket === 'sim' ? 'Data da ida' : 'Quando quer se mudar',
+    answers.when === 'data' || answers.ticket === 'sim'
+      ? dateLabel(answers.moveDate) || 'Data específica'
+      : whenLabel[answers.when],
   )
   if (Array.isArray(answers.have) && answers.have.length && !answers.have.includes('nada')) {
     const portugal = Boolean(answers.cdam || answers.descent || answers.party || answers.have.includes('antecedentes'))
@@ -1410,6 +1657,47 @@ export function intakeFacts(answers = {}) {
   }
   add('Quem vai', partyLabel[answers.party])
   if (answers.kids) add('Filhos', String(answers.kids))
+  add(
+    'Passaporte de quem vai junto',
+    {
+      nao: 'Não tem',
+      curto: 'Vence em menos de 1 ano',
+      valido: 'Válido por mais de 1 ano',
+    }[answers.partnerPassport],
+  )
+  add(
+    'Nome de quem vai junto',
+    {
+      ok: 'Correto',
+      diferente: 'Diferente ou desatualizado',
+      'nao-sei': 'Ainda não conferiu',
+    }[answers.partnerName],
+  )
+  add(
+    'Passaporte dos filhos',
+    {
+      todos: 'Todos têm',
+      alguns: 'Alguns têm',
+      nenhum: 'Nenhum tem',
+    }[answers.kidsPassport],
+  )
+  add(
+    'Nome dos filhos',
+    {
+      ok: 'Correto',
+      diferente: 'Há divergência',
+      'nao-sei': 'Ainda não conferiu',
+    }[answers.kidsName],
+  )
+  add('Pet', answers.pet === 'sim' ? 'Sim' : answers.pet === 'nao' ? 'Não' : '')
+  add(
+    'Levar o pet',
+    {
+      sim: 'Pretende levar',
+      nao: 'Não',
+      ainda: 'Ainda não sabe',
+    }[answers.petTake],
+  )
   add('CDAM', cdamLabel[answers.cdam])
   add('Descendência portuguesa', descentLabel[answers.descent])
   add('Certidão do ascendente', answers.certificate === 'tenho' ? 'Já tem' : answers.certificate === 'nao' ? 'Ainda não' : '')

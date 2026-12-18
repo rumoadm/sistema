@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf, pathOf } from '../../data/countries'
 import { Flag } from '../../components/Flag'
@@ -9,12 +9,14 @@ import { planStats, saveIntake, startActionPlan, toggleActionStep } from '../../
 import {
   actionProgress,
   buildPlan,
-  financeSuggestion,
-  financeSummary,
   isIntakeReady,
   planStages,
   withActionChecks,
 } from '../action/plan'
+import { HelpCards } from '../help/HelpCards'
+import '../help/help.css'
+import { FlightTicketPrompt } from '../plan/FlightDateForm'
+import '../plan/plan.css'
 import { FinanceCard } from './FinanceCard'
 import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
@@ -30,10 +32,10 @@ function dateLabel(iso) {
 }
 
 export function DashboardPage() {
+  const navigate = useNavigate()
   const user = useSession()
   const [now] = useState(stampNow)
   const [clockNow, setClockNow] = useState(stampNow)
-  const [openStage, setOpenStage] = useState(null)
   const [helpOpen, setHelpOpen] = useState(0)
   const countryCode = user.plan?.countryCode || user.intake?.countryCode
   const country = countryOf(countryCode)
@@ -76,18 +78,19 @@ export function DashboardPage() {
   const totalCount = progress?.total ?? checklist?.total ?? 0
   const routeLabel = path?.name || sustainLabel(user.intake?.answers?.sustain) || 'Plano de ação'
   const moveWhen = whenLabel(user.intake?.answers)
-  const activeStage =
-    openStage ||
-    stages.find((stage) => stage.steps.some((step) => !step.done))?.id ||
-    stages[0]?.id ||
-    null
   const nextId = next?.id
   const nextStage = nextId ? stages.find((stage) => stage.steps.some((step) => step.id === nextId)) : null
-  const finance = financeSummary(user.intake?.answers || {})
+  const focusStage =
+    nextStage || stages.find((stage) => stage.steps.some((step) => !step.done)) || stages[0] || null
 
   useEffect(() => {
     document.title = 'Plano · Rumo'
   }, [])
+
+  useEffect(() => {
+    if (window.location.hash !== '#reserva') return
+    navigate('/reserva', { replace: true })
+  }, [navigate])
 
   if (!country) {
     return (
@@ -231,77 +234,57 @@ export function DashboardPage() {
         </Link>
       </section>
 
-      <FinanceCard finance={user.finance} suggestion={financeSuggestion(user.intake?.answers || {})} />
+      <FinanceCard finance={user.finance} />
 
       {stages.length ? (
-        <section className="dash-board" id="plano-acao" aria-label="Plano de ação por etapas">
-          <div className="dash-board-head">
-            <h2>Plano de ação</h2>
+        <section className="dash-action-summary" aria-label="Resumo do plano de ação">
+          <div className="dash-action-summary-copy">
+            <p className="eyebrow">Plano de ação</p>
+            <h2>Quer adiantar mais coisas do seu plano?</h2>
             <p>
               {doneCount} de {totalCount} tarefas
+              {focusStage ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  etapa {focusStage.title.toLowerCase()}
+                </>
+              ) : null}
+              {next ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  próximo: {next.title}
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  plano em dia por agora
+                </>
+              )}
             </p>
           </div>
-
-          <div className="dash-stage-tabs" role="tablist" aria-label="Etapas">
-            {stages.map((stage) => {
-              const done = stage.steps.filter((step) => step.done).length
-              const total = stage.steps.length
-              const on = stage.id === activeStage
-              return (
-                <button
-                  key={stage.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  className={on ? 'dash-stage-tab on' : 'dash-stage-tab'}
-                  onClick={() => setOpenStage(stage.id)}
-                >
-                  {stage.title}
-                  <small>
-                    {done}/{total}
-                  </small>
-                </button>
-              )
-            })}
-          </div>
-
-          {stages.map((stage) => {
-            if (stage.id !== activeStage) return null
-            const focus = stage.steps.find((step) => !step.done) || stage.steps[stage.steps.length - 1]
-            const done = stage.steps.filter((step) => step.done).length
-            const stageDone = done === stage.steps.length
-            return (
-              <div key={stage.id} className="dash-stage-panel" role="tabpanel">
-                {stage.id === 'reserva' && finance.length ? (
-                  <dl className="dash-finance-inline" aria-label="Resumo financeiro">
-                    {finance.map((card) => (
-                      <div key={card.id}>
-                        <dt>{card.label}</dt>
-                        <dd>{card.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
-
-                {focus ? (
-                  <article className={stageDone ? 'dash-focus is-done' : 'dash-focus'}>
-                    <p className="dash-focus-meta">
-                      {stageDone ? 'Etapa concluída' : stage.title}
-                      <span aria-hidden="true"> · </span>
-                      {done}/{stage.steps.length}
-                    </p>
-                    <h3>{focus.title}</h3>
-                    <Link className="btn ghost dash-focus-more" to={`/plano/tarefas?etapa=${stage.id}`}>
-                      Ver detalhes
-                      <IconChevron />
-                    </Link>
-                  </article>
-                ) : null}
-              </div>
-            )
-          })}
+          <Link className="btn" to={focusStage ? `/acao?etapa=${encodeURIComponent(focusStage.id)}` : '/acao'}>
+            Ver plano completo
+            <IconChevron />
+          </Link>
         </section>
       ) : null}
+
+      <section className="dash-help-hub" aria-label="Ajuda">
+        <div className="dash-help-hub-head">
+          <div>
+            <p className="eyebrow">
+              <IconCompass />
+              Ajuda
+            </p>
+            <h2>Ajuda</h2>
+          </div>
+          <Link className="btn ghost" to="/ajuda">
+            Abrir ajuda
+            <IconChevron />
+          </Link>
+        </div>
+        <HelpCards country={country} className="dash-help-cards" />
+      </section>
 
       {action?.notes?.length ? (
         <section className="dash-notes" aria-label="Observações">
@@ -311,6 +294,29 @@ export function DashboardPage() {
               <li key={note}>{note}</li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {intakeReady ? (
+        <section className="dash-flight-card" aria-label="Passagem aérea">
+          <div className="dash-flight-copy">
+            <p className="eyebrow">
+              <IconPlane />
+              Passagem
+            </p>
+            <h2>Já comprou a passagem?</h2>
+            <p>
+              {user.intake?.answers?.ticket === 'sim' && user.intake?.answers?.moveDate
+                ? `Ida em ${dateLabel(user.intake.answers.moveDate)}. Pode alterar se remarcar.`
+                : 'Se sim, informe a data da ida. A contagem regressiva atualiza na hora.'}
+            </p>
+          </div>
+          <FlightTicketPrompt
+            ticket={user.intake?.answers?.ticket || ''}
+            moveDate={user.intake?.answers?.moveDate || ''}
+            compact
+            hideAsk
+          />
         </section>
       ) : null}
 
@@ -345,6 +351,10 @@ function sustainLabel(id) {
 }
 
 function whenLabel(answers = {}) {
+  if (answers?.ticket === 'sim' && answers.moveDate) {
+    const date = dateLabel(answers.moveDate)
+    return date ? `Passagem em ${date}` : 'Passagem comprada'
+  }
   if (!answers?.when) return ''
   if (answers.when === 'data') {
     const date = dateLabel(answers.moveDate)
@@ -374,12 +384,11 @@ function addMonths(date, months) {
 }
 
 function moveDeadlineOf(answers = {}, startedAt) {
-  if (!answers?.when || answers.when === 'sem-data') return null
-  if (answers.when === 'data') {
-    if (!answers.moveDate || !/^\d{4}-\d{2}-\d{2}$/.test(answers.moveDate)) return null
+  if (answers?.moveDate && /^\d{4}-\d{2}-\d{2}$/.test(answers.moveDate) && (answers.when === 'data' || answers.ticket === 'sim')) {
     const [year, month, day] = answers.moveDate.split('-').map(Number)
     return new Date(year, month - 1, day, 23, 59, 59)
   }
+  if (!answers?.when || answers.when === 'sem-data') return null
   const start = parseStamp(startedAt) || new Date()
   const months = { '6m': 6, '12m': 12, '2a': 24 }[answers.when]
   if (!months) return null

@@ -1,12 +1,77 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { stepHelp } from '../action/plan'
+import { FlightTicketPrompt } from '../plan/FlightDateForm'
+import '../plan/plan.css'
+
+function youtubeId(url) {
+  const match = String(url || '').match(/(?:youtu\.be\/|v=|embed\/)([A-Za-z0-9_-]{6,})/)
+  return match?.[1] || ''
+}
+
+function HelpFaq({ faqs }) {
+  if (!faqs?.length) return null
+  return (
+    <div className="dash-help-faqs">
+      {faqs.map((faq) => (
+        <details key={faq.id || faq.title} className="dash-help-faq">
+          <summary>{faq.title}</summary>
+          <div className="dash-help-faq-body">
+            {faq.paragraphs?.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            {faq.steps?.length ? (
+              <ol className="dash-help-actions">
+                {faq.steps.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ol>
+            ) : null}
+          </div>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+function HelpVideos({ videos }) {
+  if (!videos?.length) return null
+  return (
+    <section className="dash-help-section dash-help-video-first" aria-label="Vídeo">
+      <ul className="dash-help-videos">
+        {videos.map((video) => {
+          const embedId = video.embed || youtubeId(video.url)
+          return (
+            <li key={video.url}>
+              {embedId ? (
+                <div className="dash-help-embed">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${embedId}`}
+                    title={video.title}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                </div>
+              ) : null}
+              <a href={video.url} target="_blank" rel="noopener noreferrer">
+                {video.title}
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
 
 export function StepHelpDialog({ step, answers, country, stageId, stageTitle, onClose, onDone }) {
   const ref = useRef(null)
   const closeRef = useRef(onClose)
   const [busy, setBusy] = useState(false)
   const help = stepHelp(step, answers, country)
+  const hasFaqs = Boolean(help?.faqs?.length)
 
   useEffect(() => {
     closeRef.current = onClose
@@ -50,9 +115,12 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
       <p className="eyebrow">{stageTitle || 'Ajuda do passo'}</p>
       <h2 id="step-help-title">{step.title}</h2>
       {help?.why ? <p className="dash-dialog-lead">{help.why}</p> : null}
-      {help?.intro ? <p className="dash-help-intro">{help.intro}</p> : null}
 
-      {help?.office ? (
+      <HelpVideos videos={help?.videos} />
+
+      {!hasFaqs && help?.intro ? <p className="dash-help-intro">{help.intro}</p> : null}
+
+      {!hasFaqs && help?.office ? (
         <section className="dash-help-office" aria-label="Posto de passaporte recomendado">
           <p className="dash-help-office-label">Posto recomendado</p>
           <p className="dash-help-office-name">
@@ -75,7 +143,9 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
         </section>
       ) : null}
 
-      {help?.sections?.length
+      <HelpFaq faqs={help?.faqs} />
+
+      {!hasFaqs && help?.sections?.length
         ? help.sections.map((section) => (
             <section key={section.title} className="dash-help-section">
               <h3>{section.title}</h3>
@@ -86,7 +156,7 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
           ))
         : null}
 
-      {help?.actions?.length ? (
+      {!hasFaqs && help?.actions?.length ? (
         <section className="dash-help-section">
           <h3>Checklist rápido</h3>
           <ol className="dash-help-actions">
@@ -97,22 +167,19 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
         </section>
       ) : null}
 
-      {help?.videos?.length ? (
+      {help?.tip ? <p className="dash-help-tip">{help.tip}</p> : null}
+
+      {step.id === 'passagem' ? (
         <section className="dash-help-section">
-          <h3>Vídeos para acompanhar a tela</h3>
-          <ul className="dash-help-videos">
-            {help.videos.map((video) => (
-              <li key={video.url}>
-                <a href={video.url} target="_blank" rel="noopener noreferrer">
-                  {video.title}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <h3>Passagem comprada</h3>
+          <p className="dash-help-intro">Se sim, informe a data da ida. A contagem regressiva atualiza na hora.</p>
+          <FlightTicketPrompt
+            ticket={answers?.ticket || ''}
+            moveDate={answers?.moveDate || ''}
+            compact
+          />
         </section>
       ) : null}
-
-      {help?.tip ? <p className="dash-help-tip">{help.tip}</p> : null}
 
       {help?.links?.length ? (
         <section className="dash-help-section">
@@ -120,9 +187,15 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
           <ul className="dash-help-links">
             {help.links.map((link) => (
               <li key={link.url}>
-                <a href={link.url} target="_blank" rel="noopener noreferrer">
-                  {link.label}
-                </a>
+                {link.internal ? (
+                  <Link to={link.url} onClick={() => closeRef.current?.()}>
+                    {link.label}
+                  </Link>
+                ) : (
+                  <a href={link.url} target="_blank" rel="noopener noreferrer">
+                    {link.label}
+                  </a>
+                )}
               </li>
             ))}
           </ul>
@@ -136,7 +209,7 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
         {stageId ? (
           <Link
             className="btn ghost"
-            to={`/plano/tarefas?etapa=${encodeURIComponent(stageId)}`}
+            to={`/acao?etapa=${encodeURIComponent(stageId)}`}
             onClick={() => closeRef.current?.()}
           >
             Ver etapa completa

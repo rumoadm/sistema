@@ -1,0 +1,182 @@
+.help {
+  width: min(920px, 100%);
+}
+
+.help h1 {
+  margin: 8px 0;
+  font-family: var(--font-title);
+  font-size: clamp(32px, 5vw, 44px);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.help .lead {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--muted);
+}
+
+.help-head {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-bottom: 24px;
+}
+
+.help-head .btn {
+  margin-top: 4px;
+}
+
+.help-badge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--menta) 28%, var(--surface));
+  color: var(--atlantico);
+}
+
+:root[data-theme='dark'] .help-badge {
+  color: var(--menta);
+  background: color-mix(in srgb, var(--menta) 18%, var(--surface));
+}
+
+.help-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.help-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.help-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.help-card-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  flex: none;
+}
+
+.help-card-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.help-card-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.help-card-copy h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.help-card-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.help-card-go {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.help-section {
+  margin: 0 0 22px;
+}
+
+.help-section h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.help-section p {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+
+.help-section p:last-child {
+  margin-bottom: 0;
+}
+
+.help-actions {
+  margin: 0;
+  padding: 0 0 0 1.15em;
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.help-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.help-links a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.help-links a:hover {
+  text-decoration: underline;
+}
+
+.help .eyebrow a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.help .eyebrow a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 720px) {
+  .help-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

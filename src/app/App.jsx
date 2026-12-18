@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { AdminGate } from '../features/admin/AdminGate'
 import { BillingPage } from '../features/admin/BillingPage'
@@ -12,10 +12,13 @@ import { SignupPage } from '../features/auth/SignupPage'
 import { CountriesPage } from '../features/countries/CountriesPage'
 import { ActionPlanPage } from '../features/dashboard/ActionPlanPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { ReservaPage } from '../features/dashboard/ReservaPage'
 import { LandingPage } from '../features/landing/LandingPage'
 import { SiteFrame } from '../features/landing/Site'
 import { ChecklistPage } from '../features/plan/ChecklistPage'
 import { DocumentsPage } from '../features/plan/DocumentsPage'
+import { HelpPage } from '../features/help/HelpPage'
+import { HelpTopicPage } from '../features/help/HelpTopicPage'
 import { WorkPage } from '../features/work/WorkPage'
 import { useSessionState } from './useSession.jsx'
 
@@ -66,6 +69,12 @@ function Planned() {
   return <Outlet />
 }
 
+function ActionPlanRedirect() {
+  const [params] = useSearchParams()
+  const query = params.toString()
+  return <Navigate to={query ? `/acao?${query}` : '/acao'} replace />
+}
+
 export default function App() {
   return (
     <Routes>
@@ -102,7 +111,11 @@ export default function App() {
         <Route path="/paises/:code" element={<CountriesPage />} />
         <Route element={<Planned />}>
           <Route path="/plano" element={<DashboardPage />} />
-          <Route path="/plano/tarefas" element={<ActionPlanPage />} />
+          <Route path="/reserva" element={<ReservaPage />} />
+          <Route path="/acao" element={<ActionPlanPage />} />
+          <Route path="/plano/tarefas" element={<ActionPlanRedirect />} />
+          <Route path="/ajuda" element={<HelpPage />} />
+          <Route path="/ajuda/:topic" element={<HelpTopicPage />} />
           <Route path="/trabalho" element={<WorkPage />} />
           <Route path="/checklist" element={<ChecklistPage />} />
           <Route path="/documentos" element={<DocumentsPage />} />

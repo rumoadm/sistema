@@ -307,6 +307,44 @@
   letter-spacing: -0.01em;
 }
 
+.dash-flight-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.dash-flight-copy .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.dash-flight-copy h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(22px, 4vw, 28px);
+  letter-spacing: -0.03em;
+}
+
+.dash-flight-copy p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+  max-width: 48ch;
+}
+
+.dash-flight-card .flight-ticket-prompt,
+.dash-flight-card .flight-date-form {
+  width: 100%;
+  max-width: none;
+}
+
 .dash-finance-card {
   display: grid;
   gap: 12px;
@@ -361,10 +399,74 @@
   line-height: 1.1;
 }
 
+.dash-finance-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.dash-finance-eye {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.dash-finance-eye:hover {
+  border-color: var(--ink);
+}
+
 .dash-finance-cta {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.dash-finance-deposit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+  margin-top: 4px;
+}
+
+.dash-finance-deposit label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dash-finance-deposit input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.dash-finance-deposit input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.dash-finance-deposit .btn {
+  height: 42px;
+  padding-inline: 14px;
 }
 
 .dash-finance-empty {
@@ -380,6 +482,7 @@
   background: var(--surface);
   color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -486,6 +589,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   padding: 0;
 }
@@ -542,13 +646,16 @@
 
 dialog.finance-dialog,
 dialog.dash-dialog {
-  position: relative;
   box-sizing: border-box;
   width: min(460px, calc(100% - 32px));
+  max-width: calc(100vw - 32px);
   max-height: min(88vh, 720px);
   margin: auto;
   padding: 24px 22px 22px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
@@ -558,6 +665,7 @@ dialog.dash-dialog {
 
 dialog.dash-dialog-help {
   width: min(560px, calc(100% - 24px));
+  max-width: calc(100vw - 24px);
   max-height: min(90vh, 820px);
 }
 
@@ -590,9 +698,12 @@ dialog.dash-dialog::backdrop {
 .finance-dialog h2,
 .dash-dialog h2 {
   margin: 0;
+  padding-right: 40px;
   font-family: var(--font-title);
-  font-size: 28px;
+  font-size: clamp(22px, 5vw, 28px);
   letter-spacing: -0.03em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .finance-dialog-lead,
@@ -666,6 +777,7 @@ dialog.dash-dialog::backdrop {
   color: var(--ink);
   font-size: 14px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .dash-help-office-hours {
@@ -688,6 +800,65 @@ dialog.dash-dialog::backdrop {
 .dash-help-office-alts strong {
   color: var(--ink);
   font-weight: 700;
+}
+
+.dash-help-video-first {
+  margin: 0 0 14px;
+}
+
+.dash-help-faqs {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.dash-help-faq {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.dash-help-faq summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.dash-help-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.dash-help-faq summary::after {
+  content: '+';
+  float: right;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.dash-help-faq[open] summary::after {
+  content: '–';
+}
+
+.dash-help-faq-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+
+.dash-help-faq-body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.dash-help-faq-body .dash-help-actions {
+  margin: 4px 0 0;
 }
 
 .dash-help-section {
@@ -741,7 +912,32 @@ dialog.dash-dialog::backdrop {
   margin: 0;
   padding: 0;
   display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dash-help-videos li {
+  display: grid;
   gap: 8px;
+  min-width: 0;
+}
+
+.dash-help-embed {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.dash-help-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 .dash-help-links a,
@@ -751,11 +947,101 @@ dialog.dash-dialog::backdrop {
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .dash-help-links a:hover,
 .dash-help-videos a:hover {
   text-decoration: underline;
+}
+
+.dash-action-summary {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.dash-action-summary-copy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dash-action-summary-copy .eyebrow {
+  margin: 0;
+}
+
+.dash-action-summary h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(22px, 4vw, 28px);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.dash-action-summary-copy > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dash-action-summary-lead {
+  font-weight: 500 !important;
+  color: var(--ink) !important;
+  font-size: 14px !important;
+  max-width: 42ch;
+}
+
+.dash-action-summary .btn {
+  justify-self: start;
+}
+
+.dash-help-hub {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.dash-help-hub-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dash-help-hub-head .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.dash-help-hub-head h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(22px, 4vw, 28px);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.dash-help-hub-head p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+  max-width: 42ch;
+}
+
+.dash-help-cards {
+  margin: 0;
 }
 
 .dash-board {
@@ -1117,6 +1403,12 @@ dialog.dash-dialog::backdrop {
     grid-template-columns: 1.25fr 0.95fr;
     align-items: stretch;
   }
+
+  .dash-action-summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 20px;
+  }
 }
 
 @media (max-width: 719px) {
@@ -1134,4 +1426,160 @@ dialog.dash-dialog::backdrop {
   .dash-finance-stats {
     grid-template-columns: 1fr;
   }
+
+  .dash-finance-deposit {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-finance-deposit .btn {
+    width: 100%;
+  }
+
+  .dash-finance-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .dash-action-summary .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dash-help-hub-head .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .reserva-deposit-actions .btn {
+    width: 100%;
+  }
+
+  .reserva-head {
+    flex-wrap: wrap;
+  }
+
+  dialog.finance-dialog,
+  dialog.dash-dialog,
+  dialog.dash-dialog-help {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dash-help-section p,
+  .dash-help-actions,
+  .dash-help-tip {
+    overflow-wrap: anywhere;
+  }
+
+  .dash-dialog-actions {
+    position: sticky;
+    bottom: 0;
+    padding-top: 12px;
+    background: linear-gradient(to top, var(--card) 70%, transparent);
+  }
+}
+
+.reserva-page {
+  display: grid;
+  gap: 16px;
+}
+
+.reserva-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.reserva-head h1 {
+  margin: 0;
+}
+
+.reserva-head .lead {
+  margin: 6px 0 0;
+}
+
+.reserva-summary,
+.reserva-form-card {
+  display: grid;
+  gap: 12px;
+}
+
+.reserva-deposit {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.reserva-deposit label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.reserva-deposit input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.reserva-deposit input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.reserva-deposit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reserva-deposit-actions .btn {
+  flex: 1 1 auto;
+}
+
+.reserva-form-card h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.reserva-form-card .lead {
+  margin: 0;
+  font-size: 14px;
+}
+
+.reserva-ok {
+  margin: 0;
+  color: var(--menta);
+  font-size: 13px;
+}
+
+.reserva-back {
+  margin: 4px 0 0;
+}
+
+.reserva-back .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }

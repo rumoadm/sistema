@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth'
 import { Timestamp, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { createPlan } from '../data/countries'
-import { pathIdFor } from '../features/action/plan'
+import { isMoveDate, pathIdFor } from '../features/action/plan'
 import { auth, db } from './firebase'
 import { track, visitorId } from './track'
 
@@ -238,6 +238,48 @@ export async function saveFinance({ goal, saved = 0, monthly = 0 }) {
   }
 }
 
+export async function saveFlightDate(moveDate) {
+  if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar a data.' }
+  if (!current.intake || current.intake.status !== 'done') {
+    return { ok: false, error: 'Conclua o formulário do plano antes de informar a passagem.' }
+  }
+  if (!isMoveDate(moveDate, new Date())) {
+    return { ok: false, error: 'Escolha uma data de hoje até 10 anos.' }
+  }
+  const intake = {
+    ...current.intake,
+    answers: {
+      ...(current.intake.answers || {}),
+      ticket: 'sim',
+      when: 'data',
+      moveDate,
+    },
+    updatedAt: new Date().toISOString(),
+  }
+  const plan = current.plan
+    ? {
+        ...current.plan,
+        actionChecks: {
+          ...(current.plan.actionChecks || {}),
+          passagem: true,
+        },
+      }
+    : current.plan
+  const previous = current
+  current = { ...current, intake, plan }
+  emit()
+  try {
+    const payload = { intake }
+    if (plan) payload.plan = plan
+    await updateDoc(userRef(auth.currentUser.uid), payload)
+    return { ok: true }
+  } catch (error) {
+    current = previous
+    emit()
+    return { ok: false, error: authMessage(error) }
+  }
+}
+
 export async function choosePath(countryCode, pathId) {
   if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para salvar o caminho.' }
   const created = createPlan(countryCode, pathId)
@@ -306,6 +348,70 @@ export function toggleActionStep(stepId, currentlyDone) {
       ...(plan.actionChecks || {}),
       [stepId]: !currentlyDone,
     },
+  }))
+}
+
+function customId(prefix) {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
+}
+
+export function addCustomCheck({ title, stageId = 'geral' }) {
+  const text = String(title || '').trim()
+  if (!text) return Promise.resolve()
+  return withPlan((plan) => ({
+    ...plan,
+    customChecks: [
+      ...(plan.customChecks || []),
+      {
+        id: customId('custom'),
+        title: text.slice(0, 120),
+        stageId: stageId || 'geral',
+        done: false,
+        createdAt: new Date().toISOString(),
+      },
+    ],
+  }))
+}
+
+export function toggleCustomCheck(checkId, currentlyDone) {
+  return withPlan((plan) => ({
+    ...plan,
+    customChecks: (plan.customChecks || []).map((item) =>
+      item.id === checkId ? { ...item, done: !currentlyDone } : item,
+    ),
+  }))
+}
+
+export function removeCustomCheck(checkId) {
+  return withPlan((plan) => ({
+    ...plan,
+    customChecks: (plan.customChecks || []).filter((item) => item.id !== checkId),
+  }))
+}
+
+export async function addCustomCategory(title) {
+  const text = String(title || '').trim()
+  if (!text) return null
+  const id = customId('cat')
+  await withPlan((plan) => ({
+    ...plan,
+    customCategories: [
+      ...(plan.customCategories || []),
+      {
+        id,
+        title: text.slice(0, 60),
+        createdAt: new Date().toISOString(),
+      },
+    ],
+  }))
+  return id
+}
+
+export function removeCustomCategory(categoryId) {
+  return withPlan((plan) => ({
+    ...plan,
+    customCategories: (plan.customCategories || []).filter((item) => item.id !== categoryId),
+    customChecks: (plan.customChecks || []).filter((item) => item.stageId !== categoryId),
   }))
 }
 
