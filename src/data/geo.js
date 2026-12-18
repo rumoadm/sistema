@@ -121,3 +121,33 @@ export function mapEmbedSrc({ lat, lon, variant = 'city', place }) {
 export function osmBrowseUrl({ lat, lon, zoom = 12 }) {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=${zoom}/${lat}/${lon}`
 }
+
+/**
+ * Embed Google com as cidades ligadas (sem API key), para comparar distância no mapa.
+ * points: [{ lat, lon }]
+ */
+export function mapCompareEmbedSrc(points) {
+  if (!Array.isArray(points) || points.length < 2) return null
+  const clean = points.filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
+  if (clean.length < 2) return null
+  const [first, second, ...rest] = clean
+  let daddr = `${second.lat},${second.lon}`
+  for (const point of rest) {
+    daddr += `+to:${point.lat},${point.lon}`
+  }
+  return `https://maps.google.com/maps?saddr=${first.lat},${first.lon}&daddr=${daddr}&hl=pt&output=embed`
+}
+
+/** Link OSM centrado na área que cobre as cidades. */
+export function osmBrowsePointsUrl(points, zoom = 9) {
+  if (!Array.isArray(points) || !points.length) return 'https://www.openstreetmap.org/'
+  const clean = points.filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
+  if (!clean.length) return 'https://www.openstreetmap.org/'
+  const lats = clean.map((p) => p.lat)
+  const lons = clean.map((p) => p.lon)
+  const midLat = (Math.min(...lats) + Math.max(...lats)) / 2
+  const midLon = (Math.min(...lons) + Math.max(...lons)) / 2
+  const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lons) - Math.min(...lons))
+  const z = span > 3 ? 7 : span > 1.2 ? 8 : zoom
+  return `https://www.openstreetmap.org/#map=${z}/${midLat.toFixed(4)}/${midLon.toFixed(4)}`
+}

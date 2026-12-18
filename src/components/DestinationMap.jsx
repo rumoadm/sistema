@@ -69,6 +69,7 @@ export function DestinationMap({
   const src = mapEmbedSrc({ lat, lon, variant: mapVariant, place })
   const browse = osmBrowseUrl({ lat, lon, zoom })
   const label = title || 'Mapa do destino'
+  const compact = className.split(/\s+/).includes('is-compact')
 
   return (
     <figure className={`destino-map ${className}`.trim()}>
@@ -88,9 +89,13 @@ export function DestinationMap({
         )}
       </div>
       <figcaption className="destino-map-cap">
-        <span>{label}</span>
+        {compact ? (
+          <span>Onde fica no mapa</span>
+        ) : (
+          <span>{label}</span>
+        )}
         <a href={browse} target="_blank" rel="noopener noreferrer">
-          Abrir no OpenStreetMap
+          Abrir mapa completo
         </a>
       </figcaption>
     </figure>

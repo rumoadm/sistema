@@ -8,6 +8,7 @@ import {
   cidadePtById,
   cidadesPtSorted,
 } from '../../data/cidades-pt'
+import { CitiesCompareMap } from '../../components/CitiesCompareMap'
 import { DestinationMap } from '../../components/DestinationMap'
 import { DestinationPhoto } from '../../components/DestinationPhoto'
 import { IconChevron } from '../../components/Icons'
@@ -36,6 +37,24 @@ function CityPhoto({ city, variant = 'panorama', loading = 'lazy' }) {
   )
 }
 
+/** Foto à esquerda, mapa à direita (empilha no celular). */
+function CityMediaPair({ city, loading = 'lazy' }) {
+  const hasMap = Boolean(geoCidadePt(city?.id))
+  return (
+    <div className={hasMap ? 'city-media-pair' : 'city-media-pair is-photo-only'}>
+      <CityPhoto city={city} variant="panorama" loading={loading} />
+      {hasMap ? (
+        <DestinationMap
+          cityId={city.id}
+          variant="city"
+          title={`Mapa de ${city.nome}`}
+          className="is-compact"
+        />
+      ) : null}
+    </div>
+  )
+}
+
 const TABS = [
   { id: 'sugeridas', title: 'Para você', text: 'Sugestões com base no formulário' },
   { id: 'comparar', title: 'Comparar', text: 'Duas ou três cidades lado a lado' },
@@ -61,7 +80,11 @@ function formatEuro(value, decimals = false, hidden = false) {
 }
 
 function communityLabel(value) {
-  return { grande: 'Grande', média: 'Média', pequena: 'Pequena' }[value] || null
+  return {
+    grande: 'Muitos brasileiros',
+    média: 'Alguns brasileiros',
+    pequena: 'Poucos brasileiros',
+  }[value] || null
 }
 
 function airportLabel(city) {
@@ -71,23 +94,23 @@ function airportLabel(city) {
 function CityMetrics({ city, hidden = false }) {
   const rows = [
     {
-      label: hidden ? 'Aluguel pedido' : 'Aluguel pedido (€/m²)',
+      label: hidden ? 'Aluguel no anúncio' : 'Aluguel no anúncio (por m²)',
       value: hidden && city.aluguel_m2_anuncio != null ? '••••' : formatEuro(city.aluguel_m2_anuncio, true, hidden),
     },
     {
-      label: 'Quarto / mês',
+      label: 'Quarto alugado por mês',
       value: hidden && city.quarto_mes != null ? '••••' : formatEuro(city.quarto_mes, false, hidden),
     },
     {
-      label: 'T1 ~50 m²',
+      label: 'Apartamento 1 quarto (~50 m²)',
       value: hidden && city.t1_50m2_estimado != null ? '••••' : formatEuro(city.t1_50m2_estimado, false, hidden),
     },
     {
-      label: 'Desemprego (região)',
+      label: 'Desemprego na região',
       value: city.desemprego_regiao != null ? `${city.desemprego_regiao}%` : null,
     },
-    { label: 'Comunidade BR', value: communityLabel(city.comunidade_brasileira) },
-    { label: 'Aeroporto', value: airportLabel(city) },
+    { label: 'Comunidade brasileira', value: communityLabel(city.comunidade_brasileira) },
+    { label: 'Aeroporto mais perto', value: airportLabel(city) },
   ].filter((row) => row.value)
 
   return (
@@ -277,7 +300,7 @@ export function CityGuidePage() {
           <div className="city-suggest-grid">
             {suggestions.map(({ city, reason }, index) => (
               <article key={city.id} className="city-card">
-                <CityPhoto city={city} variant="panorama" loading={index < 2 ? 'eager' : 'lazy'} />
+                <CityMediaPair city={city} loading={index < 2 ? 'eager' : 'lazy'} />
                 <header>
                   <h3>{city.nome}</h3>
                   <p className="city-region">{city.regiao}</p>
@@ -285,18 +308,10 @@ export function CityGuidePage() {
                 <p className="city-why">{reason}</p>
                 <ul className="city-highlights">
                   {!hidden && city.quarto_mes != null ? (
-                    <li>Quarto ~{formatEuro(city.quarto_mes)}/mês (anúncio)</li>
+                    <li>Quarto alugado ~{formatEuro(city.quarto_mes)}/mês (anúncio)</li>
                   ) : null}
-                  <li>Aeroporto: {airportLabel(city)}</li>
+                  <li>Aeroporto mais perto: {airportLabel(city)}</li>
                 </ul>
-                {geoCidadePt(city.id) ? (
-                  <DestinationMap
-                    cityId={city.id}
-                    variant="city"
-                    title={`Mapa de ${city.nome}`}
-                    className="is-compact"
-                  />
-                ) : null}
                 <CityActions
                   city={city}
                   primaryId={primaryId}
@@ -331,10 +346,14 @@ export function CityGuidePage() {
           </div>
           {compareCities.length >= 2 ? (
             <>
-              {compareDistances.length ? (
-                <aside className="city-distance-board" aria-label="Distâncias entre as cidades">
-                  <h3>Distância em linha reta</h3>
-                  <p>Não é tempo de viagem — só a distância no mapa entre os centros.</p>
+              <aside className="city-distance-board" aria-label="Distâncias entre as cidades">
+                <h3>Distância entre as cidades</h3>
+                <p>
+                  Um mapa só com as cidades marcadas. Os km abaixo são em linha reta entre os
+                  centros — não é tempo de carro.
+                </p>
+                <CitiesCompareMap cities={compareCities} />
+                {compareDistances.length ? (
                   <ul className="city-distance-list">
                     {compareDistances.map((pair) => (
                       <li key={`${pair.from}-${pair.to}`}>
@@ -345,8 +364,8 @@ export function CityGuidePage() {
                       </li>
                     ))}
                   </ul>
-                </aside>
-              ) : null}
+                ) : null}
+              </aside>
               <div className="city-compare-scroll">
                 <div className="city-compare-grid" style={{ '--city-cols': compareCities.length }}>
                   {compareCities.map((city) => (
@@ -354,18 +373,10 @@ export function CityGuidePage() {
                       <CityPhoto city={city} variant="compare" />
                       <h3>{city.nome}</h3>
                       <p className="city-region">{city.regiao}</p>
-                      {geoCidadePt(city.id) ? (
-                        <DestinationMap
-                          cityId={city.id}
-                          variant="city"
-                          title={`Mapa de ${city.nome}`}
-                          className="is-compact"
-                        />
-                      ) : null}
                       <CityMetrics city={city} hidden={hidden} />
                       {!hidden ? (
                         <p className="city-rent-note">
-                          Preço pedido em anúncio. Contrato costuma sair mais barato.
+                          Valores pedidos em anúncio. No contrato o aluguel costuma sair um pouco mais baixo.
                         </p>
                       ) : null}
                       <CityActions
@@ -421,19 +432,11 @@ export function CityGuidePage() {
                     ) : null}
                   </summary>
                   <div className="city-accordion-body">
-                    <CityPhoto city={city} variant="panorama" />
-                    {geoCidadePt(city.id) ? (
-                      <DestinationMap
-                        cityId={city.id}
-                        variant="city"
-                        title={`Mapa de ${city.nome}`}
-                        className="is-compact"
-                      />
-                    ) : null}
+                    <CityMediaPair city={city} />
                     <CityMetrics city={city} hidden={hidden} />
                     {!hidden ? (
                       <p className="city-rent-note">
-                        Preço pedido em anúncio. Contrato costuma sair mais barato.
+                        Valores pedidos em anúncio. No contrato o aluguel costuma sair um pouco mais baixo.
                       </p>
                     ) : null}
                     {city.pontos_fortes?.length ? (
