@@ -68,24 +68,144 @@ export const PROMO_CALENDAR = [
 
 export const FLIGHT_VIDEOS = [
   {
-    id: 'HuVRVi8Ypic',
-    title: 'Passagens para Portugal — referência 1',
-    atualizado_em: '2026-03',
+    id: 'R2wBeVFFc5s',
+    title: 'Passo a passo: emitir voo internacional com parceiras da Smiles',
+    atualizado_em: '2026-12',
   },
   {
-    id: 'ACb0FiWK7yM',
-    title: 'Passagens para Portugal — referência 2',
-    atualizado_em: '2026-03',
+    id: '3qxlyyuEzs4',
+    title: 'Como emitir passagem internacional com Smiles sem voar Gol',
+    atualizado_em: '2026-12',
   },
   {
-    id: 'UA4kCY__NWU',
-    title: 'Passagens para Portugal — referência 3',
-    atualizado_em: '2026-03',
+    id: 'M3Mn6R8E9a4',
+    title: 'TAP Miles&Go: fim da Livelo e alternativas para juntar milhas TAP',
+    atualizado_em: '2026-12',
+  },
+  {
+    id: 'nkHe2XVCORs',
+    title: 'Como qualquer pessoa com CPF acumula milhas (Clube Livelo, bonificação)',
+    atualizado_em: '2026-12',
+  },
+]
+
+/** Referências da aba Milhas (mudam com frequência — revise a data). */
+export const MILHAS_ATUALIZADO_EM = '2026-12'
+
+export const MILHAS_STEPS = [
+  {
+    title: 'Junte pontos no banco',
+    text: 'Cada compra no cartão vira pontos no programa do banco (Livelo, Esfera, Átomos, Inter Loop etc.).',
+  },
+  {
+    title: 'Espere uma transferência bonificada',
+    text: 'Os programas das companhias fazem campanhas que dão 50% a 100% a mais de milhas na transferência. É aí que está o ganho.',
+  },
+  {
+    title: 'Transfira só para o programa que tem a passagem',
+    text: 'A transferência não reserva assento, e não dá para contar com a volta dos pontos depois. Primeiro ache o voo, depois transfira.',
+    url: 'https://cartoeseviagens.com.br/como-emitir-milhas-para-europa',
+  },
+  {
+    title: 'Emita e confira',
+    text: 'Depois de emitir, confira o número do bilhete, os nomes, os voos e o localizador direto com a companhia que opera o voo.',
+    url: 'https://cartoeseviagens.com.br/como-emitir-milhas-para-europa',
+  },
+]
+
+/** Teto de referência do milheiro (R$ por 1.000 milhas) — 2026-12. */
+export const MILHAS_MILHEIRO_REF = [
+  { programa: 'Smiles', max: 16 },
+  { programa: 'LATAM Pass', max: 26 },
+  { programa: 'Azul', max: 13 },
+]
+
+export const MILHAS_PROGRAMAS = [
+  {
+    programa: 'TAP Miles&Go',
+    custo: '67.500 na baixa / 77.500 na alta; promoções a partir de 44.900 milhas + R$ 192',
+    nota: 'Única com voo direto de CWB',
+  },
+  {
+    programa: 'Azul Fidelidade',
+    custo: 'VCP–LIS por 71.200 pontos (Diamante) + R$ 59,17 de taxas',
+    nota: 'A Azul usa preço dinâmico',
+  },
+  {
+    programa: 'LATAM Pass',
+    custo: '80.700 milhas em voo de parceira; voo LATAM tem preço dinâmico',
+    nota: 'Direto só a partir de GRU',
+  },
+  {
+    programa: 'Smiles',
+    custo: 'Air France SSA por 127.700 milhas o trecho (Clube/Diamante) + R$ 227,15',
+    nota: 'Às vezes não compensa — faça a conta',
+  },
+  {
+    programa: 'Flying Blue',
+    custo: 'GRU–Lisboa por ~30.000 no levantamento nov–dez 2026 (sem preço fixo)',
+    nota: 'Pouco conhecido e muitas vezes o mais barato',
+  },
+]
+
+/** Simulação só ida (média por pessoa) — referências 2026-12. */
+export const MILHAS_SIM = {
+  cashOneWay: 2143,
+  azulOneWay: 1020,
+  highSeasonRoundTripJul: 6026,
+  highSeasonRoundTripSep: 5563,
+  smilesBadExampleMiles: 127700,
+  smilesBadExampleMilheiro: 16,
+  smilesBadExampleTax: 227,
+}
+
+export const MILHAS_CARTOES = [
+  {
+    id: 'inicio',
+    title: 'Começando, sem anuidade',
+    text: 'Inter Win (1 ponto Loop a cada R$ 2, sem anuidade, transfere para Azul e Smiles) e C6 Standard (sem anuidade, transfere para Livelo, LATAM Pass, Smiles, Azul e TAP). O Azul Itaú pede renda mínima de cerca de R$ 800.',
+  },
+  {
+    id: 'meio',
+    title: 'Intermediário',
+    text: 'Nubank Ultravioleta: 2,2 pontos por dólar, pontos que não vencem e podem ir para LATAM Pass, Smiles e Azul. Anuidade 12× R$ 89 (R$ 1.068). Azul Platinum: anuidade grátis gastando R$ 4.000 por fatura.',
+  },
+  {
+    id: 'alta',
+    title: 'Alta renda',
+    text: 'C6 Graphene: até 8 pontos por dólar, anuidade 12× R$ 330, transfere inclusive para a TAP.',
+  },
+]
+
+export const MILHAS_CUIDADOS = [
+  {
+    title: '“Milha é de graça”',
+    text: 'Não é. Tem custo — a fórmula e a calculadora mostram quanto.',
+  },
+  {
+    title: 'Não transfira antes do assento',
+    text: 'Só transfira com assento confirmado para todos os passageiros.',
+    url: 'https://cartoeseviagens.com.br/como-emitir-milhas-para-europa',
+  },
+  {
+    title: 'Confira a bagagem',
+    text: 'A regra da Azul pode não valer em voo operado por parceira.',
+    url: 'https://cartoeseviagens.com.br/como-emitir-milhas-para-europa',
+  },
+  {
+    title: 'Bilhetes separados',
+    text: 'Podem ficar sem proteção automática se o primeiro voo atrasar ou for cancelado.',
+    url: 'https://cartoeseviagens.com.br/como-emitir-milhas-para-europa',
+  },
+  {
+    title: 'Só ida ajuda',
+    text: 'O preço em milhas é por trecho — não há a “penalidade” que às vezes aparece na tarifa só de ida em dinheiro.',
   },
 ]
 
 export const FLIGHT_GUIDE_STEPS = [
-  { id: 'voo-1', title: 'Compre depois do visto aprovado' },
+  { id: 'voo-1', title: 'Espere o visto de residência (se for morar)' },
+  { id: 'voo-9', title: 'Já pensou em acumular milhas?' },
   { id: 'voo-2', title: 'Descubra o preço normal' },
   { id: 'voo-3', title: 'Escolha o aeroporto de saída' },
   { id: 'voo-4', title: 'Ative alertas' },
@@ -93,7 +213,6 @@ export const FLIGHT_GUIDE_STEPS = [
   { id: 'voo-6', title: 'Calendário de promoções' },
   { id: 'voo-7', title: 'Escolha a tarifa pela bagagem' },
   { id: 'voo-8', title: 'Some os custos escondidos' },
-  { id: 'voo-9', title: 'Milhas' },
   { id: 'voo-10', title: 'Na hora de comprar' },
 ]
 

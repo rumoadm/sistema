@@ -31,14 +31,14 @@ export function ChecklistPage() {
   const activeCategory = customCategories.find((category) => category.id === activeStage)
 
   useEffect(() => {
-    document.title = 'Checklist pessoal · Rumo'
+    document.title = 'Minha lista · Rumo'
   }, [])
 
   function stageTitle(id) {
     if (id === ALL) return 'Sem categoria'
     if (id === UNCATED) return 'Sem categoria'
     const custom = customCategories.find((category) => category.id === id)
-    return custom?.title || 'Checklist pessoal'
+    return custom?.title || 'Minha lista'
   }
 
   function targetStageId() {
@@ -71,7 +71,7 @@ export function ChecklistPage() {
   if (!country) {
     return (
       <div className="page plan">
-        <h1>Checklist pessoal</h1>
+        <h1>Minha lista</h1>
         <p className="lead">Escolha um destino para começar a anotar o que é só seu.</p>
         <Link className="btn" to="/paises">
           Ver destinos
@@ -89,10 +89,10 @@ export function ChecklistPage() {
       </p>
       <header className="plan-head">
         <div>
-          <h1>Checklist pessoal</h1>
+          <h1>Minha lista</h1>
           <p className="lead">
-            Anotações e lembretes seus — fora do plano de ação. Crie categorias e marque o que já
-            resolveu.
+            Sua lista livre de lembretes e pendências — fora do plano oficial em Ação. Crie
+            categorias e marque o que já resolveu.
           </p>
         </div>
         {progress.total ? (
@@ -113,7 +113,7 @@ export function ChecklistPage() {
           className="plan-progress-bar"
           style={{ '--plan-progress': `${progress.percent}%` }}
           role="img"
-          aria-label={`Progresso do checklist pessoal: ${progress.percent}%`}
+          aria-label={`Progresso da minha lista: ${progress.percent}%`}
         >
           <span />
           <p>
@@ -124,7 +124,7 @@ export function ChecklistPage() {
         </div>
       ) : null}
 
-      <section className="plan-board" aria-label="Checklist pessoal">
+      <section className="plan-board" aria-label="Minha lista">
         <div className="plan-stage-tabs" role="tablist" aria-label="Categorias">
           <button
             type="button"

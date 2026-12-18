@@ -8,6 +8,13 @@ import {
   COMPANHIAS_LINKS,
   FLIGHT_GUIDE_STEPS,
   FLIGHT_VIDEOS,
+  MILHAS_ATUALIZADO_EM,
+  MILHAS_CARTOES,
+  MILHAS_CUIDADOS,
+  MILHAS_MILHEIRO_REF,
+  MILHAS_PROGRAMAS,
+  MILHAS_SIM,
+  MILHAS_STEPS,
   MYTHS,
   PROMO_CALENDAR,
   VOOS_ATUALIZADO_EM,
@@ -68,6 +75,35 @@ function partyLabel(answers) {
   return map[answers.party] || ''
 }
 
+/** Nº de viajantes a partir do formulário (filhos = answers.kids). */
+function partyTravelerCount(answers) {
+  const kids = Math.max(0, Number(answers.kids) || 0)
+  switch (answers.party) {
+    case 'sozinho':
+      return 1
+    case 'conjuge':
+      return 2
+    case 'filhos':
+      return 1 + (kids || 1)
+    case 'ambos':
+      return 2 + (kids || 1)
+    default:
+      return 2
+  }
+}
+
+function showFareCents(value, hidden) {
+  if (value == null || value === '') return '—'
+  if (hidden) return 'R$ ••••'
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 2,
+  })
+    .format(Number(value) || 0)
+    .replace(/\s/g, ' ')
+}
+
 export function FlightsGuidePage() {
   const user = useSession()
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
@@ -93,6 +129,7 @@ export function FlightsGuidePage() {
   const tabs = bought
     ? [
         { id: 'embarque', title: 'Pré-embarque', text: 'Prazos até a data da ida.' },
+        { id: 'milhas', title: 'Milhas', text: 'Pagar menos com pontos.' },
         { id: 'videos', title: 'Vídeos', text: 'Referências em vídeo.' },
         { id: 'links', title: 'Links', text: 'Companhias e comparadores.' },
       ]
@@ -100,6 +137,7 @@ export function FlightsGuidePage() {
         { id: 'roteiro', title: 'Roteiro de compra', text: 'Um passo de cada vez.' },
         { id: 'aeroportos', title: 'Aeroportos', text: 'Saída, chegada e diretos.' },
         { id: 'mitos', title: 'Mitos e fatos', text: 'O que ajuda de verdade.' },
+        { id: 'milhas', title: 'Milhas', text: 'Pagar menos com pontos.' },
         { id: 'videos', title: 'Vídeos', text: 'Referências em vídeo.' },
         { id: 'links', title: 'Links', text: 'Companhias e comparadores.' },
       ]
@@ -325,13 +363,22 @@ export function FlightsGuidePage() {
         </section>
       ) : null}
 
+      {tab === 'milhas' ? (
+        <MilesTab
+          answers={answers}
+          hidden={hidden}
+          onShowValues={showValues}
+        />
+      ) : null}
+
       {tab === 'embarque' && bought ? <PreBoardChecklist moveDate={answers.moveDate} now={now} /> : null}
 
       {tab === 'videos' ? (
         <section className="flights-card" aria-label="Vídeos">
           <h2>Vídeos</h2>
+          <p className="lead">Tutoriais de milhas e emissão · referências de {MILHAS_ATUALIZADO_EM}.</p>
           <ul className="flights-videos">
-            {FLIGHT_VIDEOS.slice(0, 3).map((video) => (
+            {FLIGHT_VIDEOS.map((video) => (
               <li key={video.id}>
                 <div className="flights-embed">
                   <iframe
@@ -388,10 +435,21 @@ export function FlightsGuidePage() {
 function StepBody({ id, departure, arrivalLabel, hidden, onShowValues, nextPromo, now, ticket, moveDate }) {
   if (id === 'voo-1') {
     return (
-      <p>
-        Só compre antes do visto com tarifa que permita alteração. Nos vistos de residência pela Mobilidade
-        CPLP, a passagem de volta está entre os documentos dispensados — confira a lista do seu visto.
-      </p>
+      <>
+        <p>
+          Turismo curto (até 90 dias): com passaporte brasileiro em geral <strong>não precisa de visto</strong>{' '}
+          para entrar em Portugal. Isso é visita — não autoriza morar nem trabalhar.
+        </p>
+        <p>
+          Se o plano é <strong>mudar de país</strong> (trabalho, estudos, reunificação, D7, Mobilidade CPLP,
+          etc.), aí sim costuma precisar de <strong>visto de residência</strong>. Só compre a passagem
+          definitiva depois da aprovação — ou antes, com tarifa que permita remarcar sem prejuízo.
+        </p>
+        <p>
+          Na Mobilidade CPLP, a passagem de volta costuma estar entre os documentos dispensados; confira
+          sempre a lista do seu tipo de visto.
+        </p>
+      </>
     )
   }
   if (id === 'voo-2') {
@@ -457,8 +515,19 @@ function StepBody({ id, departure, arrivalLabel, hidden, onShowValues, nextPromo
   if (id === 'voo-9') {
     return (
       <>
-        <p>Programas úteis: Smiles (emite TAP), LATAM Pass, Azul Fidelidade, TAP Miles&amp;Go.</p>
-        <p>Setembro costuma ter janela de bônus de transferência — aniversário não garante promoção, é só atenção.</p>
+        <p>
+          Se a mudança ainda não é para já, acumular milhas (ou pontos) pode baixar bastante o custo da
+          passagem — às vezes mais do que caçar promoção na última hora.
+        </p>
+        <p>
+          Programas úteis para Brasil → Portugal: Smiles (emite TAP), LATAM Pass, Azul Fidelidade e TAP
+          Miles&amp;Go. Cartão com pontos e transferência para o programa costuma ser o caminho mais
+          rápido.
+        </p>
+        <p>
+          A aba <strong>Milhas</strong> tem a conta completa, tabela por programa e a calculadora
+          “Milhas ou dinheiro?”.
+        </p>
       </>
     )
   }
@@ -508,6 +577,229 @@ function PromoCalendar({ nextPromo, now }) {
         ))}
       </ul>
     </>
+  )
+}
+
+function MilesTab({ answers, hidden, onShowValues }) {
+  const travelers = partyTravelerCount(answers)
+  const who = partyLabel(answers) || `${travelers} viajante${travelers > 1 ? 's' : ''}`
+  const cashTotal = MILHAS_SIM.cashOneWay * travelers
+  const azulTotal = MILHAS_SIM.azulOneWay * travelers
+  const saved = Math.max(0, cashTotal - azulTotal)
+  const savedPct = cashTotal ? Math.round((saved / cashTotal) * 100) : 0
+  const smilesCost =
+    (MILHAS_SIM.smilesBadExampleMiles / 1000) * MILHAS_SIM.smilesBadExampleMilheiro +
+    MILHAS_SIM.smilesBadExampleTax
+
+  return (
+    <section className="flights-card flights-miles" aria-label="Milhas">
+      <h2>Milhas</h2>
+      <p className="lead">Pagar menos com pontos.</p>
+      <p className="flights-note">Referências de {MILHAS_ATUALIZADO_EM} — valores mudam; confira no programa.</p>
+
+      <h3>Como funciona, em 4 passos</h3>
+      <ol className="flights-miles-steps">
+        {MILHAS_STEPS.map((step, index) => (
+          <li key={step.title}>
+            <strong>
+              {index + 1}. {step.title}
+            </strong>
+            <p>
+              {step.text}
+              {step.url ? (
+                <>
+                  {' '}
+                  <a href={step.url} target="_blank" rel="noopener noreferrer">
+                    Saiba mais
+                  </a>
+                </>
+              ) : null}
+            </p>
+          </li>
+        ))}
+      </ol>
+      <p>
+        A conta que decide tudo:{' '}
+        <strong>custo em R$ = (milhas ÷ 1.000) × valor do milheiro + taxas</strong>. Se der menos que o
+        preço em dinheiro, vale a pena.
+      </p>
+      <p className="flights-note">
+        Valor de referência do milheiro ({MILHAS_ATUALIZADO_EM}):{' '}
+        {MILHAS_MILHEIRO_REF.map((row, index) => (
+          <span key={row.programa}>
+            {index ? ' · ' : null}
+            {row.programa} até {showFare(row.max, hidden)}
+          </span>
+        ))}
+        . Não compare um programa com outro: o mesmo R$ pode ser caro na Azul e barato na LATAM.
+      </p>
+
+      <h3>Milhas ou dinheiro?</h3>
+      <MilesCalculator hidden={hidden} onShowValues={onShowValues} />
+
+      <h3>Quantas milhas custa Portugal</h3>
+      <p className="flights-note">Econômica, por pessoa, por trecho · {MILHAS_ATUALIZADO_EM}.</p>
+      <div className="flights-table-wrap">
+        <table className="flights-table">
+          <thead>
+            <tr>
+              <th>Programa</th>
+              <th>Quanto custa</th>
+              <th>Observação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {MILHAS_PROGRAMAS.map((row) => (
+              <tr key={row.programa}>
+                <td>{row.programa}</td>
+                <td>{row.custo}</td>
+                <td>{row.nota}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Simulação para quem viaja ({who})</h3>
+      <p className="flights-note">Só ida · {travelers} pessoa{travelers > 1 ? 's' : ''} · referências de {MILHAS_ATUALIZADO_EM}.</p>
+      <ul className="flights-bullets">
+        <li>
+          Em dinheiro: novembro costuma ser o mês mais barato para só ida, com média de{' '}
+          {showFare(MILHAS_SIM.cashOneWay, hidden)} por pessoa. Para o grupo:{' '}
+          <strong>{showFare(cashTotal, hidden)}</strong>.
+        </li>
+        <li>
+          Com pontos Azul: a passagem pode sair perto de {showFare(MILHAS_SIM.azulOneWay, hidden)} por
+          pessoa (pontos + taxas). Para o grupo: <strong>{showFare(azulTotal, hidden)}</strong>.
+        </li>
+        <li>
+          Economia estimada: cerca de <strong>{showFare(saved, hidden)}</strong> (≈ {savedPct}%).
+        </li>
+        <li>
+          Na alta temporada a diferença cresce: julho e setembro são os meses mais caros, com ida e volta
+          a {showFare(MILHAS_SIM.highSeasonRoundTripJul, hidden)} e{' '}
+          {showFare(MILHAS_SIM.highSeasonRoundTripSep, hidden)} (referência por pesquisa).
+        </li>
+        <li>
+          Quando não vale: a Smiles do exemplo ({MILHAS_SIM.smilesBadExampleMiles.toLocaleString('pt-BR')}{' '}
+          milhas × {showFare(MILHAS_SIM.smilesBadExampleMilheiro, hidden)} +{' '}
+          {showFareCents(MILHAS_SIM.smilesBadExampleTax, hidden)}) sai por uns{' '}
+          <strong>{showFareCents(smilesCost, hidden)}</strong> — mais cara que pagar em dinheiro. Por isso
+          a conta importa.
+        </li>
+      </ul>
+
+      <h3>Cartões por perfil</h3>
+      <p className="flights-note">
+        Informação de mercado, não recomendação financeira. Cartão de milhas só compensa para quem paga a
+        fatura inteira.
+      </p>
+      <div className="flights-miles-cards">
+        {MILHAS_CARTOES.map((card) => (
+          <article key={card.id} className="flights-miles-card">
+            <h4>{card.title}</h4>
+            <p>{card.text}</p>
+          </article>
+        ))}
+      </div>
+      <p className="flights-highlight">
+        Detalhe que importa para Portugal: a parceria Livelo ↔ TAP Miles&amp;Go acabou. Para juntar milhas
+        TAP, o caminho mais simples hoje é pelo Átomos (C6).
+      </p>
+
+      <h3>Cuidados</h3>
+      <div className="flights-faqs">
+        {MILHAS_CUIDADOS.map((item) => (
+          <details key={item.title} className="flights-faq">
+            <summary>{item.title}</summary>
+            <p>
+              {item.text}
+              {item.url ? (
+                <>
+                  {' '}
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">
+                    Fonte
+                  </a>
+                </>
+              ) : null}
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function MilesCalculator({ hidden, onShowValues }) {
+  const [miles, setMiles] = useState('73000')
+  const [milheiro, setMilheiro] = useState('13')
+  const [taxas, setTaxas] = useState('60')
+  const [cash, setCash] = useState('2143')
+  const milesN = Math.max(0, Number(String(miles).replace(/\D/g, '')) || 0)
+  const milheiroN = parseMoneyDigits(milheiro)
+  const taxasN = parseMoneyDigits(taxas)
+  const cashN = parseMoneyDigits(cash)
+  const cost = (milesN / 1000) * milheiroN + taxasN
+  const worth = cost > 0 && cashN > 0 && cost < cashN
+
+  return (
+    <div className="flights-bag flights-miles-calc">
+      <p className="flights-note">
+        Custo = (milhas ÷ 1.000) × milheiro + taxas. Compare com o preço em dinheiro do mesmo trecho.
+      </p>
+      {hidden ? (
+        <button type="button" className="btn ghost" onClick={onShowValues}>
+          {SHOW_VALUES_TO_EDIT}
+        </button>
+      ) : (
+        <div className="flights-bag-grid flights-miles-grid">
+          <label>
+            Milhas / pontos
+            <input
+              inputMode="numeric"
+              value={miles}
+              onChange={(e) => setMiles(e.target.value.replace(/\D/g, '').slice(0, 8))}
+            />
+          </label>
+          <label>
+            Valor do milheiro (R$)
+            <input
+              inputMode="numeric"
+              value={milheiro ? formatMoneyInput(milheiro) : ''}
+              onChange={(e) => setMilheiro(String(parseMoneyDigits(e.target.value) || ''))}
+            />
+          </label>
+          <label>
+            Taxas (R$)
+            <input
+              inputMode="numeric"
+              value={taxas ? formatMoneyInput(taxas) : ''}
+              onChange={(e) => setTaxas(String(parseMoneyDigits(e.target.value) || ''))}
+            />
+          </label>
+          <label>
+            Preço em dinheiro (R$)
+            <input
+              inputMode="numeric"
+              value={cash ? formatMoneyInput(cash) : ''}
+              onChange={(e) => setCash(String(parseMoneyDigits(e.target.value) || ''))}
+            />
+          </label>
+        </div>
+      )}
+      <p>
+        Custo em milhas: <strong>{showFareCents(cost, hidden)}</strong>
+        {' · '}
+        Em dinheiro: <strong>{showFare(cashN, hidden)}</strong>
+      </p>
+      <p className="flights-highlight">
+        {cashN <= 0 || cost <= 0
+          ? 'Preencha milhas, milheiro, taxas e o preço em dinheiro para comparar.'
+          : worth
+            ? 'Vale a pena: o custo em milhas fica menor que pagar em dinheiro.'
+            : 'Neste exemplo, pagar em dinheiro sai mais barato (ou empatado).'}
+      </p>
+    </div>
   )
 }
 

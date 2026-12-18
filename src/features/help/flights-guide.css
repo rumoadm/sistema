@@ -278,6 +278,95 @@
   color: var(--ink);
 }
 
+.flights-miles {
+  display: grid;
+  gap: 14px;
+}
+
+.flights-miles .flights-table {
+  min-width: 520px;
+}
+
+.flights-miles .flights-table td {
+  white-space: normal;
+  vertical-align: top;
+  line-height: 1.4;
+}
+
+.flights-miles h3 {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+
+.flights-miles h4 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.flights-miles-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  counter-reset: none;
+}
+
+.flights-miles-steps li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.flights-miles-steps p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.flights-miles-cards {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 720px) {
+  .flights-miles-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .flights-miles-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.flights-miles-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.flights-miles-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.flights-miles-calc {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
 .flights-bag-grid {
   display: grid;
   gap: 10px;
