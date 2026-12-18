@@ -162,12 +162,12 @@ export const portugal = {
         ],
       },
       {
-        id: 'clima',
-        title: 'Clima',
-        kicker: 'Médias históricas',
-        /** Resumo e detalhe em PortugalCardDetails · dados: portugal-cards.json */
-        value: 'Clima por cidade',
-        label: 'Compare os meses da viagem',
+        id: 'seguranca',
+        title: 'Segurança',
+        kicker: 'Índice Global da Paz',
+        /** vida-em-portugal.json · VidaPortugalDetails — popup com BR × PT */
+        value: '7º maior em paz',
+        label: 'Compare a posição com o Brasil',
         sources: [],
       },
       {
@@ -230,12 +230,12 @@ export const portugal = {
         sources: [],
       },
       {
-        id: 'seguranca',
-        title: 'Segurança',
-        kicker: 'Dia a dia',
-        /** vida-em-portugal.json · VidaPortugalDetails */
-        value: '7º no Índice Global da Paz',
-        label: 'O que isso diz sobre o dia a dia?',
+        id: 'clima',
+        title: 'Clima',
+        kicker: 'Médias históricas',
+        /** Resumo e detalhe em PortugalCardDetails · dados: portugal-cards.json */
+        value: 'Clima por cidade',
+        label: 'Compare os meses da viagem',
         sources: [],
       },
       {

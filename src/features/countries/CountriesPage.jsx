@@ -639,7 +639,15 @@ function hasDetail(item) {
 }
 
 function titleOnly(item) {
-  return item.id === 'casa' || item.id === 'oficio' || item.id === 'compra'
+  return (
+    item.id === 'casa' ||
+    item.id === 'oficio' ||
+    item.id === 'compra' ||
+    item.id === 'clima' ||
+    item.id === 'saude' ||
+    item.id === 'transporte' ||
+    item.id === 'lazer'
+  )
 }
 
 function CountryTitle({ country }) {

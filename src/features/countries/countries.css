@@ -766,14 +766,19 @@ div.fact-toggle {
 }
 
 .country-map-block--inline {
+  width: 100%;
   margin: 4px 0 8px;
-  justify-items: start;
+  justify-items: stretch;
 }
 
 .country-map-block--inline .city-plan-note {
   margin-bottom: 0;
-  max-width: 36ch;
+  max-width: 52ch;
   font-size: 13px;
+}
+
+.country-map-block--inline .destino-map {
+  width: 100%;
 }
 
 .country-map-block h2 {

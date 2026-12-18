@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Flag } from '../../components/Flag'
 import { useSession } from '../../app/useSession.jsx'
 import { cidadePtById } from '../../data/cidades-pt'
 import {
@@ -85,6 +86,23 @@ export function SegurancaDetail({ onOpenTransporte }) {
 
   return (
     <div className="pt-detail">
+      <section className="pt-block" aria-labelledby="seg-ranking">
+        <h4 id="seg-ranking">Portugal e o Brasil no Índice Global da Paz</h4>
+        <div className="pt-rank-pair" role="group" aria-label="Posições no índice">
+          <div className="pt-rank-side">
+            <Flag code="PT" />
+            <strong>{indicePaz.PT}º</strong>
+            <span>Portugal</span>
+          </div>
+          <div className="pt-rank-side">
+            <Flag code="BR" />
+            <strong>{indicePaz.BR}º</strong>
+            <span>Brasil</span>
+          </div>
+        </div>
+        <p className="pt-muted">Edição de {indicePaz.ano}. Quanto menor o número, mais alta a posição no ranking.</p>
+      </section>
+
       <section className="pt-block" aria-labelledby="seg-tranquilo">
         <h4 id="seg-tranquilo">É tranquilo morar em Portugal?</h4>
         <p>

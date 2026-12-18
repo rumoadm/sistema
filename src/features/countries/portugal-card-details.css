@@ -212,3 +212,38 @@
   color: var(--accent);
   font-weight: 650;
 }
+
+.pt-rank-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 0;
+}
+
+.pt-rank-side {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.pt-rank-side .flag {
+  width: 32px;
+  height: 22px;
+  border-radius: 4px;
+}
+
+.pt-rank-side strong {
+  font-size: clamp(28px, 4vw, 36px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.pt-rank-side span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}

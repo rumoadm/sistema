@@ -78,8 +78,8 @@ export function telHref(numero) {
 export function faceSeguranca() {
   const { indicePaz } = dados.seguranca
   return {
-    value: `${indicePaz.PT}º no Índice Global da Paz`,
-    label: 'O que isso diz sobre o dia a dia?',
+    value: `${indicePaz.PT}º maior em paz`,
+    label: 'Compare a posição com o Brasil',
   }
 }
 
