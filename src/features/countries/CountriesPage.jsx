@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { Link, Navigate, useMatch, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { Flag } from '../../components/Flag'
@@ -7,10 +7,28 @@ import { DestinationPhoto } from '../../components/DestinationPhoto'
 import { countries, countryOf, pathOf } from '../../data/countries'
 import { cidadePtById } from '../../data/cidades-pt'
 import { geoPais } from '../../data/geo'
+import {
+  readFinanceHidden,
+  subscribeFinanceHidden,
+} from '../../lib/financePrivacy'
 import { ActionForm } from '../action/ActionForm'
 import { StartPlanDialog } from '../action/StartPlanDialog'
 import { choosePath } from '../../lib/session'
 import { pathForm, track, trackForm } from '../../lib/track'
+import { PoderCompraPanel } from './PoderCompraPanel'
+import {
+  ClimaDetail,
+  CuriosidadesDetail,
+  facePortugalCard,
+  SalarioDetail,
+} from './PortugalCardDetails'
+import {
+  faceVidaCard,
+  LazerDetail,
+  SaudeDetail,
+  SegurancaDetail,
+  TransporteDetail,
+} from './VidaPortugalDetails'
 import './countries.css'
 
 export function CountriesPage() {
@@ -280,10 +298,24 @@ function ChooseCountryButton({ country, className = 'btn' }) {
 }
 
 function CountryPortrait({ country }) {
+  const user = useSession()
   const { portrait } = country
   const [openId, setOpenId] = useState(null)
   const [popupId, setPopupId] = useState(null)
   const popup = portrait.sections.find((item) => item.id === popupId) || null
+  const isPt = country.code === 'PT'
+  const cityId = user?.plan?.destinationCityId || ''
+  const moveDate = user?.intake?.answers?.moveDate || user?.plan?.answers?.moveDate || ''
+
+  function openCompra() {
+    setPopupId(null)
+    setOpenId('compra')
+  }
+
+  function openTransporte() {
+    setPopupId(null)
+    setOpenId('transporte')
+  }
 
   return (
     <div className="page countries">
@@ -302,25 +334,9 @@ function CountryPortrait({ country }) {
         </div>
       </figure>
 
-      {geoPais(country.code) ? (
-        <section className="country-map-block" aria-label={`Onde fica ${country.name}`}>
-          <h2>Onde fica {country.name}</h2>
-          <p className="city-plan-note">
-            No mapa-múndi abaixo, o marcador mostra a posição do país. Use o link para abrir o mapa
-            completo.
-          </p>
-          <DestinationMap
-            countryCode={country.code}
-            variant="world"
-            title={`${country.name} no mapa-múndi`}
-            className="is-world"
-          />
-        </section>
-      ) : null}
-
       <section className="topic-list" aria-label="Explore a vida no país">
         <h2>Explore a vida no país</h2>
-        {country.code === 'PT' ? (
+        {isPt ? (
           <p className="city-plan-note">
             Lisboa, Porto, Braga e outras: depois do seu plano, a gente compara as cidades com base no
             seu perfil.
@@ -329,29 +345,55 @@ function CountryPortrait({ country }) {
         <div className="fact-cards">
           {portrait.sections.map((item, index) => {
             const asPopup = index < 4
+            const showMapBefore = item.id === 'casa' && geoPais(country.code)
             return (
-              <FactCard
-                key={item.id}
-                item={item}
-                place={null}
-                popup={asPopup}
-                open={!asPopup && item.id === openId}
-                onToggle={
-                  hasDetail(item)
-                    ? () => {
-                        if (asPopup) setPopupId(item.id)
-                        else setOpenId(item.id === openId ? null : item.id)
-                      }
-                    : null
-                }
-              />
+              <Fragment key={item.id}>
+                {showMapBefore ? (
+                  <section className="country-map-block country-map-block--inline" aria-label={`Onde fica ${country.name}`}>
+                    <h2>Onde fica {country.name}</h2>
+                    <p className="city-plan-note">
+                      O marcador mostra a posição do país. Use o link para abrir o mapa completo.
+                    </p>
+                    <DestinationMap
+                      countryCode={country.code}
+                      variant="world"
+                      title={`${country.name} no mapa`}
+                      className="is-world"
+                    />
+                  </section>
+                ) : null}
+                <FactCard
+                  item={item}
+                  place={null}
+                  popup={asPopup}
+                  open={!asPopup && item.id === openId}
+                  liveFace={isPt}
+                  cityId={cityId}
+                  moveDate={moveDate}
+                  onToggle={
+                    hasDetail(item)
+                      ? () => {
+                          if (asPopup) setPopupId(item.id)
+                          else setOpenId(item.id === openId ? null : item.id)
+                        }
+                      : null
+                  }
+                  onOpenCompra={isPt ? openCompra : null}
+                  onOpenTransporte={isPt ? openTransporte : null}
+                />
+              </Fragment>
             )
           })}
         </div>
       </section>
       {popup ? (
         <FactDialog key={popup.id} title={popup.title} onClose={() => setPopupId(null)}>
-          <FactExtra item={popup} place={null} />
+          <FactExtra
+            item={popup}
+            place={null}
+            onOpenCompra={isPt ? openCompra : null}
+            onOpenTransporte={isPt ? openTransporte : null}
+          />
         </FactDialog>
       ) : null}
 
@@ -367,8 +409,45 @@ function CountryPortrait({ country }) {
   )
 }
 
-function FactCard({ item, place, open, onToggle, popup }) {
-  const face = cardFace(item, place)
+function FactCard({
+  item,
+  place,
+  open,
+  onToggle,
+  popup,
+  liveFace = false,
+  cityId = '',
+  moveDate = '',
+  onOpenCompra,
+  onOpenTransporte,
+}) {
+  const panelId = useId()
+  const [now, setNow] = useState(() => new Date())
+  const [financeHidden, setFinanceHidden] = useState(readFinanceHidden)
+
+  useEffect(() => subscribeFinanceHidden(setFinanceHidden), [])
+
+  useEffect(() => {
+    if (!liveFace || (item.id !== 'chegada' && item.id !== 'clima')) return undefined
+    const tick = () => setNow(new Date())
+    const id = setInterval(tick, 20_000)
+    function onVis() {
+      if (document.visibilityState === 'visible') tick()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [liveFace, item.id])
+
+  const live = liveFace
+    ? facePortugalCard(item.id, { cityId, moveDate, now }) || faceVidaCard(item.id, { cityId })
+    : null
+  let face = live || cardFace(item, place)
+  if (live && item.id === 'renda' && financeHidden) {
+    face = { ...face, value: '€ •••• por mês' }
+  }
   const quiet = titleOnly(item)
   const summary = (
     <>
@@ -396,7 +475,8 @@ function FactCard({ item, place, open, onToggle, popup }) {
           {face.label ? <span className="fact-label">{face.label}</span> : null}
         </>
       )}
-      {onToggle && !open ? <span className="fact-hint">Clique para mais infos</span> : null}
+      {onToggle && !open && !popup ? <span className="fact-hint">Ver detalhes</span> : null}
+      {onToggle && popup ? <span className="fact-hint">Ver detalhes</span> : null}
     </>
   )
 
@@ -406,7 +486,8 @@ function FactCard({ item, place, open, onToggle, popup }) {
         <button
           type="button"
           className="fact-toggle"
-          aria-expanded={popup ? undefined : open}
+          aria-expanded={popup ? undefined : Boolean(open)}
+          aria-controls={!popup ? panelId : undefined}
           aria-haspopup={popup ? 'dialog' : undefined}
           onClick={onToggle}
         >
@@ -416,9 +497,16 @@ function FactCard({ item, place, open, onToggle, popup }) {
         <div className="fact-toggle">{summary}</div>
       )}
       {!quiet && item.prices ? <PriceCompare kicker={item.kicker} prices={item.prices} /> : null}
-      {open && !popup ? (
-        <div className="fact-extra">
-          <FactExtra item={item} place={place} />
+      {!popup ? (
+        <div className="fact-extra" id={panelId} hidden={!open}>
+          {open ? (
+            <FactExtra
+              item={item}
+              place={place}
+              onOpenCompra={onOpenCompra}
+              onOpenTransporte={onOpenTransporte}
+            />
+          ) : null}
         </div>
       ) : null}
     </article>
@@ -470,7 +558,7 @@ function FactDialog({ title, onClose, children }) {
   )
 }
 
-function FactExtra({ item, place }) {
+function FactExtra({ item, place, onOpenCompra, onOpenTransporte }) {
   if (item.places?.length && place) {
     return (
       <>
@@ -487,7 +575,14 @@ function FactExtra({ item, place }) {
       </>
     )
   }
-  if (item.id === 'clima') return <p>{place?.climate?.text || item.text}</p>
+  if (item.id === 'clima') return <ClimaDetail />
+  if (item.id === 'renda') return <SalarioDetail onOpenCompra={onOpenCompra} />
+  if (item.id === 'chegada') return <CuriosidadesDetail />
+  if (item.id === 'compra') return <PoderCompraPanel />
+  if (item.id === 'seguranca') return <SegurancaDetail onOpenTransporte={onOpenTransporte} />
+  if (item.id === 'saude') return <SaudeDetail />
+  if (item.id === 'transporte') return <TransporteDetail />
+  if (item.id === 'lazer') return <LazerDetail />
   if (item.prices?.length) return <PriceCompare kicker={item.kicker} prices={item.prices} />
   if (item.bars?.length) return <JobBars kicker={item.kicker} bars={item.bars} note={item.barsNote} />
   if (titleOnly(item)) {
@@ -528,11 +623,23 @@ function cardFace(item, place) {
 }
 
 function hasDetail(item) {
+  if (
+    item.id === 'clima' ||
+    item.id === 'renda' ||
+    item.id === 'chegada' ||
+    item.id === 'compra' ||
+    item.id === 'seguranca' ||
+    item.id === 'saude' ||
+    item.id === 'transporte' ||
+    item.id === 'lazer'
+  ) {
+    return true
+  }
   return titleOnly(item) || Boolean(item.text || item.bars?.length || item.places?.length || item.side)
 }
 
 function titleOnly(item) {
-  return item.id === 'casa' || item.id === 'oficio' || item.id === 'compra' || item.id === 'chegada'
+  return item.id === 'casa' || item.id === 'oficio' || item.id === 'compra'
 }
 
 function CountryTitle({ country }) {
@@ -694,8 +801,12 @@ function TopicIcon({ id }) {
   if (id === 'clima') {
     return (
       <svg {...common}>
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6" strokeLinecap="round" />
+        <circle cx="9.5" cy="10" r="3.2" />
+        <path d="M9.5 3.5v1.6M4.2 5.8l1.2 1.2M3.2 11h1.6" strokeLinecap="round" />
+        <path
+          d="M11 16.5a4.2 4.2 0 1 1 1.2-8.2 5.2 5.2 0 0 1 9.1 2.2 3.6 3.6 0 0 1-.3 7H11z"
+          strokeLinejoin="round"
+        />
       </svg>
     )
   }
@@ -709,8 +820,9 @@ function TopicIcon({ id }) {
   if (id === 'renda') {
     return (
       <svg {...common}>
-        <rect x="3" y="7" width="18" height="12" rx="2" />
-        <path d="M8 7V5h8v2M12 11v4" strokeLinecap="round" />
+        <path d="M5 8.5h14v10.5H5z" strokeLinejoin="round" />
+        <path d="M8 8.5V7a4 4 0 0 1 8 0v1.5" strokeLinecap="round" />
+        <path d="M12 12.5v3" strokeLinecap="round" />
       </svg>
     )
   }
@@ -744,6 +856,40 @@ function TopicIcon({ id }) {
       <svg {...common}>
         <circle cx="12" cy="12" r="8" />
         <path d="M12 8v4l3 2" strokeLinecap="round" />
+      </svg>
+    )
+  }
+  if (id === 'seguranca') {
+    return (
+      <svg {...common}>
+        <path d="M12 3.5 19 6.5v5.2c0 4.4-3 7.6-7 8.8-4-1.2-7-4.4-7-8.8V6.5z" strokeLinejoin="round" />
+      </svg>
+    )
+  }
+  if (id === 'saude') {
+    return (
+      <svg {...common}>
+        <path
+          d="M12 19s-6.5-4.2-8.2-7.2C2.4 9.6 3.6 7 6.2 7c1.5 0 2.6.8 3.3 1.7C10.2 7.8 11.3 7 12.8 7c2.6 0 3.8 2.6 2.4 4.8C13.5 14.8 12 19 12 19z"
+          strokeLinejoin="round"
+        />
+        <path d="M4.5 12.2h2.2l1.2-2.4 1.6 4.2 1.3-2.6h2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    )
+  }
+  if (id === 'transporte') {
+    return (
+      <svg {...common}>
+        <rect x="5" y="4" width="14" height="12" rx="2" />
+        <path d="M5 10h14M8 19v-3M16 19v-3M8 7.5h.01M16 7.5h.01" strokeLinecap="round" />
+      </svg>
+    )
+  }
+  if (id === 'lazer') {
+    return (
+      <svg {...common}>
+        <path d="M4 19 12 4l8 15H4z" strokeLinejoin="round" />
+        <circle cx="12" cy="13" r="2.2" />
       </svg>
     )
   }

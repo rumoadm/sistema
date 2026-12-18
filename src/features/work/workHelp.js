@@ -46,7 +46,7 @@ export function workHelp(answers = {}, country = null, destinationCity = null) {
           title: 'Por onde começar',
           paragraphs: [
             job ? `Escolher funções em ${job}.` : 'Escolher funções na sua área.',
-            'Atualizar currículo e portfólio.',
+            'Atualizar currículo com exemplos de trabalhos que você já fez.',
             cityName ? `Procurar vagas em ${cityName} e arredores.` : 'Procurar vagas e arredores.',
             'Registrar candidatura e retorno.',
             'Conferir a proposta — sem tratar oferta como garantia de visto.',
@@ -90,7 +90,7 @@ export function workHelp(answers = {}, country = null, destinationCity = null) {
         portugal
           ? 'Abra as vagas do IEFP para países terceiros e candidate-se às que couberem.'
           : `Liste 10 empresas em ${countryName} na sua área.`,
-        'Guarde prints e e-mails: alguns processos pedem prova de busca.',
+        'Anote candidaturas e respostas — alguns processos pedem prova de busca.',
       ],
       links: portugal
         ? [

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
+import { cidadePtById } from '../../data/cidades-pt'
 import { patchIntakeAnswers, toggleActionStep } from '../../lib/session'
 import {
   buildPlan,
+  financeReservaStageLines,
   financeSummary,
   isIntakeReady,
   planBuckets,
@@ -12,6 +14,11 @@ import {
   ticketPendingAlert,
   withActionChecks,
 } from '../action/plan'
+import {
+  maskFinanceCardValue,
+  readFinanceHidden,
+  subscribeFinanceHidden,
+} from '../../lib/financePrivacy'
 import { PetPlanSection } from '../pets/PetPlanSection'
 import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
@@ -105,14 +112,14 @@ function StageCarousel({ stages, activeStage, onSelect }) {
   )
 }
 
-function StepList({ items, nextId, stageTitleById, onOpen, emptyLabel }) {
+function StepList({ items, nextId, highlightId, stageTitleById, onOpen, emptyLabel }) {
   if (!items?.length) {
     return emptyLabel ? <p className="dash-bucket-empty">{emptyLabel}</p> : null
   }
   return (
     <ol className="dash-steps">
       {items.map((item) => {
-        const isNext = item.id === nextId && !item.done
+        const isNext = !item.done && (item.id === nextId || (highlightId && item.id === highlightId))
         return (
           <li key={item.id}>
             <button
@@ -169,12 +176,13 @@ export function ActionPlanPage() {
   const [now] = useState(stampNow)
   const [searchParams, setSearchParams] = useSearchParams()
   const [help, setHelp] = useState(null)
+  const [financeHidden, setFinanceHidden] = useState(readFinanceHidden)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const answers = user.intake?.answers || {}
   const intakeReady = isIntakeReady(user.intake, country?.code)
   const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
-  const stages = action ? planStages(action) : []
+  const stages = action ? planStages(action, answers) : []
   const buckets = action ? planBuckets(action, answers) : { now: [], advance: [], wait: [] }
   const ticketAlert = action ? ticketPendingAlert(answers, action.steps) : null
   const parallelMode = searchParams.get('modo') === 'paralelo'
@@ -187,12 +195,14 @@ export function ActionPlanPage() {
     stages.find((stage) => stage.steps.some((step) => !step.done && step.id !== nextId))?.id ||
     null
   const requested = searchParams.get('etapa')
+  const highlightTask = searchParams.get('tarefa')
   const showByStage = Boolean(requested) || parallelMode
   const activeStage =
     (requested && stages.some((stage) => stage.id === requested) && requested) ||
     (parallelMode && parallelStageId) ||
     null
   const finance = financeSummary(answers)
+  const reservaStageLines = action ? financeReservaStageLines(action, user.finance) : []
   const active = stages.find((stage) => stage.id === activeStage) || null
   const stageTitleById = Object.fromEntries(stages.map((stage) => [stage.id, stage.title]))
 
@@ -215,6 +225,20 @@ export function ActionPlanPage() {
   useEffect(() => {
     document.title = 'Seu plano de mudança · Rumo'
   }, [])
+
+  useEffect(() => subscribeFinanceHidden(setFinanceHidden), [])
+
+  useEffect(() => {
+    if (!highlightTask || !action || help) return
+    const step = action.steps.find((row) => row.id === highlightTask)
+    if (!step) return
+    const stage = stages.find((item) => item.steps.some((row) => row.id === highlightTask))
+    setHelp({
+      step,
+      stageId: stage?.id || '',
+      stageTitle: stage?.title || '',
+    })
+  }, [highlightTask, action, stages, help])
 
   if (!country || !stages.length) {
     return (
@@ -350,22 +374,36 @@ export function ActionPlanPage() {
 
         {showByStage && active ? (
           <div className="dash-stage-panel" role="tabpanel">
-            {active.id === 'reserva' && finance.length ? (
-              <div className="dash-finance" aria-label="Resumo financeiro">
-                <p className="dash-finance-lead">Plano financeiro a partir do que você respondeu.</p>
-                <dl className="dash-finance-cards">
-                  {finance.map((card) => (
-                    <div key={card.id}>
-                      <dt>{card.label}</dt>
-                      <dd>{card.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
+            {active.id === 'reserva' ? (
+              <>
+                {reservaStageLines.length ? (
+                  <ul className="dash-reserva-stage-lines" aria-label="Progresso da etapa Dinheiro">
+                    {reservaStageLines.map((line) => (
+                      <li key={line.id}>
+                        {line.label} · {line.text}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {finance.length ? (
+                  <div className="dash-finance" aria-label="Resumo financeiro">
+                    <p className="dash-finance-lead">Plano financeiro a partir do que você respondeu.</p>
+                    <dl className="dash-finance-cards">
+                      {finance.map((card) => (
+                        <div key={card.id}>
+                          <dt>{card.label}</dt>
+                          <dd>{maskFinanceCardValue(card, financeHidden)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ) : null}
+              </>
             ) : null}
             <StepList
               items={active.steps.map((step) => ({ ...step, stageId: active.id }))}
               nextId={nextId}
+              highlightId={highlightTask}
               stageTitleById={stageTitleById}
               onOpen={setHelp}
             />
@@ -377,6 +415,7 @@ export function ActionPlanPage() {
               <StepList
                 items={taggedBuckets.now}
                 nextId={nextId}
+                highlightId={highlightTask}
                 stageTitleById={stageTitleById}
                 onOpen={setHelp}
                 emptyLabel="Nenhuma tarefa imediata aberta."
@@ -388,6 +427,7 @@ export function ActionPlanPage() {
               <StepList
                 items={taggedBuckets.advance}
                 nextId={nextId}
+                highlightId={highlightTask}
                 stageTitleById={stageTitleById}
                 onOpen={setHelp}
                 emptyLabel="Nada para adiantar neste momento."
@@ -400,6 +440,7 @@ export function ActionPlanPage() {
                 <StepList
                   items={taggedBuckets.wait}
                   nextId={nextId}
+                  highlightId={highlightTask}
                   stageTitleById={stageTitleById}
                   onOpen={setHelp}
                 />
@@ -415,6 +456,8 @@ export function ActionPlanPage() {
           step={help.step}
           answers={answers}
           country={country}
+          destinationCity={cidadePtById(user.plan?.destinationCityId)}
+          finance={user.finance}
           stageId={help.stageId}
           stageTitle={help.stageTitle}
           showStageLink={Boolean(
@@ -425,6 +468,7 @@ export function ActionPlanPage() {
             await toggleActionStep(help.step.id, Boolean(help.step.done))
             setHelp(null)
           }}
+          onPatchAnswers={patchIntakeAnswers}
         />
       ) : null}
     </div>

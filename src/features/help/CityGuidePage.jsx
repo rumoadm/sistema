@@ -13,8 +13,9 @@ import { DestinationPhoto } from '../../components/DestinationPhoto'
 import { IconChevron } from '../../components/Icons'
 import { destinoCidadePt } from '../../data/destinos'
 import { cityDistancePairs, geoCidadePt } from '../../data/geo'
+import { readFinanceHidden, subscribeFinanceHidden } from '../../lib/financePrivacy'
 import { saveDestinationCities } from '../../lib/session'
-import { sugerirCidades } from './sugerirCidades'
+import { CITY_SUGGEST_HIDDEN_INTRO, sugerirCidades } from './sugerirCidades'
 import './help.css'
 import './city-guide.css'
 import '../../components/destination-map.css'
@@ -53,7 +54,8 @@ const eurDec = new Intl.NumberFormat('pt-PT', {
   maximumFractionDigits: 1,
 })
 
-function formatEuro(value, decimals = false) {
+function formatEuro(value, decimals = false, hidden = false) {
+  if (hidden) return '••••'
   if (value == null || !Number.isFinite(Number(value))) return null
   return decimals ? eurDec.format(value) : eur.format(value)
 }
@@ -66,11 +68,20 @@ function airportLabel(city) {
   return AEROPORTO_LABEL[city.aeroporto_mais_proximo] || city.aeroporto_mais_proximo
 }
 
-function CityMetrics({ city }) {
+function CityMetrics({ city, hidden = false }) {
   const rows = [
-    { label: 'Aluguel pedido (€/m²)', value: formatEuro(city.aluguel_m2_anuncio, true) },
-    { label: 'Quarto / mês', value: formatEuro(city.quarto_mes) },
-    { label: 'T1 ~50 m²', value: formatEuro(city.t1_50m2_estimado) },
+    {
+      label: hidden ? 'Aluguel pedido' : 'Aluguel pedido (€/m²)',
+      value: hidden && city.aluguel_m2_anuncio != null ? '••••' : formatEuro(city.aluguel_m2_anuncio, true, hidden),
+    },
+    {
+      label: 'Quarto / mês',
+      value: hidden && city.quarto_mes != null ? '••••' : formatEuro(city.quarto_mes, false, hidden),
+    },
+    {
+      label: 'T1 ~50 m²',
+      value: hidden && city.t1_50m2_estimado != null ? '••••' : formatEuro(city.t1_50m2_estimado, false, hidden),
+    },
     {
       label: 'Desemprego (região)',
       value: city.desemprego_regiao != null ? `${city.desemprego_regiao}%` : null,
@@ -105,7 +116,7 @@ function CityActions({ city, primaryId, backupId, busy, onDefine }) {
         disabled={busy || isBackup || isPrimary}
         onClick={() => onDefine(city.id, 'backup')}
       >
-        {isBackup ? 'Já é reserva' : 'Como reserva'}
+        {isBackup ? 'Já é segunda opção' : 'Guardar como segunda opção'}
       </button>
     </div>
   )
@@ -119,7 +130,8 @@ export function CityGuidePage() {
   const backupId = user.plan?.destinationCityBackupId || ''
   const primary = cidadePtById(primaryId)
   const backup = cidadePtById(backupId)
-  const suggestions = useMemo(() => sugerirCidades(answers), [answers])
+  const [hidden, setHidden] = useState(readFinanceHidden)
+  const suggestions = useMemo(() => sugerirCidades(answers, CIDADES_PT, { hidden }), [answers, hidden])
   const [tab, setTab] = useState('sugeridas')
   const [compare, setCompare] = useState(() => {
     const seed = [primaryId, backupId].filter(Boolean)
@@ -150,6 +162,8 @@ export function CityGuidePage() {
   useEffect(() => {
     document.title = country ? `Cidade em ${country.name} · Rumo` : 'Cidade · Rumo'
   }, [country])
+
+  useEffect(() => subscribeFinanceHidden(setHidden), [])
 
   function toggleCompare(id) {
     setCompare((current) => {
@@ -258,6 +272,7 @@ export function CityGuidePage() {
       {tab === 'sugeridas' ? (
         <section className="city-block" aria-label="Sugeridas para você">
           <h2>Sugeridas para você</h2>
+          {hidden ? <p className="city-hidden-intro">{CITY_SUGGEST_HIDDEN_INTRO}</p> : null}
           {suggestions[0]?.notice ? <p className="city-kids-note">{suggestions[0].notice}</p> : null}
           <div className="city-suggest-grid">
             {suggestions.map(({ city, reason }, index) => (
@@ -269,7 +284,7 @@ export function CityGuidePage() {
                 </header>
                 <p className="city-why">{reason}</p>
                 <ul className="city-highlights">
-                  {city.quarto_mes != null ? (
+                  {!hidden && city.quarto_mes != null ? (
                     <li>Quarto ~{formatEuro(city.quarto_mes)}/mês (anúncio)</li>
                   ) : null}
                   <li>Aeroporto: {airportLabel(city)}</li>
@@ -347,10 +362,12 @@ export function CityGuidePage() {
                           className="is-compact"
                         />
                       ) : null}
-                      <CityMetrics city={city} />
-                      <p className="city-rent-note">
-                        Preço pedido em anúncio. Contrato costuma sair mais barato.
-                      </p>
+                      <CityMetrics city={city} hidden={hidden} />
+                      {!hidden ? (
+                        <p className="city-rent-note">
+                          Preço pedido em anúncio. Contrato costuma sair mais barato.
+                        </p>
+                      ) : null}
                       <CityActions
                         city={city}
                         primaryId={primaryId}
@@ -393,12 +410,14 @@ export function CityGuidePage() {
                         <small>{city.regiao}</small>
                       </span>
                     </span>
-                    {city.quarto_mes != null ? (
+                    {!hidden && city.quarto_mes != null ? (
                       <span className="city-summary-rent">~{formatEuro(city.quarto_mes)} quarto</span>
-                    ) : city.aluguel_m2_anuncio != null ? (
+                    ) : !hidden && city.aluguel_m2_anuncio != null ? (
                       <span className="city-summary-rent">
                         {formatEuro(city.aluguel_m2_anuncio, true)}/m²
                       </span>
+                    ) : hidden ? (
+                      <span className="city-summary-rent">••••</span>
                     ) : null}
                   </summary>
                   <div className="city-accordion-body">
@@ -411,10 +430,12 @@ export function CityGuidePage() {
                         className="is-compact"
                       />
                     ) : null}
-                    <CityMetrics city={city} />
-                    <p className="city-rent-note">
-                      Preço pedido em anúncio. Contrato costuma sair mais barato.
-                    </p>
+                    <CityMetrics city={city} hidden={hidden} />
+                    {!hidden ? (
+                      <p className="city-rent-note">
+                        Preço pedido em anúncio. Contrato costuma sair mais barato.
+                      </p>
+                    ) : null}
                     {city.pontos_fortes?.length ? (
                       <>
                         <h4>Pontos fortes</h4>

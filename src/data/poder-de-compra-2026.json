@@ -1,0 +1,256 @@
+{
+  "atualizadoEm": "2026-12-18",
+  "validadeSalarios": "2026-12-31",
+  "salarios": {
+    "BR": {
+      "centavos": 162100,
+      "moeda": "BRL",
+      "fonte": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12797.htm"
+    },
+    "PT": {
+      "centavos": 92000,
+      "moeda": "EUR",
+      "fonte": "https://files.diariodarepublica.pt/1s/2025/12/24900/0001400016.pdf#page=1"
+    }
+  },
+  "produtos": [
+    {
+      "id": "gasolina",
+      "nome": "Gasolina",
+      "versao": "1 litro · preço médio de referência",
+      "categoria": "Dia a dia",
+      "destaque": "T",
+      "precoCentavos": {
+        "BR": 649,
+        "PT": 204
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/arquivos-lpc/2026/resumo_semanal_lpc_2026_10_18-2026_10_24.xlsx",
+        "PT": "https://precoscombustiveis.dgeg.gov.pt/estatistica/preco-medio-diario/"
+      },
+      "fontesLabel": {
+        "BR": "ANP, semana de 18 a 24 de outubro de 2026",
+        "PT": "DGEG, 27 de outubro de 2026"
+      },
+      "atualizadoEm": "2026-10-27"
+    },
+    {
+      "id": "good",
+      "nome": "Good Girl",
+      "versao": "Carolina Herrera · Eau de Parfum · 30 ml",
+      "categoria": "Perfumes",
+      "destaque": "F",
+      "precoCentavos": {
+        "BR": 56100,
+        "PT": 5100
+      },
+      "ofertaCentavos": {
+        "BR": 41500
+      },
+      "fontes": {
+        "BR": "https://www.sephora.com.br/good-girl-feminino-eau-de-parfum-30-ml-363327.html",
+        "PT": "https://www.sephora.pt/p/good-girl---eau-de-parfum-P2700015.html"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "sauvage",
+      "nome": "Sauvage",
+      "versao": "Dior · Eau de Toilette · 60 ml",
+      "categoria": "Perfumes",
+      "destaque": "M",
+      "precoCentavos": {
+        "BR": 78800,
+        "PT": 7500
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.sephora.com.br/sauvage-masculino-eau-de-toilette-60-ml-335956.html",
+        "PT": "https://www.sephora.pt/p/sauvage---eau-de-toilette-para-homem---notas-condimentadas-e-madeira-%C3%A2mbar-P2266017.html"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "spotify",
+      "nome": "Spotify Premium",
+      "versao": "Individual · 1 mês após o período promocional",
+      "categoria": "Assinaturas",
+      "destaque": "T",
+      "precoCentavos": {
+        "BR": 2390,
+        "PT": 899
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.spotify.com/br-pt/premium/?mobile=true",
+        "PT": "https://www.spotify.com/pt/premium/"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "serum",
+      "nome": "The Ordinary",
+      "versao": "Niacinamida 10% + zinco 1% · 30 ml",
+      "categoria": "Cuidados pessoais",
+      "destaque": "F",
+      "precoCentavos": {
+        "BR": 6800,
+        "PT": 600
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.sephora.com.br/serum-facial-iluminador-the-ordinary-niacinamide-10-zinc-1-1122143-502450.html",
+        "PT": "https://www.sephora.pt/p/niacinamide-10%2525-zinc-1%2525---serum-anti-imperfeicoes-P3921091.html"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "spider",
+      "nome": "Marvel’s Spider-Man 2",
+      "versao": "PS5 · jogo digital · edição padrão sem assinatura",
+      "categoria": "Jogos",
+      "destaque": "M",
+      "precoCentavos": {
+        "BR": 34990,
+        "PT": 7999
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.playstation.com/pt-br/games/marvels-spider-man-2/",
+        "PT": "https://www.playstation.com/pt-pt/games/marvels-spider-man-2/"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "nike-f",
+      "nome": "Nike Air Force 1 ’07",
+      "versao": "Feminino · branco · DD8959-100",
+      "categoria": "Tênis",
+      "destaque": "F",
+      "precoCentavos": {
+        "BR": 79999,
+        "PT": 11999
+      },
+      "ofertaCentavos": {
+        "BR": 75999,
+        "condicao": "Pix"
+      },
+      "fontes": {
+        "BR": "https://www.nike.com.br/tenis-wmns-air-force-1-07-rec-013565.html?cor=51",
+        "PT": "https://www.nike.com/pt/t/sapatilhas-air-force-1-07-mulher-hbLYXYJ4/DD8959-100"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "nike-m",
+      "nome": "Nike Air Force 1 ’07",
+      "versao": "Masculino · branco · CW2288-111",
+      "categoria": "Tênis",
+      "destaque": "M",
+      "precoCentavos": {
+        "BR": 79999,
+        "PT": 11999
+      },
+      "ofertaCentavos": {
+        "BR": 75999,
+        "condicao": "Pix"
+      },
+      "fontes": {
+        "BR": "https://www.nike.com.br/tenis-nike-air-force-1-07-masculino-011137.html?cor=51",
+        "PT": "https://www.nike.com/pt/t/sapatilhas-nike-air-force-1-07-para-homem-n8juM1H2/CW2288-111"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "lego",
+      "nome": "LEGO Buquê de Rosas",
+      "versao": "Conjunto 10328",
+      "categoria": "Hobbies",
+      "destaque": "T",
+      "precoCentavos": {
+        "BR": 55999,
+        "PT": 5999
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.lego.com.br/10328-lego-icons-buque-de-rosas/p?idsku=2004248",
+        "PT": "https://www.lego.com/pt-pt/product/bouquet-of-roses-10328"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "air",
+      "nome": "AirPods 5",
+      "versao": "Versão básica · sem estojo de recarga sem fio",
+      "categoria": "Tecnologia",
+      "destaque": "T",
+      "precoCentavos": {
+        "BR": 149900,
+        "PT": 14900
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.apple.com/br/shop/buy-airpods/airpods-5",
+        "PT": "https://www.apple.com/pt/shop/buy-airpods/airpods-5"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "gt",
+      "nome": "Gran Turismo 7",
+      "versao": "PS4 e PS5 · edição padrão digital · 750 mil créditos",
+      "categoria": "Jogos",
+      "destaque": "M",
+      "precoCentavos": {
+        "BR": 34990,
+        "PT": 7999
+      },
+      "ofertaCentavos": {
+        "BR": 14695,
+        "PT": 3999,
+        "fimBR": "2026-12-22T07:59:00Z",
+        "fimPT": "2026-12-21T23:59:00Z"
+      },
+      "fontes": {
+        "BR": "https://www.playstation.com/pt-br/games/gran-turismo-7/?emcid=di-1s-438203",
+        "PT": "https://www.playstation.com/pt-pt/games/gran-turismo-7/"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "vie",
+      "nome": "La Vie Est Belle",
+      "versao": "Lancôme · Eau de Parfum · 30 ml",
+      "categoria": "Perfumes",
+      "destaque": "F",
+      "precoCentavos": {
+        "BR": 57200,
+        "PT": 5300
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.sephora.com.br/la-vie-est-belle-feminino-l-eau-de-parfum-30-ml-254230.html",
+        "PT": "https://www.sephora.pt/p/la-vie-est-belle---eau-de-parfum-254230.html"
+      },
+      "atualizadoEm": "2026-12-18"
+    },
+    {
+      "id": "iphone",
+      "nome": "iPhone 18 Pro",
+      "versao": "Prateado · 256 GB",
+      "categoria": "Tecnologia",
+      "destaque": "T",
+      "precoCentavos": {
+        "BR": 1299900,
+        "PT": 164900
+      },
+      "ofertaCentavos": null,
+      "fontes": {
+        "BR": "https://www.apple.com/br/shop/buy-iphone/iphone-18-pro",
+        "PT": "https://www.apple.com/pt/shop/buy-iphone/iphone-18-pro/ecr%C3%A3-de-6%2C3-polegadas-256gb-prateado"
+      },
+      "atualizadoEm": "2026-12-18"
+    }
+  ]
+}

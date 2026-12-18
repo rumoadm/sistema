@@ -81,6 +81,7 @@ function cityBbox(lat, lon, pad = 0.18) {
 /**
  * URL do embed OpenStreetMap (sem API key).
  * variant: world | region | city
+ * Nota: os tiles Mapnik usam nomes locais (España, France…); para rótulos em PT use mapEmbedSrc.
  */
 export function osmEmbedSrc({ lat, lon, variant = 'city', bbox }) {
   let box = bbox
@@ -96,6 +97,25 @@ export function osmEmbedSrc({ lat, lon, variant = 'city', bbox }) {
     marker: `${lat},${lon}`,
   })
   return `https://www.openstreetmap.org/export/embed.html?${params.toString()}`
+}
+
+/**
+ * Embed com rótulos em português (Google Maps, sem chave).
+ * variant: world | region | city
+ */
+export function mapEmbedSrc({ lat, lon, variant = 'city', place }) {
+  const zoom = variant === 'world' ? 4 : variant === 'region' ? 6 : 12
+  const params = new URLSearchParams({
+    q: place || `${lat},${lon}`,
+    ll: `${lat},${lon}`,
+    z: String(zoom),
+    hl: 'pt',
+    output: 'embed',
+  })
+  if (variant !== 'world') {
+    params.set('markers', `${lat},${lon}`)
+  }
+  return `https://maps.google.com/maps?${params.toString()}`
 }
 
 export function osmBrowseUrl({ lat, lon, zoom = 12 }) {

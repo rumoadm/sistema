@@ -127,8 +127,8 @@ export const FONTES_PT = {
   },
   MIL: {
     id: 'MIL',
-    nome: 'Exército / quitação militar (consulta PF)',
-    url: 'https://www.gov.br/pf/pt-br/assuntos/passaporte',
+    nome: 'Regularidade militar (consulta na Polícia Federal)',
+    url: 'https://www.gov.br/pf/pt-br/assuntos/passaporte/duvidas-frequentes',
     consultadoEm: '2026-12-18',
     status: 'pendente',
   },

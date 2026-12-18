@@ -1,4 +1,4 @@
-import { CIDADES_PT, cidadePtById } from '../../data/cidades-pt'
+import { AEROPORTO_LABEL, CIDADES_PT, cidadePtById } from '../../data/cidades-pt'
 
 const incomeAte5 = new Set(['ate2', 'ate5'])
 const incomeAcima10 = new Set(['ate20', 'acima20', '10a20', '20a30', 'acima30'])
@@ -13,6 +13,9 @@ const incomeLabel = {
   '20a30': 'R$ 20 a 30 mil',
   acima30: 'acima de R$ 30 mil',
 }
+
+export const CITY_SUGGEST_HIDDEN_INTRO =
+  'Escolhemos estas cidades considerando sua área de trabalho e o orçamento informado.'
 
 function norm(value) {
   return String(value || '')
@@ -43,6 +46,10 @@ function withKids(answers) {
 
 function areaLabel(answers) {
   return String(answers.job || answers.area || '').trim()
+}
+
+function airportShort(city) {
+  return AEROPORTO_LABEL[city.aeroporto_mais_proximo] || city.aeroporto_mais_proximo || ''
 }
 
 function uniqueIds(ids) {
@@ -107,12 +114,83 @@ function buildReason(answers, ids) {
   return `Sugerida porque ${parts.join(' e ')}.`
 }
 
+function cityReasonVisible(city, answers, index, ids) {
+  const area = areaLabel(answers)
+  const sustain = answers.sustain
+  const airport = airportShort(city)
+  if (sustain === 'emprego' && area) {
+    const hooks = {
+      porto: `Porto concentra vagas em ${area} e tem boa ligação ao aeroporto${airport ? ` (${airport})` : ''}.`,
+      braga: `Braga costuma ser porta de entrada com vida mais tranquila — útil enquanto você organiza ${area}.`,
+      aveiro: `Aveiro fica entre Porto e Lisboa, com indústria e serviços para quem busca ${area}.`,
+      leiria: `Leiria tem polo industrial e logístico — opção para ${area} fora dos grandes centros.`,
+      viseu: `Viseu oferece ritmo menor no interior, com opções em comércio e serviços ligados a ${area}.`,
+      lisboa: `Lisboa concentra empresas em ${area}, com mais concorrência e oferta de transporte.`,
+    }
+    if (hooks[city.id]) return hooks[city.id]
+  }
+  if (sustain === 'remoto') {
+    const hooks = {
+      braga: 'Interior com custo de vida costuma ser mais baixo — ajuda quem trabalha remoto.',
+      viseu: 'Cidade menor no centro, boa para quem precisa de foco e internet estável.',
+      aveiro: 'Tamanho intermediário, entre praia e Porto — bom para rotina remota.',
+      porto: 'Mais serviços e voos no aeroporto — prático para viajar quando precisar.',
+    }
+    if (hooks[city.id]) return hooks[city.id]
+  }
+  if (airport) {
+    return `${city.nome} tem acesso facilitado pelo aeroporto ${airport}.`
+  }
+  if (city.comunidade_brasileira === 'grande') {
+    return `${city.nome} tem comunidade brasileira grande — rede de apoio no começo.`
+  }
+  return index === 0 ? buildReason(answers, ids) : `Opção ${index + 1} na lista para comparar perfil e custo de vida.`
+}
+
+function cityReasonHidden(city, answers, index) {
+  const area = areaLabel(answers)
+  const sustain = answers.sustain
+  const airport = airportShort(city)
+  if (sustain === 'emprego' && area) {
+    const hooks = {
+      porto: `Mercado variado para ${area} e voos internacionais${airport ? ` via ${airport}` : ''}.`,
+      braga: `Cidade compacta no norte — boa para começar a rede em ${area}.`,
+      aveiro: `Meio-termo entre grandes polos, com indústria e universidade.`,
+      leiria: `Polo industrial na região central — alternativa a capitais.`,
+      viseu: `Interior com qualidade de vida — opção para reorganizar a rotina.`,
+      lisboa: `Maior concentração de empresas em ${area} — compare concorrência e ritmo.`,
+    }
+    if (hooks[city.id]) return hooks[city.id]
+  }
+  if (sustain === 'remoto' && airport) {
+    return `Boa ligação a ${airport} para viagens pontuais.`
+  }
+  if (sustain === 'estudo') {
+    return city.id === 'coimbra' || city.id === 'braga'
+      ? 'Tradição universitária e vida de estudante.'
+      : 'Compare oferta de cursos e tamanho da cidade.'
+  }
+  if (sustain === 'empreender') {
+    return city.id === 'porto' || city.id === 'lisboa'
+      ? 'Ecossistema de startups e serviços para negócios.'
+      : 'Custo operacional costuma ser menor que nas capitais.'
+  }
+  if (airport) return `Acesso ao aeroporto ${airport}.`
+  if (city.comunidade_brasileira === 'grande') return 'Comunidade brasileira grande na região.'
+  const fallbacks = [
+    'Tamanho intermediário — equilíbrio entre serviços e ritmo.',
+    'Opção no norte com boa infraestrutura.',
+    'Alternativa para comparar distâncias e estilo de vida.',
+  ]
+  return fallbacks[index] || fallbacks[fallbacks.length - 1]
+}
+
 /**
  * Sugere até 3 cidades com base nas respostas do formulário.
- * Função pura e testável.
- * @returns {{ city: object, reason: string, notice: string|null }[]}
+ * @returns {{ city: object, reason: string, notice: string|null, hiddenIntro?: boolean }[]}
  */
-export function sugerirCidades(answers = {}, catalog = CIDADES_PT) {
+export function sugerirCidades(answers = {}, catalog = CIDADES_PT, options = {}) {
+  const hidden = Boolean(options.hidden)
   const byId = Object.fromEntries(catalog.map((city) => [city.id, city]))
   const area = areaLabel(answers)
   const kids = withKids(answers)
@@ -125,7 +203,6 @@ export function sugerirCidades(answers = {}, catalog = CIDADES_PT) {
     if (isIndustryArea(area)) {
       ids = ['aveiro', 'leiria', 'braga']
     } else {
-      // escritório/tecnologia ou área ainda genérica
       ids = ['braga', 'porto', 'aveiro']
     }
   } else if (sustain === 'remoto') {
@@ -139,23 +216,27 @@ export function sugerirCidades(answers = {}, catalog = CIDADES_PT) {
   } else if (sustain === 'empreender') {
     ids = ['porto', 'braga', 'lisboa']
   } else {
-    // indeciso, estudo, sem rota
     ids = ['braga', 'porto', 'aveiro']
   }
 
   ids = pickThree(ids, kids)
 
-  const reason = buildReason(answers, ids)
+  const sharedReason = hidden ? null : buildReason(answers, ids)
   const notice = kids
-    ? 'Com filhos, compare também o custo de um T2/T3 na cidade — o valor de um quarto sozinho costuma não bastar.'
+    ? hidden
+      ? 'Com filhos, compare também opções maiores na cidade — um quarto sozinho costuma não bastar.'
+      : 'Com filhos, compare também o custo de um T2/T3 na cidade — o valor de um quarto sozinho costuma não bastar.'
     : null
 
   return ids
     .map((id) => byId[id])
     .filter(Boolean)
-    .map((city) => ({
+    .map((city, index) => ({
       city,
-      reason,
-      notice,
+      reason: hidden
+        ? cityReasonHidden(city, answers, index)
+        : cityReasonVisible(city, answers, index, ids) || sharedReason,
+      notice: index === 0 ? notice : null,
+      hiddenIntro: hidden && index === 0,
     }))
 }

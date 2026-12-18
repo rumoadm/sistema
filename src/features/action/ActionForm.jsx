@@ -75,6 +75,15 @@ export function ActionForm({ user, country, onShowPaths }) {
     setFinished(false)
   }, [searchParams])
 
+  useEffect(() => {
+    const campo = searchParams.get('campo')
+    if (!campo || !started || finished) return
+    const aliases = { nome: 'name' }
+    const target = aliases[campo] || campo
+    const idx = steps.findIndex((row) => row.id === target || row.field === target)
+    if (idx >= 0) setIndex(idx)
+  }, [searchParams, steps, started, finished])
+
   const editingDone = searchParams.get('editar') === '1' && isComplete(saved)
 
   useEffect(() => {

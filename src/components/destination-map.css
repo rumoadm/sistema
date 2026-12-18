@@ -45,8 +45,13 @@
   font-size: 11px;
 }
 
+.destino-map.is-world {
+  max-width: 280px;
+}
+
 .destino-map.is-world .destino-map-frame {
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 1;
+  border-radius: 12px;
 }
 
 .city-distance-board {

@@ -56,6 +56,7 @@ export const TASK_VIDEOS = {
     tarefa: 'antecedentes',
     condicao: 'sempre',
     titulo: 'Emitir e validar pela internet',
+    tituloPublico: 'Como emitir e conferir sua certidão no site da Polícia Federal',
     canal: 'Tech world BR',
     url: 'https://www.youtube.com/watch?v=xrrxg1D30Fs',
     embed: 'xrrxg1D30Fs',
@@ -67,13 +68,12 @@ export const TASK_VIDEOS = {
     status: 'candidato',
     texto:
       'Primeiro você gera a certidão. Depois confere, no próprio site da Polícia Federal, se ela é verdadeira.',
-    faixaAntesDaHora:
-      'Você pode aprender agora. Espere definir o dia de apresentar o pedido de visto para gerar o documento.',
     servico: {
       label: 'Emitir ou validar na Polícia Federal',
       url: 'https://www.gov.br/pf/pt-br/assuntos/antecedentes-criminais',
     },
-    alternativaTexto: 'Não use a promessa de tempo do título do vídeo. Confira no site oficial.',
+    alternativaTexto:
+      'Use o site da Polícia Federal para emitir e conferir a certidão. Assistir a um vídeo não conclui a tarefa.',
   },
   apostilaHaia: {
     id: 'apostilaHaia',
@@ -119,7 +119,7 @@ export const TASK_VIDEOS = {
       label: 'Procurar vagas internacionais',
       url: 'https://iefponline.iefp.pt/IEFP/ofertas/emprego/recrutamento-internacional/estados-terceiros.jsp',
     },
-    alternativaTexto: 'Não use o vídeo para definir o direito a um visto.',
+    alternativaTexto: 'O vídeo ajuda a navegar o site. A decisão sobre visto cabe às autoridades.',
   },
   vistoFormularioVfs: {
     id: 'vistoFormularioVfs',
@@ -215,6 +215,7 @@ export function videosForTask(taskId, { condicao, sustain } = {}) {
     if (video.tarefa !== taskId) return false
     if (video.status === 'proprio-pendente' && !video.url) return false
     if (video.status === 'indisponivel') return false
+    if (video.status === 'candidato') return false
     if (video.condicao === 'nao-encontrei' && condicao !== 'nao-encontrei') return false
     if (video.condicao === 'emprego' && sustain !== 'emprego') return false
     if (video.condicao === 'preencher-formulario' && condicao !== 'preencher-formulario') return false

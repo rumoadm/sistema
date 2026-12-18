@@ -18,12 +18,19 @@ function HelpParagraphs({ paragraphs }) {
   return asList(paragraphs).map((paragraph) => <p key={paragraph}>{paragraph}</p>)
 }
 
+function isPlayableVideo(video) {
+  return video?.status === 'ativo' && video.revisaoIntegral !== false
+}
+
 function TaskVideoCard({ video }) {
   const [open, setOpen] = useState(false)
-  const [loaded, setLoaded] = useState(false)
   const embedId = video.embed || youtubeId(video.url)
-  const canEmbed = Boolean(embedId) && (video.status === 'ativo' || video.status === 'candidato')
-  const pending = video.status === 'candidato' || video.revisaoIntegral === false
+  const canEmbed = Boolean(embedId)
+  const title =
+    video.tituloPublico ||
+    video.titulo ||
+    video.title ||
+    'Como emitir e conferir sua certidão no site da Polícia Federal'
 
   return (
     <div className="dash-task-video">
@@ -33,32 +40,17 @@ function TaskVideoCard({ video }) {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        Ver como fazer
+        {open ? 'Ocultar vídeo' : title}
       </button>
       {open ? (
         <div className="dash-task-video-body">
-          {video.faixaAntesDaHora ? (
-            <p className="dash-task-video-banner">{video.faixaAntesDaHora}</p>
-          ) : null}
-          {pending ? (
-            <p className="dash-task-video-status">
-              Vídeo {video.status === 'candidato' ? 'candidato' : 'em revisão'} — assistir não conclui a
-              tarefa.
-            </p>
-          ) : (
-            <p className="dash-task-video-status">Assistir não conclui a tarefa.</p>
-          )}
+          <p className="dash-task-video-status">Assistir não conclui a tarefa.</p>
           {video.texto ? <p className="dash-task-video-text">{video.texto}</p> : null}
-          {canEmbed && !loaded ? (
-            <button type="button" className="btn ghost" onClick={() => setLoaded(true)}>
-              Carregar vídeo
-            </button>
-          ) : null}
-          {canEmbed && loaded ? (
+          {canEmbed ? (
             <div className="dash-help-embed">
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${embedId}?rel=0`}
-                title={video.titulo || video.title}
+                title={title}
                 loading="lazy"
                 allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
@@ -87,21 +79,39 @@ function TaskVideoCard({ video }) {
 
 function HelpVideos({ videos }) {
   if (!videos?.length) return null
+  const playable = videos.filter(isPlayableVideo)
+  if (playable.length) {
+    return (
+      <div className="dash-help-videos-block" aria-label="Ajuda em vídeo">
+        {playable.map((video) => (
+          <TaskVideoCard key={video.id || video.url || video.titulo} video={video} />
+        ))}
+      </div>
+    )
+  }
+  const alts = videos.map((video) => video.alternativaTexto).filter(Boolean)
+  if (!alts.length) return null
   return (
-    <div className="dash-help-videos-block" aria-label="Ajuda em vídeo">
-      {videos.map((video) => (
-        <TaskVideoCard key={video.id || video.url || video.titulo} video={video} />
+    <div className="dash-help-videos-block" aria-label="Alternativa em texto">
+      {alts.map((text) => (
+        <p key={text} className="dash-help-tip">
+          {text}
+        </p>
       ))}
     </div>
   )
 }
 
-function HelpFaq({ faqs }) {
+function HelpFaq({ faqs, openFaqId = '' }) {
   if (!faqs?.length) return null
   return (
     <div className="dash-help-faqs">
       {faqs.map((faq) => (
-        <details key={faq.id || faq.title} className="dash-help-faq" open={Boolean(faq.open)}>
+        <details
+          key={faq.id || faq.title}
+          className="dash-help-faq"
+          open={Boolean(faq.open) || (openFaqId && faq.id === openFaqId)}
+        >
           <summary>{faq.title}</summary>
           <div className="dash-help-faq-body">
             <HelpParagraphs paragraphs={faq.paragraphs} />
@@ -136,8 +146,16 @@ function HelpFaq({ faqs }) {
   )
 }
 
-function PrimaryCta({ action, onNavigate }) {
-  if (!action?.label || !action?.url) return null
+function PrimaryCta({ action, onNavigate, onAction }) {
+  if (!action?.label) return null
+  if (action.action && onAction) {
+    return (
+      <button type="button" className="btn dash-help-primary" onClick={() => onAction(action)}>
+        {action.label}
+      </button>
+    )
+  }
+  if (!action?.url) return null
   if (action.internal) {
     return (
       <Link className="btn dash-help-primary" to={action.url} onClick={onNavigate}>
@@ -169,20 +187,36 @@ function VisibleBlock({ title, paragraphs }) {
   )
 }
 
+function formatIsoDate(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return ''
+  const [year, month, day] = String(iso).split('-')
+  return `${day}/${month}/${year}`
+}
+
 export function StepHelpDialog({
   step,
   answers,
   country,
+  destinationCity = null,
+  finance = null,
   stageId,
   stageTitle,
   showStageLink = false,
   onClose,
   onDone,
+  onPatchAnswers,
 }) {
   const ref = useRef(null)
   const closeRef = useRef(onClose)
   const [busy, setBusy] = useState(false)
-  const help = stepHelp(step, answers, country)
+  const [openFaqId, setOpenFaqId] = useState('')
+  const [showDeliveryDate, setShowDeliveryDate] = useState(false)
+  const [deliveryDate, setDeliveryDate] = useState('')
+  const [showHelpBranch, setShowHelpBranch] = useState(false)
+  const savedDeliveryDate = /^\d{4}-\d{2}-\d{2}$/.test(String(answers?.visaDeliveryDate || ''))
+    ? String(answers.visaDeliveryDate)
+    : ''
+  const help = stepHelp(step, answers, country, { destinationCity, finance })
   const hasFaqs = Boolean(help?.faqs?.length)
   const doneLabel = help?.doneLabel || (step.done ? 'Desmarcar' : 'Concluir tarefa')
   const primary = help?.primaryAction || help?.links?.[0] || null
@@ -192,6 +226,16 @@ export function StepHelpDialog({
   useEffect(() => {
     closeRef.current = onClose
   }, [onClose])
+
+  useEffect(() => {
+    if (savedDeliveryDate) setDeliveryDate(savedDeliveryDate)
+  }, [savedDeliveryDate])
+
+  useEffect(() => {
+    if (help?.needsDeliveryDate && !savedDeliveryDate) {
+      setShowDeliveryDate(true)
+    }
+  }, [help?.needsDeliveryDate, savedDeliveryDate])
 
   useEffect(() => {
     const dialog = ref.current
@@ -214,10 +258,47 @@ export function StepHelpDialog({
     setBusy(false)
   }
 
+  function runPrimaryAction(action) {
+    if (action?.action === 'discover-doc') {
+      setShowHelpBranch(true)
+      setOpenFaqId('agora')
+      return
+    }
+    if (action?.action === 'open-faq' && action.faqId) {
+      setOpenFaqId(action.faqId)
+    }
+  }
+
   async function chooseDone(choice) {
+    if (choice?.action === 'ask-delivery-date') {
+      setShowDeliveryDate(true)
+      return
+    }
+    if (choice?.action === 'numeros-mark' && choice.key && onPatchAnswers) {
+      setBusy(true)
+      const prev = answers?.numerosHave || {}
+      await onPatchAnswers({
+        numerosHave: { ...prev, [choice.key]: !prev[choice.key] },
+      })
+      setBusy(false)
+      return
+    }
+    if (choice?.id === 'ajuda' && help?.helpBranch?.length) {
+      setShowHelpBranch(true)
+      return
+    }
     if (!choice?.completes) return
     setBusy(true)
     await onDone?.()
+    setBusy(false)
+  }
+
+  async function saveDeliveryDate(event) {
+    event.preventDefault()
+    if (!deliveryDate || !onPatchAnswers) return
+    setBusy(true)
+    await onPatchAnswers({ visaDeliveryDate: deliveryDate })
+    setShowDeliveryDate(false)
     setBusy(false)
   }
 
@@ -245,12 +326,88 @@ export function StepHelpDialog({
       <HelpVideos videos={help?.videos} />
 
       <div className="dash-help-cta-row">
-        <PrimaryCta action={primary} onNavigate={() => {}} />
+        <PrimaryCta action={primary} onNavigate={() => {}} onAction={runPrimaryAction} />
         {secondary.map((action) => (
-          <PrimaryCta key={`${action.label}-${action.url}`} action={action} onNavigate={() => {}} />
+          <PrimaryCta
+            key={`${action.label}-${action.url}`}
+            action={action}
+            onNavigate={() => {}}
+            onAction={runPrimaryAction}
+          />
         ))}
         {help?.linkKind && primary ? <p className="dash-help-link-kind">{help.linkKind}</p> : null}
       </div>
+
+      {savedDeliveryDate && !showDeliveryDate ? (
+        <section className="dash-help-section" aria-label="Data de entrega do visto">
+          <p className="dash-help-intro">
+            Data de entrega: <strong>{formatIsoDate(savedDeliveryDate)}</strong>
+          </p>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => {
+              setDeliveryDate(savedDeliveryDate)
+              setShowDeliveryDate(true)
+            }}
+          >
+            Alterar data
+          </button>
+        </section>
+      ) : null}
+
+      {showDeliveryDate ? (
+        <section className="dash-help-section" aria-label="Data de entrega do visto">
+          <form className="dash-help-date-form" onSubmit={saveDeliveryDate}>
+            <h3>Em que dia você vai apresentar os documentos do visto?</h3>
+            <p className="dash-help-intro">
+              Informe a data do atendimento na VFS ou equivalente. Usamos só para orientar quando pedir a certidão.
+            </p>
+            <label className="field">
+              <span>Data</span>
+              <input
+                type="date"
+                value={deliveryDate}
+                onChange={(event) => setDeliveryDate(event.target.value)}
+                required
+              />
+            </label>
+            <div className="dash-dialog-actions">
+              <button type="submit" className="btn" disabled={busy || !deliveryDate}>
+                Salvar a data
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  setShowDeliveryDate(false)
+                  if (!savedDeliveryDate) setDeliveryDate('')
+                }}
+              >
+                Ainda não sei
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : null}
+
+      {showHelpBranch && help?.helpBranch?.length ? (
+        <section className="dash-help-section" aria-label="Ajuda por situação">
+          <h3>Qual dessas dúvidas você tem?</h3>
+          <div className="dash-dialog-actions">
+            {help.helpBranch.map((branch) => (
+              <button
+                key={branch.id}
+                type="button"
+                className="btn ghost"
+                onClick={() => branch.faqId && setOpenFaqId(branch.faqId)}
+              >
+                {branch.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {!hasFaqs && help?.intro ? <p className="dash-help-intro">{help.intro}</p> : null}
 
@@ -284,7 +441,7 @@ export function StepHelpDialog({
         </section>
       ) : null}
 
-      <HelpFaq faqs={help?.faqs} />
+      <HelpFaq faqs={help?.faqs} openFaqId={openFaqId} />
 
       {!hasFaqs && help?.sections?.length
         ? help.sections.map((section) => (
@@ -372,7 +529,7 @@ export function StepHelpDialog({
                 type="button"
                 className="btn ghost"
                 disabled={busy}
-                onClick={() => {}}
+                onClick={() => chooseDone(choice)}
               >
                 {choice.label}
               </button>

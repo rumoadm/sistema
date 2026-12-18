@@ -16,33 +16,25 @@ import {
   suggestDepartureAirport,
 } from '../../data/voos-pt'
 import { IconChevron, IconEye, IconEyeOff, IconPlane } from '../../components/Icons'
-import { readFinanceHidden, subscribeFinanceHidden, writeFinanceHidden } from '../../lib/financePrivacy'
+import {
+  formatMoneyInput,
+  parseMoneyDigits,
+  readFinanceHidden,
+  revealFinanceValues,
+  SHOW_VALUES_TO_EDIT,
+  showMoneyBrl,
+  subscribeFinanceHidden,
+  writeFinanceHidden,
+} from '../../lib/financePrivacy'
 import { toggleFlightGuideStep } from '../../lib/session'
 import { FlightTicketPrompt } from '../plan/FlightDateForm'
 import '../plan/plan.css'
 import './help.css'
 import './flights-guide.css'
 
-const money = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-  maximumFractionDigits: 0,
-})
-
-function parseMoney(value) {
-  const digits = String(value || '').replace(/\D/g, '')
-  return digits ? Number(digits) : 0
-}
-
-function formatInput(value) {
-  if (!value && value !== 0) return ''
-  return money.format(Number(value)).replace(/\s/g, ' ')
-}
-
-function showMoney(value, hidden) {
+function showFare(value, hidden) {
   if (value == null || value === '') return '—'
-  if (hidden) return 'R$ ••••'
-  return money.format(Number(value) || 0)
+  return showMoneyBrl(value, hidden)
 }
 
 function dateLabel(iso) {
@@ -128,6 +120,10 @@ export function FlightsGuidePage() {
     writeFinanceHidden(next)
   }
 
+  function showValues() {
+    revealFinanceValues(setHidden)
+  }
+
   async function toggleStep(id) {
     await toggleFlightGuideStep(id, Boolean(checks[id]))
   }
@@ -146,7 +142,7 @@ export function FlightsGuidePage() {
           </span>
           <h1>Passagens aéreas</h1>
           <p className="lead">
-            Escolha um card. O texto completo fica dentro de cada tema — sem jogar tudo na tela de uma vez.
+            Escolha o que deseja conferir antes de viajar.
           </p>
           {partyLabel(answers) ? (
             <p className="flights-meta">Quem viaja (formulário): {partyLabel(answers)}.</p>
@@ -249,6 +245,7 @@ export function FlightsGuidePage() {
               departure={departure}
               arrivalLabel={arrivalLabel}
               hidden={hidden}
+              onShowValues={showValues}
               nextPromo={nextPromo}
               now={now}
               ticket={answers.ticket}
@@ -388,7 +385,7 @@ export function FlightsGuidePage() {
   )
 }
 
-function StepBody({ id, departure, arrivalLabel, hidden, nextPromo, now, ticket, moveDate }) {
+function StepBody({ id, departure, arrivalLabel, hidden, onShowValues, nextPromo, now, ticket, moveDate }) {
   if (id === 'voo-1') {
     return (
       <p>
@@ -402,8 +399,8 @@ function StepBody({ id, departure, arrivalLabel, hidden, nextPromo, now, ticket,
       <>
         <p>Pesquise 1 a 2 semanas para sentir o preço “normal” da sua rota.</p>
         <p>
-          Referência ida e volta ({VOOS_ATUALIZADO_EM}): {showMoney(3000, hidden)}–{showMoney(4500, hidden)} na
-          baixa/média temporada; {showMoney(5000, hidden)}–{showMoney(7000, hidden)} na alta. Valores mudam —
+          Referência ida e volta ({VOOS_ATUALIZADO_EM}): {showFare(3000, hidden)}–{showFare(4500, hidden)} na
+          baixa/média temporada; {showFare(5000, hidden)}–{showFare(7000, hidden)} na alta. Valores mudam —
           use só como âncora.
         </p>
       </>
@@ -446,7 +443,7 @@ function StepBody({ id, departure, arrivalLabel, hidden, nextPromo, now, ticket,
     return <PromoCalendar nextPromo={nextPromo} now={now} />
   }
   if (id === 'voo-7') {
-    return <BagCalculator hidden={hidden} />
+    return <BagCalculator hidden={hidden} onShowValues={onShowValues} />
   }
   if (id === 'voo-8') {
     return (
@@ -514,15 +511,15 @@ function PromoCalendar({ nextPromo, now }) {
   )
 }
 
-function BagCalculator({ hidden }) {
+function BagCalculator({ hidden, onShowValues }) {
   const [fareLight, setFareLight] = useState('2800')
   const [bagExtra, setBagExtra] = useState('450')
   const [bags, setBags] = useState('1')
   const [fareWithBag, setFareWithBag] = useState('3400')
-  const light = parseMoney(fareLight)
-  const extra = parseMoney(bagExtra)
+  const light = parseMoneyDigits(fareLight)
+  const extra = parseMoneyDigits(bagExtra)
   const n = Math.max(0, Number(String(bags).replace(/\D/g, '')) || 0)
-  const withBag = parseMoney(fareWithBag)
+  const withBag = parseMoneyDigits(fareWithBag)
   const lightTotal = light + extra * n
   const cheaper = lightTotal <= withBag ? 'sem-mala' : 'com-mala'
 
@@ -532,44 +529,50 @@ function BagCalculator({ hidden }) {
         Exemplo TAP (referência): Discount só mão; Basic e Classic com mala de 23 kg; Prime com 2 malas.
         Confirme a regra da tarifa no site.
       </p>
-      <div className="flights-bag-grid">
-        <label>
-          Tarifa sem mala
-          <input
-            inputMode="numeric"
-            value={fareLight ? formatInput(fareLight) : ''}
-            onChange={(e) => setFareLight(String(parseMoney(e.target.value) || ''))}
-          />
-        </label>
-        <label>
-          Mala extra (cada)
-          <input
-            inputMode="numeric"
-            value={bagExtra ? formatInput(bagExtra) : ''}
-            onChange={(e) => setBagExtra(String(parseMoney(e.target.value) || ''))}
-          />
-        </label>
-        <label>
-          Nº de malas extras
-          <input
-            inputMode="numeric"
-            value={bags}
-            onChange={(e) => setBags(e.target.value.replace(/\D/g, '').slice(0, 2))}
-          />
-        </label>
-        <label>
-          Tarifa com mala inclusa
-          <input
-            inputMode="numeric"
-            value={fareWithBag ? formatInput(fareWithBag) : ''}
-            onChange={(e) => setFareWithBag(String(parseMoney(e.target.value) || ''))}
-          />
-        </label>
-      </div>
+      {hidden ? (
+        <button type="button" className="btn ghost" onClick={onShowValues}>
+          {SHOW_VALUES_TO_EDIT}
+        </button>
+      ) : (
+        <div className="flights-bag-grid">
+          <label>
+            Tarifa sem mala
+            <input
+              inputMode="numeric"
+              value={fareLight ? formatMoneyInput(fareLight) : ''}
+              onChange={(e) => setFareLight(String(parseMoneyDigits(e.target.value) || ''))}
+            />
+          </label>
+          <label>
+            Mala extra (cada)
+            <input
+              inputMode="numeric"
+              value={bagExtra ? formatMoneyInput(bagExtra) : ''}
+              onChange={(e) => setBagExtra(String(parseMoneyDigits(e.target.value) || ''))}
+            />
+          </label>
+          <label>
+            Nº de malas extras
+            <input
+              inputMode="numeric"
+              value={bags}
+              onChange={(e) => setBags(e.target.value.replace(/\D/g, '').slice(0, 2))}
+            />
+          </label>
+          <label>
+            Tarifa com mala inclusa
+            <input
+              inputMode="numeric"
+              value={fareWithBag ? formatMoneyInput(fareWithBag) : ''}
+              onChange={(e) => setFareWithBag(String(parseMoneyDigits(e.target.value) || ''))}
+            />
+          </label>
+        </div>
+      )}
       <p>
-        Sem mala + extras: <strong>{showMoney(lightTotal, hidden)}</strong>
+        Sem mala + extras: <strong>{showFare(lightTotal, hidden)}</strong>
         {' · '}
-        Com mala na tarifa: <strong>{showMoney(withBag, hidden)}</strong>
+        Com mala na tarifa: <strong>{showFare(withBag, hidden)}</strong>
       </p>
       <p className="flights-highlight">
         {cheaper === 'sem-mala'
@@ -600,8 +603,8 @@ function PreBoardChecklist({ moveDate, now }) {
       {
         id: 'd2',
         due: addDays(moveDate, -2),
-        title: '48 h antes',
-        text: 'Check-in online; conferir horário do voo.',
+        title: 'Antes do embarque',
+        text: 'Confira quando a companhia libera o check-in do seu voo e revise o horário de embarque.',
       },
       {
         id: 'd0',

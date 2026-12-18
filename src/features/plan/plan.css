@@ -266,6 +266,16 @@
   align-items: center;
 }
 
+.doc-status-col {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.doc-status-hint {
+  font-size: 11px;
+}
+
 .plan-check {
   display: grid;
   place-items: center;

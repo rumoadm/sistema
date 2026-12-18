@@ -1,8 +1,8 @@
-import { geoCidadePt, geoPais, osmBrowseUrl, osmEmbedSrc } from '../data/geo'
+import { geoCidadePt, geoPais, mapEmbedSrc, osmBrowseUrl } from '../data/geo'
 import './destination-map.css'
 
 /**
- * Mapa OpenStreetMap embutido (sem chave de API).
+ * Mapa embutido com rótulos em português (sem chave de API).
  * variant: world | region | city
  */
 export function DestinationMap({
@@ -16,7 +16,7 @@ export function DestinationMap({
 }) {
   let lat = latProp
   let lon = lonProp
-  let bbox
+  let place
   let zoom = 12
   let mapVariant = variant
 
@@ -33,14 +33,14 @@ export function DestinationMap({
     if (country) {
       lat = country.lat
       lon = country.lon
-      bbox = mapVariant === 'world' ? country.worldBbox : country.regionBbox
+      place = country.label
       zoom = mapVariant === 'world' ? 4 : 7
     }
   }
 
   if (lat == null || lon == null) return null
 
-  const src = osmEmbedSrc({ lat, lon, variant: mapVariant, bbox })
+  const src = mapEmbedSrc({ lat, lon, variant: mapVariant, place })
   const browse = osmBrowseUrl({ lat, lon, zoom })
   const label = title || 'Mapa do destino'
 

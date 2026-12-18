@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
 import { IconChevron, IconCifrao, IconEye, IconEyeOff } from '../../components/Icons'
 import { financePace, monthsUntilMove } from '../action/plan'
-import { readFinanceHidden, subscribeFinanceHidden, writeFinanceHidden } from '../../lib/financePrivacy'
+import {
+  formatMoneyInput,
+  parseMoneyDigits,
+  readFinanceHidden,
+  revealFinanceValues,
+  SHOW_VALUES_TO_EDIT,
+  showMoneyBrl,
+  subscribeFinanceHidden,
+  writeFinanceHidden,
+} from '../../lib/financePrivacy'
 import { sortTrabalhosExtras, TRABALHOS_EXTRAS } from '../../data/trabalhos-extras'
-import { saveExtraIncome, saveFinance } from '../../lib/session'
+import { patchIntakeAnswers, saveExtraIncome, saveFinance } from '../../lib/session'
 import {
   CUT_COSTS,
   REMOTE_TYPES,
@@ -17,27 +26,6 @@ import {
 import { GigDetailDialog } from './GigDetailDialog'
 import './help.css'
 import './extra-income.css'
-
-const money = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-  maximumFractionDigits: 0,
-})
-
-function parseMoney(value) {
-  const digits = String(value || '').replace(/\D/g, '')
-  return digits ? Number(digits) : 0
-}
-
-function formatInput(value) {
-  if (!value && value !== 0) return ''
-  return money.format(Number(value)).replace(/\s/g, ' ')
-}
-
-function showMoney(value, hidden) {
-  if (hidden) return 'R$ ••••'
-  return money.format(value || 0)
-}
 
 function dateLabel(iso) {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return ''
@@ -52,10 +40,12 @@ function areaOf(answers = {}) {
 const TABS = [
   { id: 'vender', title: 'Vender o que não leva', text: 'Marque categorias e anote o que já vendeu.' },
   { id: 'trabalhos', title: 'Trabalhos extras', text: 'Bicos aqui e renda que pode seguir em Portugal.' },
-  { id: 'economizar', title: 'Economizar com', text: 'Cortes simples até a ida.' },
+  { id: 'economizar', title: 'Reduzir despesas', text: 'Cortes simples até a ida.' },
 ]
 
 export function ExtraIncomePage() {
+  const [searchParams] = useSearchParams()
+  const simularData = searchParams.get('simular') === 'data'
   const user = useSession()
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const answers = user.intake?.answers || {}
@@ -68,6 +58,7 @@ export function ExtraIncomePage() {
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
   const [tab, setTab] = useState('vender')
+  const [trialDate, setTrialDate] = useState(answers.moveDate || '')
   const [draftTitle, setDraftTitle] = useState('')
   const [draftAmounts, setDraftAmounts] = useState({})
   const [openGigId, setOpenGigId] = useState('')
@@ -106,6 +97,10 @@ export function ExtraIncomePage() {
     const next = !hidden
     setHidden(next)
     writeFinanceHidden(next)
+  }
+
+  function showValues() {
+    revealFinanceValues(setHidden)
   }
 
   async function patchExtra(patch) {
@@ -153,11 +148,11 @@ export function ExtraIncomePage() {
 
   function amountDraftFor(item) {
     if (draftAmounts[item.id] != null) return draftAmounts[item.id]
-    return item.amount ? formatInput(item.amount) : ''
+    return item.amount ? formatMoneyInput(item.amount) : ''
   }
 
   async function markSoldAndReserve(item) {
-    const amount = parseMoney(amountDraftFor(item))
+    const amount = parseMoneyDigits(amountDraftFor(item))
     if (!amount) {
       setError('Informe o valor da venda para marcar como vendido.')
       return
@@ -199,13 +194,18 @@ export function ExtraIncomePage() {
       delete next[item.id]
       return next
     })
-    setOk(`Marcou como vendido e somou ${showMoney(amount, false)} à reserva.`)
+    setOk(`Marcou como vendido e somou ${showMoneyBrl(amount, false)} à reserva.`)
   }
 
-  const gapMonthly =
+  const neededMonthlyTotal =
     finance && monthsLeft != null && monthsLeft > 0
-      ? Math.max(0, Math.ceil(Math.max(0, finance.goal - finance.saved) / monthsLeft) - (finance.monthly || 0))
+      ? Math.ceil(Math.max(0, finance.goal - finance.saved) / monthsLeft)
       : null
+  const plannedMonthly = finance?.monthly || 0
+  const gapMonthly =
+    neededMonthlyTotal != null ? Math.max(0, neededMonthlyTotal - plannedMonthly) : null
+  const trialMonths = trialDate ? monthsUntilMove({ ...answers, when: 'data', moveDate: trialDate }) : null
+  const trialPace = finance && trialDate ? financePace(finance, { ...answers, when: 'data', moveDate: trialDate }) : null
 
   return (
     <div className="page help extra-income">
@@ -234,6 +234,42 @@ export function ExtraIncomePage() {
         </button>
       </header>
 
+      {simularData ? (
+        <section className="extra-card" aria-label="Testar outra data">
+          <h2>Testar outra data de ida</h2>
+          <p className="lead">
+            Só uma simulação — nada muda no plano até você confirmar.
+          </p>
+          <label className="field">
+            <span>Data de ida</span>
+            <input type="date" value={trialDate} onChange={(event) => setTrialDate(event.target.value)} />
+          </label>
+          {trialMonths != null && finance ? (
+            <p className="extra-gap">
+              Com essa data, o prazo seria de cerca de {trialMonths} {trialMonths === 1 ? 'mês' : 'meses'}.
+              {trialPace?.tight
+                ? ' No ritmo atual, a meta pode ficar apertada.'
+                : trialPace?.monthsNeeded != null && trialPace.monthsNeeded > 0
+                  ? ` No ritmo atual, faltariam cerca de ${trialPace.monthsNeeded} meses para a meta.`
+                  : ' No ritmo atual, a meta pode caber no prazo.'}
+            </p>
+          ) : null}
+          <div className="extra-card-actions">
+            <button
+              type="button"
+              className="btn"
+              disabled={!trialDate}
+              onClick={() => patchIntakeAnswers({ when: 'data', moveDate: trialDate })}
+            >
+              Usar esta data no plano
+            </button>
+            <Link className="btn ghost" to="/ajuda/renda">
+              Voltar sem salvar
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
       {error ? <p className="extra-feedback is-error">{error}</p> : null}
       {ok ? <p className="extra-feedback is-ok">{ok}</p> : null}
 
@@ -252,25 +288,34 @@ export function ExtraIncomePage() {
             <dl className="extra-stats">
               <div>
                 <dt>Meta</dt>
-                <dd>{showMoney(finance.goal, hidden)}</dd>
+                <dd>{showMoneyBrl(finance.goal, hidden)}</dd>
               </div>
               <div>
                 <dt>Já tenho</dt>
-                <dd>{showMoney(finance.saved, hidden)}</dd>
+                <dd>{showMoneyBrl(finance.saved, hidden)}</dd>
               </div>
               <div>
                 <dt>Guardo/mês</dt>
-                <dd>{finance.monthly ? showMoney(finance.monthly, hidden) : '—'}</dd>
+                <dd>{finance.monthly ? showMoneyBrl(finance.monthly, hidden) : '—'}</dd>
               </div>
               <div>
                 <dt>Falta</dt>
-                <dd>{showMoney(Math.max(0, finance.goal - finance.saved), hidden)}</dd>
+                <dd>{showMoneyBrl(Math.max(0, finance.goal - finance.saved), hidden)}</dd>
               </div>
             </dl>
             {monthsLeft == null ? (
               <p className="extra-gap">
                 Defina a data da ida ou o prazo para calcular quanto falta por mês.{' '}
                 <Link to="/plano">Informar no plano</Link>
+              </p>
+            ) : hidden ? (
+              <p className="extra-gap">
+                {monthsLeft === 0
+                  ? 'O prazo da ida já chegou ou está nesta contagem.'
+                  : `Cerca de ${monthsLeft} ${monthsLeft === 1 ? 'mês' : 'meses'} até a ida${
+                      moveDate ? ` (${dateLabel(moveDate)})` : ''
+                    }.`}{' '}
+                Mostre os valores para ver quanto faltaria acrescentar por mês.
               </p>
             ) : (
               <p className={gapMonthly > 0 ? 'extra-gap is-tight' : 'extra-gap'}>
@@ -279,22 +324,24 @@ export function ExtraIncomePage() {
                   : `Cerca de ${monthsLeft} ${monthsLeft === 1 ? 'mês' : 'meses'} até a ida${
                       moveDate ? ` (${dateLabel(moveDate)})` : ''
                     }.`}
+                {neededMonthlyTotal != null && monthsLeft > 0 ? (
+                  <>
+                    {' '}
+                    Por mês você precisaria guardar {showMoneyBrl(neededMonthlyTotal, false)}. Já planeja guardar{' '}
+                    {showMoneyBrl(plannedMonthly, false)}.
+                    {gapMonthly > 0
+                      ? ` Faltaria acrescentar ${showMoneyBrl(gapMonthly, false)} por mês.`
+                      : ' No ritmo atual a meta costuma caber no prazo.'}
+                  </>
+                ) : monthsLeft > 0 ? (
+                  ' No ritmo atual a meta costuma caber no prazo.'
+                ) : null}
                 {pace?.monthsNeeded != null && pace.monthsNeeded > 0
-                  ? ` No ritmo atual você junta cerca de ${showMoney(
-                      (finance.monthly || 0) * Math.min(pace.monthsNeeded, monthsLeft || pace.monthsNeeded),
-                      hidden,
+                  ? ` No ritmo atual você junta cerca de ${showMoneyBrl(
+                      plannedMonthly * Math.min(pace.monthsNeeded, monthsLeft || pace.monthsNeeded),
+                      false,
                     )} até lá.`
                   : ''}
-                {gapMonthly > 0
-                  ? ` Para fechar a reserva até ${
-                      moveDate ? dateLabel(moveDate) : 'o prazo'
-                    }, faltam ${showMoney(gapMonthly, hidden)} por mês além dos ${showMoney(
-                      finance.monthly || 0,
-                      hidden,
-                    )} que você já guarda.`
-                  : monthsLeft > 0
-                    ? ' No ritmo atual a meta costuma caber no prazo.'
-                    : ''}
               </p>
             )}
             <Link className="btn ghost" to="/reserva">
@@ -328,7 +375,7 @@ export function ExtraIncomePage() {
             valor entra na reserva.
           </p>
           <p className="extra-sold-total">
-            Já somado à reserva: <strong>{showMoney(reservedTotal, hidden)}</strong>
+            Já somado à reserva: <strong>{showMoneyBrl(reservedTotal, hidden)}</strong>
           </p>
 
           <form className="extra-add-item" onSubmit={addItem}>
@@ -380,8 +427,12 @@ export function ExtraIncomePage() {
                       </span>
                       {sold ? (
                         <p className="extra-sell-done">
-                          Vendido por {showMoney(item.amount, hidden)} · somado à reserva
+                          Vendido por {showMoneyBrl(item.amount, hidden)} · somado à reserva
                         </p>
+                      ) : hidden ? (
+                        <button type="button" className="btn ghost" disabled={busy} onClick={showValues}>
+                          {SHOW_VALUES_TO_EDIT}
+                        </button>
                       ) : (
                         <label className="extra-amount">
                           Valor da venda
@@ -395,10 +446,10 @@ export function ExtraIncomePage() {
                               setDraftAmounts((current) => ({ ...current, [item.id]: raw }))
                             }}
                             onBlur={(event) => {
-                              const amount = parseMoney(event.target.value)
+                              const amount = parseMoneyDigits(event.target.value)
                               setDraftAmounts((current) => ({
                                 ...current,
-                                [item.id]: amount ? formatInput(amount) : '',
+                                [item.id]: amount ? formatMoneyInput(amount) : '',
                               }))
                             }}
                           />
@@ -572,8 +623,8 @@ export function ExtraIncomePage() {
       ) : null}
 
       {tab === 'economizar' ? (
-        <section className="extra-card" aria-label="Economizar">
-          <h2>Economizar com</h2>
+        <section className="extra-card" aria-label="Reduzir despesas">
+          <h2>Reduzir despesas</h2>
           <p className="lead">Marque o que dá para pausar ou ajustar até a ida.</p>
           <ul className="extra-check-list is-simple">
             {CUT_COSTS.map((item) => (

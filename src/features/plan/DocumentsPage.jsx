@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf, pathOf } from '../../data/countries'
+import { cidadePtById } from '../../data/cidades-pt'
 import { DOC_STATUS } from '../../lib/format'
-import { cycleActionDocument, cycleDocument, planStats, startActionPlan } from '../../lib/session'
-import { actionDocumentList, buildPlan, isIntakeReady, withActionChecks } from '../action/plan'
+import { cycleActionDocument, cycleDocument, patchIntakeAnswers, planStats, startActionPlan, toggleActionStep } from '../../lib/session'
+import { actionDocumentList, buildPlan, isIntakeReady, planStages, withActionChecks } from '../action/plan'
+import { StepHelpDialog } from '../dashboard/StepHelpDialog'
 import './plan.css'
 
 function stampNow() {
@@ -15,14 +17,18 @@ export function DocumentsPage() {
   const user = useSession()
   const [now] = useState(stampNow)
   const [openId, setOpenId] = useState(null)
+  const [help, setHelp] = useState(null)
+  const scrollRef = useRef(0)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const path = pathOf(user.plan)
+  const answers = user.intake?.answers || {}
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const actionDocs = action ? actionDocumentList(action, user.plan?.actionDocs || {}) : []
   const pathStats = path ? planStats(user.plan, path) : null
   const readyCount = actionDocs.filter((doc) => doc.status === 'pronto').length
+  const destinationCity = cidadePtById(user.plan?.destinationCityId)
 
   useEffect(() => {
     document.title = 'Documentos · Rumo'
@@ -33,6 +39,28 @@ export function DocumentsPage() {
     if (!isIntakeReady(user.intake, user.intake?.countryCode)) return
     startActionPlan(user.intake.countryCode, user.intake.answers || {})
   }, [user.plan?.countryCode, user.intake])
+
+  function openHelp(document) {
+    if (!action) return
+    const step = action.steps.find((item) => item.id === document.id)
+    if (!step) return
+    scrollRef.current = window.scrollY
+    const stages = planStages(action, answers)
+    const stage = stages.find((item) => item.steps.some((row) => row.id === document.id))
+    setOpenId(document.id)
+    setHelp({
+      step,
+      stageId: stage?.id,
+      stageTitle: stage?.title,
+    })
+  }
+
+  function closeHelp() {
+    setHelp(null)
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: scrollRef.current, behavior: 'instant' in window.ScrollOptions ? 'instant' : 'auto' })
+    })
+  }
 
   if (!country) {
     return (
@@ -67,7 +95,7 @@ export function DocumentsPage() {
       <header className="plan-head">
         <div>
           <h1>Documentos</h1>
-          <p className="lead">Toque no status para avançar. Abra o detalhe só quando precisar.</p>
+          <p className="lead">Toque em “Alterar andamento” para marcar o status. Abra a explicação quando precisar de orientação.</p>
         </div>
         {actionDocs.length ? (
           <p className="plan-progress">
@@ -80,29 +108,36 @@ export function DocumentsPage() {
         <section className="plan-board" aria-label="Documentos do processo">
           <ul className="plan-list docs-list">
             {actionDocs.map((document) => {
-              const open = openId === document.id
+              const step = action?.steps.find((item) => item.id === document.id)
+              const hasHelp = Boolean(step)
+              const expanded = openId === document.id
               return (
                 <li key={document.id} className={`plan-item doc-item is-${document.status}`}>
                   <div className="plan-item-row">
-                    <button
-                      type="button"
-                      className="plan-item-main"
-                      aria-expanded={open}
-                      onClick={() => setOpenId(open ? null : document.id)}
-                    >
-                      <span className="plan-item-title">{document.name}</span>
-                      <span className="plan-item-hint">{open ? 'Fechar' : 'Ver mais'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`status status-${document.status}`}
-                      onClick={() => cycleActionDocument(document.id, document.status)}
-                      aria-label={`${document.name}: ${DOC_STATUS[document.status]}. Toque para mudar.`}
-                    >
-                      {DOC_STATUS[document.status]}
-                    </button>
+                    {hasHelp ? (
+                      <button
+                        type="button"
+                        className="plan-item-main"
+                        aria-expanded={expanded}
+                        onClick={() => openHelp(document)}
+                      >
+                        <span className="plan-item-title">{document.name}</span>
+                        <span className="plan-item-hint">Abrir explicação completa</span>
+                      </button>
+                    ) : (
+                      <div className="plan-item-main static">
+                        <span className="plan-item-title">{document.name}</span>
+                        {document.note ? <p className="plan-item-detail always">{document.note}</p> : null}
+                      </div>
+                    )}
+                    <DocStatus
+                      document={document}
+                      onCycle={() => cycleActionDocument(document.id, document.status)}
+                    />
                   </div>
-                  {open ? <p className="plan-item-detail">{document.note}</p> : null}
+                  {hasHelp && expanded && document.note ? (
+                    <p className="plan-item-detail">{document.note}</p>
+                  ) : null}
                 </li>
               )
             })}
@@ -124,14 +159,7 @@ export function DocumentsPage() {
                     <span className="plan-item-title">{document.name}</span>
                     <span className="plan-item-detail always">{document.note}</span>
                   </div>
-                  <button
-                    type="button"
-                    className={`status status-${document.status}`}
-                    onClick={() => cycleDocument(document.id)}
-                    aria-label={`${document.name}: ${DOC_STATUS[document.status]}. Toque para mudar.`}
-                  >
-                    {DOC_STATUS[document.status]}
-                  </button>
+                  <DocStatus document={document} onCycle={() => cycleDocument(document.id)} />
                 </div>
               </li>
             ))}
@@ -149,6 +177,42 @@ export function DocumentsPage() {
       ) : null}
 
       <p className="notice">O Rumo organiza a papelada. Confira sempre a fonte oficial do seu caminho.</p>
+
+      {help && country ? (
+        <StepHelpDialog
+          key={help.step.id}
+          step={help.step}
+          answers={answers}
+          country={country}
+          destinationCity={destinationCity}
+          finance={user.finance}
+          stageId={help.stageId}
+          stageTitle={help.stageTitle}
+          showStageLink={Boolean(help.stageId)}
+          onClose={closeHelp}
+          onDone={async () => {
+            await toggleActionStep(help.step.id, Boolean(help.step.done))
+            closeHelp()
+          }}
+          onPatchAnswers={patchIntakeAnswers}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function DocStatus({ document, onCycle }) {
+  return (
+    <div className="doc-status-col">
+      <span className="plan-item-hint doc-status-hint">Alterar andamento</span>
+      <button
+        type="button"
+        className={`status status-${document.status}`}
+        onClick={onCycle}
+        aria-label={`${document.name}: ${DOC_STATUS[document.status]}. Toque para mudar o andamento.`}
+      >
+        {DOC_STATUS[document.status]}
+      </button>
     </div>
   )
 }

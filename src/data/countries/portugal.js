@@ -164,29 +164,20 @@ export const portugal = {
       {
         id: 'clima',
         title: 'Clima',
-        kicker: 'No país',
-        value: '9° a 25°',
-        label: 'do inverno no norte ao verão no sul',
-        text: 'O verão vai de junho a agosto e é seco. A chuva cai no inverno.',
-        sources: [
-          {
-            label: 'IPMA, 1991-2020',
-            url: 'https://www.ipma.pt/bin/file.data/climate-normal/cn_91-20_LISBOA_GEOFISICO.pdf',
-          },
-        ],
+        kicker: 'Médias históricas',
+        /** Resumo e detalhe em PortugalCardDetails · dados: portugal-cards.json */
+        value: 'Clima por cidade',
+        label: 'Compare os meses da viagem',
+        sources: [],
       },
       {
         id: 'renda',
-        title: 'Renda',
-        kicker: 'Desde janeiro de 2026',
-        value: '€920',
-        label: 'salário mínimo bruto no continente',
-        sources: [
-          {
-            label: 'Decreto-Lei 139/2025',
-            url: 'https://diariodarepublica.pt/dr/detalhe/decreto-lei/139-2025-992879809',
-          },
-        ],
+        title: 'Salário',
+        kicker: 'Portugal continental',
+        /** Resumo e detalhe em PortugalCardDetails · dados: portugal-cards.json */
+        value: '€920 por mês',
+        label: 'Mínimo antes dos descontos em Portugal continental · 2026',
+        sources: [],
       },
       {
         id: 'idioma',
@@ -234,37 +225,50 @@ export const portugal = {
       {
         id: 'compra',
         title: 'Poder de compra',
-        kicker: '1 litro de gasolina',
-        prices: [
-          { code: 'BR', value: 'R$ 6,49', note: '0,4% de um\nsalário mínimo' },
-          { code: 'PT', value: '€2,035', note: '0,2% de um\nsalário mínimo' },
-        ],
-        sources: [
-          {
-            label: 'ANP, semana de 18 a 24 de outubro de 2026',
-            url: 'https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/arquivos-lpc/2026/resumo_semanal_lpc_2026_10_18-2026_10_24.xlsx',
-          },
-          {
-            label: 'DGEG, 27 de outubro de 2026',
-            url: 'https://precoscombustiveis.dgeg.gov.pt/estatistica/preco-medio-diario/',
-          },
-          {
-            label: 'Decreto 12.797/2025',
-            url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12797.htm',
-          },
-          {
-            label: 'Decreto-Lei 139/2025',
-            url: 'https://diariodarepublica.pt/dr/detalhe/decreto-lei/139-2025-992879809',
-          },
-        ],
+        kicker: 'Quanto do salário custa?',
+        /** Comparações em src/data/poder-de-compra-2026.json · UI: PoderCompraPanel */
+        sources: [],
+      },
+      {
+        id: 'seguranca',
+        title: 'Segurança',
+        kicker: 'Dia a dia',
+        /** vida-em-portugal.json · VidaPortugalDetails */
+        value: '7º no Índice Global da Paz',
+        label: 'O que isso diz sobre o dia a dia?',
+        sources: [],
+      },
+      {
+        id: 'saude',
+        title: 'Saúde',
+        kicker: 'Emergência e cuidados',
+        value: 'Onde buscar ajuda?',
+        label: 'Emergência, consulta e remédios',
+        sources: [],
+      },
+      {
+        id: 'transporte',
+        title: 'Transporte',
+        kicker: 'Ônibus e passes',
+        value: 'Dá para viver sem carro?',
+        label: 'Compare passes e trajetos',
+        sources: [],
+      },
+      {
+        id: 'lazer',
+        title: 'Viagens e lazer',
+        kicker: 'Fim de semana',
+        value: 'Seu próximo fim de semana',
+        label: 'Praia, montanha ou uma viagem à Espanha?',
+        sources: [],
       },
       {
         id: 'chegada',
         title: 'Curiosidades',
-        kicker: 'O que trava e o que não trava',
-        value: '3 horas',
-        label: 'à frente de Brasília no inverno',
-        text: 'No verão, a diferença vai a 4 horas. Dá para pedir o número fiscal antes de ter casa ou marcação na imigração. O serviço de saúde pede identificação, número fiscal, endereço em Portugal e residência válida. O número de utente, sozinho, não cobre a despesa. A escola básica recebe a criança, e a matrícula definitiva de quem estudou fora espera a equivalência.',
+        kicker: 'Horário e o dia a dia',
+        /** Resumo e detalhe em PortugalCardDetails · dados: portugal-cards.json */
+        value: 'horas à frente',
+        label: 'Lisboa em relação a Brasília agora',
         sources: [],
       },
     ],

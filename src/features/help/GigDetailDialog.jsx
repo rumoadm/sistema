@@ -91,6 +91,12 @@ export function GigDetailDialog({ job, checks = {}, sellingCar, onClose }) {
 
       <ListBlock title="Como funciona" items={job.como_funciona} />
       <ListBlock title="O que você precisa" items={job.o_que_precisa} />
+      {job.id === 'motorista' ? (
+        <p className="dash-help-tip">
+          O CRLV (Certificado de Registro e Licenciamento do Veículo) é o documento que comprova que o carro está
+          licenciado para circular — os aplicativos pedem que ele esteja em dia.
+        </p>
+      ) : null}
 
       {(links.length || plainPlaces.length) ? (
         <section className="dash-help-section">

@@ -6,7 +6,7 @@ import { cidadePtById } from '../../data/cidades-pt'
 import { Flag } from '../../components/Flag'
 import { IconBriefcase, IconChevron, IconClock, IconCompass, IconExternal, IconGear, IconPlane } from '../../components/Icons'
 import { greeting, reviewedOn } from '../../lib/format'
-import { planStats, saveIntake, startActionPlan, toggleActionStep } from '../../lib/session'
+import { patchIntakeAnswers, planStats, saveIntake, startActionPlan, toggleActionStep } from '../../lib/session'
 import {
   actionProgress,
   buildPlan,
@@ -75,7 +75,7 @@ export function DashboardPage() {
   const intakeReady = isIntakeReady(user.intake, country?.code)
   const actionRaw = intakeReady ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
-  const stages = action ? planStages(action) : []
+  const stages = action ? planStages(action, user.intake?.answers || {}) : []
   const progress = action ? actionProgress(action) : null
   const checklist = path ? planStats(user.plan, path) : null
   const next = progress?.next || checklist?.next || null
@@ -232,6 +232,8 @@ export function DashboardPage() {
             step={next}
             answers={user.intake?.answers || {}}
             country={country}
+            destinationCity={destinationCity}
+            finance={user.finance}
             stageId={nextStage?.id}
             stageTitle={nextStage?.title}
             onClose={() => setHelpOpen(0)}
@@ -239,6 +241,7 @@ export function DashboardPage() {
               await toggleActionStep(next.id, Boolean(next.done))
               setHelpOpen(0)
             }}
+            onPatchAnswers={patchIntakeAnswers}
           />
         ) : null}
 

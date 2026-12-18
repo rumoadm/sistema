@@ -1,0 +1,105 @@
+{
+  "atualizadoEm": "2026-12-18",
+  "seguranca": {
+    "indicePaz": {
+      "ano": 2026,
+      "PT": 7,
+      "BR": 124
+    },
+    "registros": {
+      "ano": 2025,
+      "comparadoCom": 2024,
+      "geralPct": 3.1,
+      "violentaGravePct": -1.6
+    },
+    "fontes": [
+      "https://www.visionofhumanity.org/wp-content/uploads/2026/06/Global-Peace-Index-2026-Report.pdf#page=12",
+      "https://portugal.gov.pt/gc25/comunicacao/comunicados/relatorio-anual-de-seguranca-interna-2025-apresentacao-em-conselho-superior-de-seguranca-interna",
+      "https://digital-strategy.ec.europa.eu/pt/policies/112"
+    ]
+  },
+  "contatosPT": {
+    "emergencia": "112",
+    "sns24": "808 24 24 24"
+  },
+  "saude": {
+    "fontes": [
+      "https://www.gov.pt/guias/a-minha-saude",
+      "https://www.gov.pt/guias/migrantes-cuidados-de-saude-em-portugal",
+      "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-do-viajante/cdam/",
+      "https://www.sns24.gov.pt/pt/servico/receitas/",
+      "https://ers.pt/pt/utentes/perguntas-frequentes/faq/questoes-financeiras/"
+    ]
+  },
+  "moeda": "EUR",
+  "unidadeMonetaria": "centimos",
+  "transporte": {
+    "ano": 2026,
+    "cidades": {
+      "Lisboa": {
+        "operador": "Navegante",
+        "bilhetes": {
+          "Carris/Metro": 190
+        },
+        "mensais": {
+          "Municipal": 3000,
+          "Metropolitano": 4000
+        },
+        "url": "https://www.metrolisboa.pt/comprar/"
+      },
+      "Porto": {
+        "operador": "Andante",
+        "bilhetes": {
+          "Z2": 140
+        },
+        "mensais": {
+          "Municipal": 3000,
+          "Metropolitano": 4000
+        },
+        "url": "https://andante.pt/wp-content/uploads/2026/01/Tarifario-Andante.pdf",
+        "zonas": "https://andante.pt/comprar/andante-azul/zonas/"
+      },
+      "Braga": {
+        "operador": "TUB",
+        "bilhetes": {
+          "Digital, 1 coroa": 75,
+          "Digital, 2 coroas": 150,
+          "A bordo, 1 coroa": 155,
+          "A bordo, 2 coroas": 200
+        },
+        "mensais": {
+          "1 coroa": 1200,
+          "2 coroas": 2400
+        },
+        "url": "https://tub.pt/templates/frontoffice/commerce/pdf/tarifario_2026.pdf"
+      }
+    }
+  },
+  "lazer": {
+    "celta": [
+      {
+        "ano": 2026,
+        "ida": 1675,
+        "idaVolta": 2680,
+        "url": "https://cp.pt/info/documents/d/cp/precos-celta-porto-vigo"
+      },
+      {
+        "ano": 2027,
+        "ida": 1755,
+        "idaVolta": 2810,
+        "url": "https://www.cp.pt/info/documents/20117/1040237/precos-celta-porto-vigo.pdf/f7c68016-1a50-aed4-f1be-886290249f26?download=true&t=1797585177835&version=1.0#page=1"
+      }
+    ],
+    "pena": {
+      "adulto": 2000,
+      "idades": [
+        18,
+        64
+      ],
+      "url": "https://www.parquesdesintra.pt/pt/planear-a-visita/horarios-e-precos/"
+    },
+    "carcavelos": "https://www.visitportugal.com/pt-pt/content/praia-de-carcavelos",
+    "bomJesus": "https://www.visitportugal.com/pt-pt/node/137245/1000",
+    "serra": "https://www.visitportugal.com/pt-pt/node/195126"
+  }
+}

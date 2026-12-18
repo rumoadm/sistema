@@ -3,31 +3,18 @@ import { Link } from 'react-router-dom'
 import { IconChevron, IconCifrao, IconEye, IconEyeOff } from '../../components/Icons'
 import { financePace } from '../action/plan'
 import { DEPOSIT_ORIGINS } from '../help/extraIncomeData'
-import { readFinanceHidden, subscribeFinanceHidden, writeFinanceHidden } from '../../lib/financePrivacy'
+import {
+  formatMoneyInput,
+  parseMoneyDigits,
+  readFinanceHidden,
+  revealFinanceValues,
+  SHOW_VALUES_TO_EDIT,
+  showMoneyBrl,
+  subscribeFinanceHidden,
+  writeFinanceHidden,
+} from '../../lib/financePrivacy'
 import { saveFinance } from '../../lib/session'
 import { useSession } from '../../app/useSession.jsx'
-
-const money = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-  maximumFractionDigits: 0,
-})
-
-function parseMoney(value) {
-  const digits = String(value || '').replace(/\D/g, '')
-  if (!digits) return 0
-  return Number(digits)
-}
-
-function formatInput(value) {
-  if (!value && value !== 0) return ''
-  return money.format(Number(value)).replace(/\s/g, ' ')
-}
-
-function showMoney(value, hidden) {
-  if (hidden) return 'R$ ••••'
-  return money.format(value)
-}
 
 export function FinanceCard({ finance }) {
   const user = useSession()
@@ -50,10 +37,14 @@ export function FinanceCard({ finance }) {
     writeFinanceHidden(next)
   }
 
+  function showValues() {
+    revealFinanceValues(setHidden)
+  }
+
   async function addDeposit(event) {
     event.preventDefault()
     if (!current) return
-    const amount = parseMoney(deposit)
+    const amount = parseMoneyDigits(deposit)
     if (!amount) {
       setError('Digite quanto você guardou.')
       return
@@ -133,54 +124,67 @@ export function FinanceCard({ finance }) {
             <span />
           </div>
           <p className="dash-finance-percent">
-            {progress}% · {showMoney(current.saved, hidden)} de {showMoney(current.goal, hidden)}
+            {progress}% · {showMoneyBrl(current.saved, hidden)} de {showMoneyBrl(current.goal, hidden)}
           </p>
           <dl className="dash-finance-stats">
             <div>
               <dt>Falta</dt>
-              <dd>{showMoney(missing, hidden)}</dd>
+              <dd>{showMoneyBrl(missing, hidden)}</dd>
             </div>
             <div>
               <dt>Por mês</dt>
-              <dd>{current.monthly ? showMoney(current.monthly, hidden) : '—'}</dd>
+              <dd>{current.monthly ? showMoneyBrl(current.monthly, hidden) : '—'}</dd>
             </div>
           </dl>
-          {pace?.tight && pace.neededMonthly ? (
+          {pace?.tight && !hidden && pace.neededMonthly ? (
             <p className="reserva-pace is-tight">
               No ritmo atual a meta não cabe no prazo da mudança. Precisaria de cerca de{' '}
-              {showMoney(pace.neededMonthly, hidden)}/mês.{' '}
+              {showMoneyBrl(pace.neededMonthly, false)}/mês.{' '}
+              <Link to="/ajuda/renda">Juntar mais</Link>
+            </p>
+          ) : pace?.tight && hidden ? (
+            <p className="reserva-pace is-tight">
+              No ritmo atual a meta não cabe no prazo da mudança.{' '}
               <Link to="/ajuda/renda">Juntar mais</Link>
             </p>
           ) : pace?.monthsNeeded != null && pace.monthsNeeded > 0 ? (
-            <p className="reserva-pace">Cerca de {pace.monthsNeeded} {pace.monthsNeeded === 1 ? 'mês' : 'meses'} neste ritmo.</p>
+            <p className="reserva-pace">
+              Cerca de {pace.monthsNeeded} {pace.monthsNeeded === 1 ? 'mês' : 'meses'} neste ritmo.
+            </p>
           ) : null}
-          <form className="dash-finance-deposit" onSubmit={addDeposit}>
-            <label>
-              Guardei este mês
-              <input
-                inputMode="numeric"
-                value={deposit ? formatInput(deposit) : ''}
-                onChange={(event) => setDeposit(String(parseMoney(event.target.value) || ''))}
-                placeholder={current.monthly ? formatInput(current.monthly) : 'R$ 0'}
-              />
-            </label>
-            <label className="dash-finance-origin">
-              Origem
-              <select value={origin} onChange={(event) => setOrigin(event.target.value)}>
-                {DEPOSIT_ORIGINS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" className="btn" disabled={busy || !parseMoney(deposit)}>
-              Somar
+          {hidden ? (
+            <button type="button" className="btn ghost" onClick={showValues}>
+              {SHOW_VALUES_TO_EDIT}
             </button>
-          </form>
+          ) : (
+            <form className="dash-finance-deposit" onSubmit={addDeposit}>
+              <label>
+                Guardei este mês
+                <input
+                  inputMode="numeric"
+                  value={deposit ? formatMoneyInput(deposit) : ''}
+                  onChange={(event) => setDeposit(String(parseMoneyDigits(event.target.value) || ''))}
+                  placeholder="R$ 0"
+                />
+              </label>
+              <label className="dash-finance-origin">
+                Origem
+                <select value={origin} onChange={(event) => setOrigin(event.target.value)}>
+                  {DEPOSIT_ORIGINS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="btn" disabled={busy || !parseMoneyDigits(deposit)}>
+                Somar
+              </button>
+            </form>
+          )}
           {lastDeposit ? (
             <p className="reserva-undo">
-              Somou {showMoney(lastDeposit.amount, hidden)}.{' '}
+              Somou {showMoneyBrl(lastDeposit.amount, hidden)}.{' '}
               <button type="button" disabled={busy} onClick={undoDeposit}>
                 Desfazer
               </button>

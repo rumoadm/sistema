@@ -384,7 +384,6 @@ export async function saveFinance({
           ...(current.plan.actionChecks || {}),
           'reserva-meta': true,
           'reserva-saldo': true,
-          meios: true,
           ...(finance.monthly > 0 ? { 'reserva-mensal': true } : {}),
         },
       }

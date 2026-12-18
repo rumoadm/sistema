@@ -1538,6 +1538,16 @@ dialog.dash-dialog::backdrop {
   border: 1px solid var(--line);
 }
 
+.dash-reserva-stage-lines {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 .dash-finance-lead {
   margin: 0;
   color: var(--muted);
