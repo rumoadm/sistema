@@ -11,7 +11,8 @@ export function firstName(name) {
 export function greeting(name) {
   const hour = new Date().getHours()
   const hello = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
-  return `${hello}, ${firstName(name)}`
+  const first = firstName(name)
+  return first ? `${hello}, ${first}` : hello
 }
 
 export function reviewedOn(iso) {

@@ -528,18 +528,59 @@
   line-height: 1.45;
 }
 
+.gig-signup-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.gig-signup-btn {
+  justify-content: center;
+  width: 100%;
+}
+
+.gig-signup-obs {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.gig-steps-lead {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .gig-checklist {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 10px;
+  counter-reset: none;
+}
+
+.gig-checklist > li {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.gig-checklist > li.is-done {
+  border-color: color-mix(in srgb, var(--menta) 40%, var(--line));
+  background: color-mix(in srgb, var(--menta) 10%, var(--card));
 }
 
 .gig-check {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   color: var(--ink);
   font-size: 14px;
   line-height: 1.4;
@@ -547,8 +588,36 @@
 }
 
 .gig-check input {
-  margin-top: 3px;
+  margin-top: 4px;
   flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+.gig-check-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gig-check-num {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gig-check-copy strong {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.gig-check-detail {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .gig-sell-car-note {

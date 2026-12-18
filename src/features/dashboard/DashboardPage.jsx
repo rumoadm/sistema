@@ -130,7 +130,7 @@ export function DashboardPage() {
           <p className="eyebrow">
             Meu plano <span aria-hidden="true">/</span> {country.name}
           </p>
-          <h1>{greeting(user.name)}!</h1>
+          <h1>{greeting(user.intake?.answers?.name || user.name)}!</h1>
           <Link className="btn ghost dash-adjust" to={`/paises/${country.code}?editar=1`}>
             <IconGear />
             Ajustar respostas
@@ -349,7 +349,8 @@ export function DashboardPage() {
       ) : null}
 
       <p className="notice">
-        O Rumo organiza o seu plano. Não promete visto e não substitui um advogado.
+        O Rumo ajuda você a se organizar. A decisão cabe às autoridades. O plano não garante visto ou
+        emprego e não substitui orientação jurídica.
         {path?.official?.url ? (
           <>
             {' '}
@@ -371,9 +372,14 @@ function sustainLabel(id) {
     {
       remoto: 'Trabalho remoto',
       emprego: 'Busca de emprego',
+      contrato: 'Contrato ou proposta',
+      independente: 'Serviços por conta própria',
       empreender: 'Empreender',
       indeciso: 'Ainda decidindo a rota',
+      outro: 'Ainda decidindo a rota',
       estudo: 'Estudo',
+      rendimentos: 'Rendimentos próprios',
+      familia: 'Família',
     }[id] || ''
   )
 }

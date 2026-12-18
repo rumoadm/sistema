@@ -1,8 +1,13 @@
 const sustainTitle = {
   emprego: 'Busca de emprego',
+  contrato: 'Contrato ou proposta',
   remoto: 'Trabalho remoto',
+  independente: 'Serviços por conta própria',
   empreender: 'Empreender',
   estudo: 'Estudo',
+  rendimentos: 'Rendimentos próprios',
+  familia: 'Família',
+  outro: 'Ainda decidindo a rota',
   indeciso: 'Ainda decidindo a rota',
 }
 
@@ -34,25 +39,25 @@ export function workHelp(answers = {}, country = null, destinationCity = null) {
         ? `Busca de emprego em ${countryName}: ${job}`
         : `Montar a busca de emprego em ${countryName}`,
       lead: job
-        ? `Você marcou que vai procurar emprego na área de ${job}. Use este espaço para organizar a candidatura enquanto os documentos avançam.`
-        : `Você vai procurar emprego em ${countryName}, mas ainda não fechou a área. Comece pelo essencial e refine o alvo.`,
+        ? `Comece as candidaturas no Brasil na área de ${job}. Pergunte se a empresa aceita candidatos que ainda moram fora e qual documento poderá emitir. Uma oferta não garante o visto.`
+        : `Comece as candidaturas no Brasil. Pergunte se a empresa aceita candidatos que ainda moram fora de ${countryName} e qual documento poderá emitir. Uma oferta não garante o visto.`,
       sections: [
         {
           title: 'Por onde começar',
           paragraphs: [
-            'Trate a busca como um projeto paralelo ao visto: CV pronto, lista de empresas e ritmo semanal de candidaturas.',
-            job
-              ? `Foque vagas de ${job}. No LinkedIn e nos portais, use o mesmo termo em português de Portugal e, se souber, em inglês.`
-              : 'Escolha 1 ou 2 áreas realistas e anote 10 empresas-alvo antes de espalhar o CV.',
-            cityHint,
+            job ? `Escolher funções em ${job}.` : 'Escolher funções na sua área.',
+            'Atualizar currículo e portfólio.',
+            cityName ? `Procurar vagas em ${cityName} e arredores.` : 'Procurar vagas e arredores.',
+            'Registrar candidatura e retorno.',
+            'Conferir a proposta — sem tratar oferta como garantia de visto.',
           ].filter(Boolean),
         },
         {
-          title: 'CV e perfil',
+          title: 'Currículo e perfil',
           paragraphs: [
-            'CV curto (1–2 páginas), com datas claras e resultados. Em Portugal, foto é opcional; o importante é legibilidade.',
+            'Currículo curto (1–2 páginas), com datas claras e resultados. Em Portugal, foto é opcional; o importante é legibilidade.',
             'LinkedIn com localização do destino (ou “Open to work” para o país) e resumo em português europeu se possível.',
-            'Guarde PDF do CV e uma versão em inglês se a área for internacional.',
+            'Guarde o PDF do currículo e uma versão em inglês se a área for internacional.',
           ],
         },
         {
@@ -62,7 +67,7 @@ export function workHelp(answers = {}, country = null, destinationCity = null) {
                 cityHint,
                 'IEFP (vagas para países terceiros): ofertas de empresas em Portugal que aceitam candidatura de quem ainda mora fora.',
                 'EURES: rede europeia de emprego — útil para ver o mercado e condições de vida/trabalho.',
-                'LinkedIn, Indeed.pt e sites das empresas. Prefira vagas com contrato ou promessa de contrato: isso amarra o visto de trabalho.',
+                'LinkedIn, Indeed.pt e sites das empresas. Prefira vagas com contrato ou promessa — e confirme a empresa por um canal independente antes de enviar documentos.',
               ].filter(Boolean)
             : [
                 `Use portais locais de ${countryName} e LinkedIn.`,
@@ -75,12 +80,12 @@ export function workHelp(answers = {}, country = null, destinationCity = null) {
           paragraphs: [
             'Segunda: 5 vagas novas alinhadas à área.',
             'Meio da semana: 3 candidaturas com carta curta personalizada.',
-            'Sexta: anote respostas e ajuste o CV se ninguém responder.',
+            'Sexta: anote respostas e ajuste o currículo se ninguém responder.',
           ],
         },
       ],
       actions: [
-        job ? `Reescreva o CV destacando experiência em ${job}.` : 'Defina a área-alvo em uma frase.',
+        job ? `Reescreva o currículo destacando experiência em ${job}.` : 'Defina a área-alvo em uma frase.',
         'Crie ou atualize o LinkedIn com o destino no perfil.',
         portugal
           ? 'Abra as vagas do IEFP para países terceiros e candidate-se às que couberem.'

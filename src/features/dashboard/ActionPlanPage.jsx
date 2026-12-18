@@ -4,12 +4,81 @@ import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
 import { IconChevron } from '../../components/Icons'
 import { toggleActionStep } from '../../lib/session'
-import { buildPlan, financeSummary, isIntakeReady, planStages, withActionChecks } from '../action/plan'
+import {
+  buildPlan,
+  financeSummary,
+  isIntakeReady,
+  planBuckets,
+  planStages,
+  ticketPendingAlert,
+  withActionChecks,
+} from '../action/plan'
 import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
 
 function stampNow() {
   return new Date()
+}
+
+function StepList({ items, nextId, stageTitleById, onOpen, emptyLabel }) {
+  if (!items?.length) {
+    return emptyLabel ? <p className="dash-bucket-empty">{emptyLabel}</p> : null
+  }
+  return (
+    <ol className="dash-steps">
+      {items.map((item) => {
+        const isNext = item.id === nextId && !item.done
+        return (
+          <li key={item.id}>
+            <button
+              type="button"
+              className={['dash-step', item.done ? 'is-done' : '', isNext ? 'is-next' : '']
+                .filter(Boolean)
+                .join(' ')}
+              onClick={() =>
+                onOpen({
+                  step: item,
+                  stageId: item.stageId,
+                  stageTitle: stageTitleById[item.stageId] || '',
+                })
+              }
+            >
+              <span className="dash-step-mark" aria-hidden="true">
+                {item.done ? (
+                  <svg viewBox="0 0 12 12" width="12" height="12">
+                    <path
+                      d="M2.5 6.2 5 8.7 9.5 3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : null}
+              </span>
+              <span className="dash-step-copy">
+                {isNext ? <span className="dash-step-badge">Fazer agora</span> : null}
+                {item.waitUntil ? (
+                  <span className="dash-step-badge dash-step-badge-wait">Espere</span>
+                ) : null}
+                <h4>{item.title}</h4>
+                <p>{item.detail}</p>
+                {item.waitUntil ? (
+                  <p className="dash-step-wait">
+                    Espere até {item.waitUntil}. {item.waitHow}
+                  </p>
+                ) : null}
+              </span>
+              <span className="dash-step-go" aria-hidden="true">
+                <IconChevron />
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ol>
+  )
 }
 
 export function ActionPlanPage() {
@@ -18,12 +87,15 @@ export function ActionPlanPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [help, setHelp] = useState(null)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
+  const answers = user.intake?.answers || {}
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action) : []
+  const buckets = action ? planBuckets(action, answers) : { now: [], advance: [], wait: [] }
+  const ticketAlert = action ? ticketPendingAlert(answers, action.steps) : null
   const parallelMode = searchParams.get('modo') === 'paralelo'
-  const nextId = action?.steps?.find((step) => !step.done)?.id
+  const nextId = buckets.now[0]?.id || action?.steps?.find((step) => !step.done)?.id
   const nextStageId = stages.find((stage) => stage.steps.some((step) => step.id === nextId))?.id
   const parallelStageId =
     stages.find(
@@ -32,33 +104,39 @@ export function ActionPlanPage() {
     stages.find((stage) => stage.steps.some((step) => !step.done && step.id !== nextId))?.id ||
     null
   const requested = searchParams.get('etapa')
+  const showByStage = Boolean(requested) || parallelMode
   const activeStage =
     (requested && stages.some((stage) => stage.id === requested) && requested) ||
     (parallelMode && parallelStageId) ||
-    stages.find((stage) => stage.steps.some((step) => !step.done))?.id ||
-    stages[0]?.id ||
     null
-  const finance = financeSummary(user.intake?.answers || {})
+  const finance = financeSummary(answers)
   const active = stages.find((stage) => stage.id === activeStage) || null
+  const stageTitleById = Object.fromEntries(stages.map((stage) => [stage.id, stage.title]))
 
   const doneCount = action?.steps?.filter((step) => step.done).length || 0
   const totalCount = action?.steps?.length || 0
 
   function setStage(stageId) {
     const nextParams = {}
-    if (stageId && stageId !== stages[0]?.id) nextParams.etapa = stageId
+    if (stageId) nextParams.etapa = stageId
+    if (parallelMode) nextParams.modo = 'paralelo'
+    setSearchParams(nextParams)
+  }
+
+  function clearStageFilter() {
+    const nextParams = {}
     if (parallelMode) nextParams.modo = 'paralelo'
     setSearchParams(nextParams)
   }
 
   useEffect(() => {
-    document.title = 'Plano de ação · Rumo'
+    document.title = 'Seu plano de mudança · Rumo'
   }, [])
 
   if (!country || !stages.length) {
     return (
       <div className="page dash">
-        <p className="eyebrow">Plano de ação</p>
+        <p className="eyebrow">Seu plano de mudança</p>
         <h1>Ainda não está pronto</h1>
         <p className="lead">Responda o formulário do destino para montar as etapas.</p>
         <Link className="btn" to="/plano">
@@ -68,17 +146,35 @@ export function ActionPlanPage() {
     )
   }
 
+  const taggedBuckets = {
+    now: buckets.now.map((step) => ({
+      ...step,
+      stageId: stages.find((stage) => stage.steps.some((s) => s.id === step.id))?.id,
+    })),
+    advance: buckets.advance.map((step) => ({
+      ...step,
+      stageId: stages.find((stage) => stage.steps.some((s) => s.id === step.id))?.id,
+    })),
+    wait: buckets.wait.map((step) => ({
+      ...step,
+      stageId: stages.find((stage) => stage.steps.some((s) => s.id === step.id))?.id,
+    })),
+  }
+
   return (
     <div className="page dash">
       <header className="dash-hero-copy">
         <p className="eyebrow">
           Meu plano <span aria-hidden="true">/</span> {country.name}
         </p>
-        <h1>{parallelMode ? 'Em paralelo' : 'Plano de ação'}</h1>
+        <h1>{parallelMode ? 'Em paralelo' : 'Seu plano de mudança'}</h1>
         <p className="lead">
           {parallelMode
             ? 'Enquanto o próximo passo anda, adiante outras etapas do plano.'
-            : `${doneCount} de ${totalCount} tarefas · por etapas, na ordem do seu caso.`}
+            : 'Você pode cuidar dos documentos, procurar trabalho e juntar dinheiro ao mesmo tempo. Toque em uma tarefa para ver como fazer.'}
+        </p>
+        <p className="dash-progress-once" aria-live="polite">
+          {doneCount} de {totalCount} tarefas concluídas
         </p>
         {parallelMode ? (
           <p className="dash-parallel-note">
@@ -88,13 +184,48 @@ export function ActionPlanPage() {
         ) : null}
       </header>
 
-      <section className="dash-board" aria-label="Plano de ação completo">
+      {ticketAlert ? (
+        <section className="dash-ticket-alert" aria-label="Passagem e documentos pendentes">
+          <p>{ticketAlert.text}</p>
+          {ticketAlert.askVisa ? (
+            <p className="dash-ticket-ask">Você já tem um visto para esta viagem?</p>
+          ) : null}
+          <div className="dash-ticket-actions">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                const step = action.steps.find((s) => s.id === 'certidao' || s.id === 'passaporte')
+                if (step) {
+                  setHelp({
+                    step,
+                    stageId: 'docs',
+                    stageTitle: stageTitleById.docs,
+                  })
+                }
+              }}
+            >
+              Conferir meus documentos
+            </button>
+            <Link className="btn ghost" to="/ajuda/passagens">
+              Ver regras da passagem
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="dash-board" aria-label="Seu plano de mudança">
         <div className="dash-board-head">
-          <h2>Etapas</h2>
-          <p>
-            {doneCount} de {totalCount} tarefas
-          </p>
+          <h2>{showByStage ? 'Etapas' : 'Por prioridade'}</h2>
+          {showByStage ? (
+            <button type="button" className="dash-linkish" onClick={clearStageFilter}>
+              Ver por prioridade
+            </button>
+          ) : (
+            <p>Progresso exibido uma única vez acima</p>
+          )}
         </div>
+
         <div className="dash-stage-tabs" role="tablist" aria-label="Etapas">
           {stages.map((stage) => {
             const done = stage.steps.filter((step) => step.done).length
@@ -118,7 +249,7 @@ export function ActionPlanPage() {
           })}
         </div>
 
-        {active ? (
+        {showByStage && active ? (
           <div className="dash-stage-panel" role="tabpanel">
             {active.id === 'reserva' && finance.length ? (
               <div className="dash-finance" aria-label="Resumo financeiro">
@@ -133,57 +264,70 @@ export function ActionPlanPage() {
                 </dl>
               </div>
             ) : null}
-            <ol className="dash-steps">
-              {active.steps.map((item) => {
-                const isNext = item.id === nextId && !item.done
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className={['dash-step', item.done ? 'is-done' : '', isNext ? 'is-next' : '']
-                        .filter(Boolean)
-                        .join(' ')}
-                      onClick={() => setHelp({ step: item, stageId: active.id, stageTitle: active.title })}
-                    >
-                      <span className="dash-step-mark" aria-hidden="true">
-                        {item.done ? (
-                          <svg viewBox="0 0 12 12" width="12" height="12">
-                            <path
-                              d="M2.5 6.2 5 8.7 9.5 3.5"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        ) : null}
-                      </span>
-                      <span className="dash-step-copy">
-                        {isNext ? <span className="dash-step-badge">Próximo passo</span> : null}
-                        <h4>{item.title}</h4>
-                        <p>{item.detail}</p>
-                      </span>
-                      <span className="dash-step-go" aria-hidden="true">
-                        <IconChevron />
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ol>
+            <StepList
+              items={active.steps.map((step) => ({ ...step, stageId: active.id }))}
+              nextId={nextId}
+              stageTitleById={stageTitleById}
+              onOpen={setHelp}
+            />
           </div>
-        ) : null}
+        ) : (
+          <div className="dash-priority-panels">
+            <section className="dash-bucket" aria-labelledby="bucket-now">
+              <h3 id="bucket-now">Para fazer agora</h3>
+              <p className="dash-bucket-lead">Comece por uma ação concreta.</p>
+              <StepList
+                items={taggedBuckets.now}
+                nextId={nextId}
+                stageTitleById={stageTitleById}
+                onOpen={setHelp}
+                emptyLabel="Nenhuma tarefa imediata aberta."
+              />
+            </section>
+
+            <section className="dash-bucket" aria-labelledby="bucket-advance">
+              <h3 id="bucket-advance">Pode adiantar</h3>
+              <p className="dash-bucket-lead">
+                Dá para avançar em paralelo, sem esperar o próximo documento.
+              </p>
+              <StepList
+                items={taggedBuckets.advance}
+                nextId={nextId}
+                stageTitleById={stageTitleById}
+                onOpen={setHelp}
+                emptyLabel="Nada para adiantar neste momento."
+              />
+            </section>
+
+            {taggedBuckets.wait.length ? (
+              <section className="dash-bucket dash-bucket-wait" aria-labelledby="bucket-wait">
+                <h3 id="bucket-wait">Espere até a condição indicada</h3>
+                <p className="dash-bucket-lead">
+                  Cada item diz o que falta e como avançar. Isso não impede a busca de emprego.
+                </p>
+                <StepList
+                  items={taggedBuckets.wait}
+                  nextId={nextId}
+                  stageTitleById={stageTitleById}
+                  onOpen={setHelp}
+                />
+              </section>
+            ) : null}
+          </div>
+        )}
       </section>
 
       {help ? (
         <StepHelpDialog
           key={help.step.id}
           step={help.step}
-          answers={user.intake?.answers || {}}
+          answers={answers}
           country={country}
           stageId={help.stageId}
           stageTitle={help.stageTitle}
+          showStageLink={Boolean(
+            help.stageId && showByStage && help.stageId !== activeStage,
+          )}
           onClose={() => setHelp(null)}
           onDone={async () => {
             await toggleActionStep(help.step.id, Boolean(help.step.done))

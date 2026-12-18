@@ -32,11 +32,26 @@ export const TRABALHOS_EXTRAS = [
       },
     ],
     passo_a_passo: [
-      'Conferir se a CNH tem EAR (se não tiver, pedir a inclusão no Detran, que costuma exigir exame e taxa)',
-      'Conferir o ano mínimo do carro na página da sua cidade',
-      'Fazer o cadastro no app e enviar fotos dos documentos originais (sem cópia, com os 4 cantos visíveis)',
-      'Aguardar a aprovação (pode levar alguns dias úteis)',
-      'Antes de rodar: anotar quanto gasta de combustível por km para saber o que sobra',
+      {
+        titulo: 'Conferir a EAR na CNH',
+        detalhe: 'Se não tiver, peça a inclusão no Detran (costuma exigir exame e taxa). Permissão Para Dirigir não vale.',
+      },
+      {
+        titulo: 'Conferir o ano mínimo do carro',
+        detalhe: 'Veja na página da Uber ou 99 da sua cidade antes de se cadastrar.',
+      },
+      {
+        titulo: 'Cadastrar no app',
+        detalhe: 'Envie fotos dos documentos originais, sem cópia, com os 4 cantos visíveis.',
+      },
+      {
+        titulo: 'Aguardar a aprovação',
+        detalhe: 'Pode levar alguns dias úteis.',
+      },
+      {
+        titulo: 'Anotar o gasto de combustível',
+        detalhe: 'Antes de rodar, anote quanto gasta por km para saber o que sobra.',
+      },
     ],
     custos_e_cuidados: [
       'Combustível, manutenção, pneus e desvalorização do carro',
@@ -88,12 +103,30 @@ export const TRABALHOS_EXTRAS = [
       },
     ],
     passo_a_passo: [
-      'Escolher o modal (bike é o jeito mais barato de começar)',
-      'Baixar o app de entregador e fazer o cadastro',
-      'Enviar documentos',
-      'Comprar ou conseguir a bag',
-      'Fazer as primeiras entregas em horários de pico (almoço e jantar) perto de casa',
-      'Avaliar depois de 2 semanas se compensa',
+      {
+        titulo: 'Escolher o modal',
+        detalhe: 'Bike é o jeito mais barato de começar; moto ou carro também entram.',
+      },
+      {
+        titulo: 'Baixar o app e cadastrar',
+        detalhe: 'Use o app de entregador da plataforma que escolher.',
+      },
+      {
+        titulo: 'Enviar documentos',
+        detalhe: 'Foto, CPF e, se for veículo, CNH e documento do veículo.',
+      },
+      {
+        titulo: 'Conseguir a bag térmica',
+        detalhe: 'Costuma ser vendida na loja do entregador.',
+      },
+      {
+        titulo: 'Fazer as primeiras entregas',
+        detalhe: 'Prefira horários de pico (almoço e jantar) perto de casa.',
+      },
+      {
+        titulo: 'Avaliar em 2 semanas',
+        detalhe: 'Veja se o ritmo e o custo compensam para você.',
+      },
     ],
     custos_e_cuidados: [
       'Combustível ou desgaste da bike, manutenção, tempo ocioso entre pedidos, taxa da plataforma',
@@ -140,11 +173,26 @@ export const TRABALHOS_EXTRAS = [
       },
     ],
     passo_a_passo: [
-      'Montar um mini-currículo de uma página com disponibilidade',
-      'Cadastrar-se em 1 app e no Indeed',
-      'Ligar ou mandar mensagem para 5 buffets da região',
-      'Ter a roupa social pronta',
-      'No primeiro evento, chegar cedo e pedir para entrar na lista fixa de extras',
+      {
+        titulo: 'Montar um mini-currículo',
+        detalhe: 'Uma página, com sua disponibilidade de fins de semana e noites.',
+      },
+      {
+        titulo: 'Cadastrar em 1 app e no Indeed',
+        detalhe: 'Comece por um canal e busque “freelancer eventos” + sua cidade.',
+      },
+      {
+        titulo: 'Falar com 5 buffets da região',
+        detalhe: 'Ligue ou mande mensagem pedindo para entrar na lista de extras.',
+      },
+      {
+        titulo: 'Separar a roupa social',
+        detalhe: 'Preta é a mais pedida.',
+      },
+      {
+        titulo: 'No primeiro evento, chegar cedo',
+        detalhe: 'Peça para entrar na lista fixa de extras.',
+      },
     ],
     custos_e_cuidados: [
       'Deslocamento (muitas vezes à noite), alimentação, espera entre turnos',
@@ -184,11 +232,26 @@ export const TRABALHOS_EXTRAS = [
       },
     ],
     passo_a_passo: [
-      'Decidir quais serviços vai oferecer (hospedagem, creche, visita, passeio)',
-      'Fazer o cadastro com fotos reais da casa',
-      'Fazer o treinamento da plataforma',
-      'Pedir aos primeiros clientes que deixem avaliação',
-      'Sempre conhecer o pet antes do primeiro serviço',
+      {
+        titulo: 'Escolher os serviços',
+        detalhe: 'Hospedagem, creche, visita ou passeio.',
+      },
+      {
+        titulo: 'Cadastrar com fotos reais',
+        detalhe: 'Mostre a casa como ela é — isso pesa na aprovação.',
+      },
+      {
+        titulo: 'Fazer o treinamento da plataforma',
+        detalhe: 'Conclua o que a DogHero/Petlove pedir no cadastro.',
+      },
+      {
+        titulo: 'Pedir avaliação aos primeiros clientes',
+        detalhe: 'Avaliações ajudam a aparecer nas buscas.',
+      },
+      {
+        titulo: 'Conhecer o pet antes',
+        detalhe: 'Sempre combine um encontro antes do primeiro serviço.',
+      },
     ],
     custos_e_cuidados: [
       'Tempo fixo no calendário',
@@ -233,11 +296,26 @@ export const TRABALHOS_EXTRAS = [
       },
     ],
     passo_a_passo: [
-      'Treinar montando móveis da família ou de conhecidos e tirar fotos',
-      'Montar o kit básico de ferramentas',
-      'Criar o perfil com fotos dos trabalhos',
-      'Definir o preço por peça antes de aceitar',
-      'Pedir avaliação a cada cliente',
+      {
+        titulo: 'Treinar com móveis de conhecidos',
+        detalhe: 'Tire fotos dos trabalhos para o perfil.',
+      },
+      {
+        titulo: 'Montar o kit de ferramentas',
+        detalhe: 'Parafusadeira, chaves, trena, nível e martelo de borracha.',
+      },
+      {
+        titulo: 'Criar o perfil na plataforma',
+        detalhe: 'Use fotos reais dos móveis que você montou.',
+      },
+      {
+        titulo: 'Definir o preço por peça',
+        detalhe: 'Combine o valor antes de aceitar o pedido.',
+      },
+      {
+        titulo: 'Pedir avaliação a cada cliente',
+        detalhe: 'Isso fortalece o perfil nas próximas buscas.',
+      },
     ],
     custos_e_cuidados: [
       'Custo para liberar contatos nas plataformas, deslocamento, tempo por peça, desgaste das ferramentas',
@@ -288,11 +366,26 @@ export const TRABALHOS_EXTRAS = [
       },
     ],
     passo_a_passo: [
-      'Escolher 1 matéria e o público (ex.: reforço do ensino fundamental, inglês para adultos, português para estrangeiros)',
-      'Criar perfil com foto boa e descrição clara',
-      'Oferecer uma primeira aula experimental',
-      'Pedir avaliação',
-      'Montar uma agenda fixa semanal',
+      {
+        titulo: 'Escolher 1 matéria e o público',
+        detalhe: 'Ex.: reforço escolar, inglês para adultos ou português para estrangeiros.',
+      },
+      {
+        titulo: 'Criar o perfil',
+        detalhe: 'Foto boa e descrição clara do que você ensina.',
+      },
+      {
+        titulo: 'Oferecer uma aula experimental',
+        detalhe: 'Ajuda a converter o primeiro aluno.',
+      },
+      {
+        titulo: 'Pedir avaliação',
+        detalhe: 'Peça depois da primeira aula.',
+      },
+      {
+        titulo: 'Montar uma agenda semanal',
+        detalhe: 'Horários fixos facilitam a rotina até a ida.',
+      },
     ],
     custos_e_cuidados: [
       'Tempo de preparo de aula',

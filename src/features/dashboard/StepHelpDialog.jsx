@@ -27,6 +27,21 @@ function HelpFaq({ faqs }) {
                 ))}
               </ol>
             ) : null}
+            {faq.links?.length
+              ? faq.links.map((link) =>
+                  link.internal ? (
+                    <p key={link.url}>
+                      <Link to={link.url}>{link.label}</Link>
+                    </p>
+                  ) : (
+                    <p key={link.url}>
+                      <a href={link.url} target="_blank" rel="noopener noreferrer">
+                        {link.label}
+                      </a>
+                    </p>
+                  ),
+                )
+              : null}
           </div>
         </details>
       ))}
@@ -37,41 +52,77 @@ function HelpFaq({ faqs }) {
 function HelpVideos({ videos }) {
   if (!videos?.length) return null
   return (
-    <section className="dash-help-section dash-help-video-first" aria-label="Vídeo">
-      <ul className="dash-help-videos">
-        {videos.map((video) => {
-          const embedId = video.embed || youtubeId(video.url)
-          return (
-            <li key={video.url}>
-              {embedId ? (
-                <div className="dash-help-embed">
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${embedId}`}
-                    title={video.title}
-                    loading="lazy"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                    referrerPolicy="strict-origin-when-cross-origin"
-                  />
-                </div>
-              ) : null}
-              <a href={video.url} target="_blank" rel="noopener noreferrer">
-                {video.title}
-              </a>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+    <details className="dash-help-faq dash-help-video-optional">
+      <summary>Vídeo opcional</summary>
+      <div className="dash-help-faq-body">
+        <ul className="dash-help-videos">
+          {videos.map((video) => {
+            const embedId = video.embed || youtubeId(video.url)
+            return (
+              <li key={video.url}>
+                {embedId ? (
+                  <div className="dash-help-embed">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${embedId}`}
+                      title={video.title}
+                      loading="lazy"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                  </div>
+                ) : null}
+                <a href={video.url} target="_blank" rel="noopener noreferrer">
+                  {video.title}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </details>
   )
 }
 
-export function StepHelpDialog({ step, answers, country, stageId, stageTitle, onClose, onDone }) {
+function PrimaryCta({ action, onNavigate }) {
+  if (!action?.label || !action?.url) return null
+  if (action.internal) {
+    return (
+      <Link className="btn dash-help-primary" to={action.url} onClick={onNavigate}>
+        {action.label}
+      </Link>
+    )
+  }
+  return (
+    <a
+      className="btn dash-help-primary"
+      href={action.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onNavigate}
+    >
+      {action.label}
+    </a>
+  )
+}
+
+export function StepHelpDialog({
+  step,
+  answers,
+  country,
+  stageId,
+  stageTitle,
+  showStageLink = false,
+  onClose,
+  onDone,
+}) {
   const ref = useRef(null)
   const closeRef = useRef(onClose)
   const [busy, setBusy] = useState(false)
   const help = stepHelp(step, answers, country)
   const hasFaqs = Boolean(help?.faqs?.length)
+  const doneLabel = help?.doneLabel || (step.done ? 'Desmarcar' : 'Concluir tarefa')
+  const primary = help?.primaryAction || help?.links?.[0] || null
 
   useEffect(() => {
     closeRef.current = onClose
@@ -112,11 +163,14 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
           <path d="M2 2l8 8M10 2 2 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       </button>
-      <p className="eyebrow">{stageTitle || 'Ajuda do passo'}</p>
+      <p className="eyebrow">O que fazer agora{stageTitle ? ` · ${stageTitle}` : ''}</p>
       <h2 id="step-help-title">{step.title}</h2>
       {help?.why ? <p className="dash-dialog-lead">{help.why}</p> : null}
 
-      <HelpVideos videos={help?.videos} />
+      <div className="dash-help-cta-row">
+        <PrimaryCta action={primary} onNavigate={() => {}} />
+        {help?.linkKind && primary ? <p className="dash-help-link-kind">{help.linkKind}</p> : null}
+      </div>
 
       {!hasFaqs && help?.intro ? <p className="dash-help-intro">{help.intro}</p> : null}
 
@@ -130,41 +184,62 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
             </span>
           </p>
           <p className="dash-help-office-address">{help.office.address}</p>
-          {help.office.hours ? <p className="dash-help-office-hours">{help.office.hours}</p> : null}
+          {help.office.hours ? (
+            <p className="dash-help-office-hours">{help.office.hours}</p>
+          ) : (
+            <p className="dash-help-office-hours">Confira o horário no agendamento</p>
+          )}
           {help.office.alternatives?.length ? (
-            <ul className="dash-help-office-alts">
-              {help.office.alternatives.map((alt) => (
-                <li key={`${alt.city}-${alt.name}`}>
-                  <strong>{alt.city}</strong> — {alt.address}
-                </li>
-              ))}
-            </ul>
+            <details className="dash-help-faq">
+              <summary>Outros postos</summary>
+              <ul className="dash-help-office-alts">
+                {help.office.alternatives.map((alt) => (
+                  <li key={`${alt.city}-${alt.name}`}>
+                    <strong>{alt.city}</strong> — {alt.address}
+                  </li>
+                ))}
+              </ul>
+            </details>
           ) : null}
         </section>
       ) : null}
 
       <HelpFaq faqs={help?.faqs} />
+      <HelpVideos videos={help?.videos} />
 
       {!hasFaqs && help?.sections?.length
         ? help.sections.map((section) => (
-            <section key={section.title} className="dash-help-section">
-              <h3>{section.title}</h3>
-              {section.paragraphs?.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </section>
+            <details key={section.title} className="dash-help-faq">
+              <summary>{section.title}</summary>
+              <div className="dash-help-faq-body">
+                {section.paragraphs?.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+            </details>
           ))
         : null}
 
       {!hasFaqs && help?.actions?.length ? (
-        <section className="dash-help-section">
-          <h3>Checklist rápido</h3>
-          <ol className="dash-help-actions">
-            {help.actions.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ol>
-        </section>
+        <details className="dash-help-faq" open>
+          <summary>Como fazer</summary>
+          <div className="dash-help-faq-body">
+            <ol className="dash-help-actions">
+              {help.actions.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ol>
+          </div>
+        </details>
+      ) : null}
+
+      {help?.copyModel ? (
+        <details className="dash-help-faq">
+          <summary>Modelo de mensagem</summary>
+          <div className="dash-help-faq-body">
+            <p className="dash-help-tip">{help.copyModel}</p>
+          </div>
+        </details>
       ) : null}
 
       {help?.tip ? <p className="dash-help-tip">{help.tip}</p> : null}
@@ -173,48 +248,49 @@ export function StepHelpDialog({ step, answers, country, stageId, stageTitle, on
         <section className="dash-help-section">
           <h3>Passagem comprada</h3>
           <p className="dash-help-intro">Se sim, informe a data da ida. A contagem regressiva atualiza na hora.</p>
-          <FlightTicketPrompt
-            ticket={answers?.ticket || ''}
-            moveDate={answers?.moveDate || ''}
-            compact
-          />
+          <FlightTicketPrompt ticket={answers?.ticket || ''} moveDate={answers?.moveDate || ''} compact />
         </section>
       ) : null}
 
-      {help?.links?.length ? (
-        <section className="dash-help-section">
-          <h3>Links oficiais</h3>
-          <ul className="dash-help-links">
-            {help.links.map((link) => (
-              <li key={link.url}>
-                {link.internal ? (
-                  <Link to={link.url} onClick={() => closeRef.current?.()}>
-                    {link.label}
-                  </Link>
-                ) : (
-                  <a href={link.url} target="_blank" rel="noopener noreferrer">
-                    {link.label}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {help?.links?.length && !primary ? (
+        <details className="dash-help-faq">
+          <summary>Onde resolver</summary>
+          <div className="dash-help-faq-body">
+            <ul className="dash-help-links">
+              {help.links.map((link) => (
+                <li key={link.url}>
+                  {link.internal ? (
+                    <Link to={link.url} onClick={() => closeRef.current?.()}>
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a href={link.url} target="_blank" rel="noopener noreferrer">
+                      {link.label}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
       ) : null}
 
       <div className="dash-dialog-actions">
         <button type="button" className="btn" disabled={busy} onClick={markDone}>
-          {step.done ? 'Desmarcar' : 'Marquei como feito'}
+          {step.done ? 'Desmarcar' : doneLabel}
         </button>
-        {stageId ? (
+        {showStageLink && stageId ? (
           <Link
             className="btn ghost"
             to={`/acao?etapa=${encodeURIComponent(stageId)}`}
             onClick={() => closeRef.current?.()}
           >
-            Ver etapa completa
+            Ver outras tarefas desta etapa
           </Link>
         ) : null}
+        <button type="button" className="btn ghost" onClick={() => closeRef.current?.()}>
+          Voltar à tarefa
+        </button>
       </div>
     </dialog>
   )

@@ -205,19 +205,28 @@
 
 .dash-next-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
   padding: 16px 18px 18px;
   border-top: 1px solid color-mix(in srgb, var(--on-accent) 16%, transparent);
 }
 
 .dash-next .btn {
   display: inline-flex;
+  flex: 1 1 0;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
   background: var(--on-accent);
   color: var(--accent);
+  font-size: 13px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .dash-next .btn:hover {
@@ -1103,6 +1112,123 @@ dialog.dash-dialog::backdrop {
 
 .dash-help-cards {
   margin: 0;
+}
+
+.dash-progress-once {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dash-parallel-note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 46ch;
+}
+
+.dash-ticket-alert {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--amanhecer) 55%, var(--line));
+  box-shadow: var(--shadow);
+}
+
+.dash-ticket-alert > p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.dash-ticket-ask {
+  color: var(--muted) !important;
+  font-size: 14px !important;
+  font-weight: 600;
+}
+
+.dash-ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dash-ticket-actions .btn {
+  width: auto;
+}
+
+.dash-priority-panels {
+  display: grid;
+  gap: 18px;
+}
+
+.dash-bucket {
+  display: grid;
+  gap: 10px;
+}
+
+.dash-bucket h3 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(18px, 3vw, 22px);
+  letter-spacing: -0.03em;
+}
+
+.dash-bucket-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.dash-bucket-empty {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.dash-bucket-wait .dash-step-badge-wait {
+  background: color-mix(in srgb, var(--amanhecer) 40%, var(--surface));
+}
+
+.dash-step-wait {
+  margin: 4px 0 0 !important;
+  color: var(--ink) !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+
+.dash-step-badge-wait {
+  background: color-mix(in srgb, var(--amanhecer) 40%, var(--surface));
+}
+
+.dash-help-cta-row {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+
+.dash-help-primary {
+  width: 100%;
+  justify-content: center;
+}
+
+.dash-help-link-kind {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .dash-board {

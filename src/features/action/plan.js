@@ -1,4 +1,16 @@
 import { getPassportPostForCity } from '../../data/passportPosts'
+import {
+  SUSTAIN_OPTIONS,
+  migrateSustainId,
+  buscaEmpregoAjuda,
+  canalEntregaTexto,
+  prazoDecisaoTexto,
+  parametro,
+  centrosVfsParaUf,
+  VFS_LOCALIZADOR_URL,
+  EMB_BRASILIA_VISTOS_URL,
+  fonteById,
+} from '../../data/portugal'
 
 export const states = [
   ['AC', 'Acre'],
@@ -140,18 +152,15 @@ export function stepsFor(country, answers) {
     },
     choice(
       'sustain',
-      `Como você vai se sustentar em ${country.name}?`,
-      'Cada resposta abre um caminho. Se a rota ainda não existir no Rumo, o plano segue com passaporte e certidões.',
-      [
-        { id: 'remoto', label: 'Trabalho remoto' },
-        { id: 'emprego', label: 'Vou procurar emprego lá' },
-        { id: 'empreender', label: 'Vou empreender' },
-        { id: 'indeciso', label: 'Ainda não sei' },
-      ],
+      'Como você pretende se sustentar em Portugal?',
+      'Escolha o que mais combina com a sua situação hoje. Você pode mudar depois.',
+      SUSTAIN_OPTIONS.map(({ id, label }) => ({ id, label })),
     ),
   )
 
-  if (answers.sustain === 'emprego') {
+  const sustain = migrateSustainId(answers.sustain)
+
+  if (sustain === 'emprego') {
     steps.push(
       choice(
         'jobKnown',
@@ -175,18 +184,35 @@ export function stepsFor(country, answers) {
     }
   }
 
-  if (answers.sustain === 'indeciso') {
+  if (sustain === 'contrato') {
+    steps.push(
+      choice(
+        'jobOfferDoc',
+        'O que a empresa enviou?',
+        'Separe o contrato ou a promessa. Conversa ou anúncio ainda não basta.',
+        [
+          { id: 'contrato', label: 'Contrato' },
+          { id: 'promessa', label: 'Promessa assinada' },
+          { id: 'manifestacao', label: 'Manifestação individualizada do empregador' },
+          { id: 'conversa', label: 'Conversa informal' },
+          { id: 'nada', label: 'Nada ainda' },
+        ],
+      ),
+    )
+  }
+
+  if (sustain === 'outro' || sustain === 'indeciso') {
     steps.push({
       id: 'job',
       kind: 'text',
       field: 'job',
       title: 'O que você faz hoje?',
-      hint: 'A profissão fica no plano. Uma lista de contatos no destino só entra quando essa rota existir.',
+      hint: 'Compare o que cada caminho pede. Comece pela prova que você consegue reunir agora.',
       label: 'Profissão',
     })
   }
 
-  if (answers.sustain === 'empreender') {
+  if (sustain === 'empreender') {
     steps.push(
       choice(
         'ventureKnown',
@@ -351,7 +377,7 @@ export function stepsFor(country, answers) {
         choice(
           'partnerPassport',
           'Quem vai com você tem passaporte brasileiro?',
-          'Cônjuge ou companheiro(a) precisa do próprio passaporte. Sem ele, esse passo entra no plano.',
+          'Marido, esposa ou companheiro(a) precisa do próprio passaporte. Sem ele, esse passo entra no plano.',
           [
             { id: 'nao', label: 'Não tem' },
             { id: 'curto', label: 'Tem, e vence em menos de 1 ano' },
@@ -505,29 +531,27 @@ export function buildPlan(country, answers, now, options = {}) {
   // Pré-requisitos do atendimento na PF vêm antes do passaporte.
   steps.push({
     id: 'certidao',
-    title: cert,
-    detail: passportPending
-      ? 'Ela comprova o estado civil e o nome. Separe antes de agendar o passaporte.'
-      : 'Ela comprova o estado civil e o nome que deve aparecer nos outros documentos.',
+    title: 'Conferir se você precisa de uma certidão',
+    detail:
+      'Você pode já ter tudo de que precisa. Abra a lista da Polícia Federal e veja quais documentos são pedidos para o seu caso. Se você mudou de nome, pode precisar de uma certidão que mostre como o nome mudou.',
     done: has(answers, 'certidao'),
   })
 
   steps.push({
     id: 'nome',
-    title: `Conferir o nome ${name} em todos os papéis`,
-    detail: passportPending
-      ? 'Confira identidade e certidão antes do agendamento na PF. Depois, o passaporte precisa nascer com o mesmo nome.'
-      : 'Passaporte, certidão e diploma precisam coincidir antes de qualquer tradução ou apostila.',
+    title: name ? `Conferir como seu nome aparece nos documentos` : 'Conferir como seu nome aparece nos documentos',
+    detail: name
+      ? `Coloque a identidade e a certidão lado a lado. Compare nome, sobrenomes e data de nascimento com a referência “${name}”. Se já tiver passaporte, confira também.`
+      : 'Coloque a identidade e a certidão lado a lado. Compare seu nome, sobrenomes e data de nascimento. Se já tiver passaporte, confira também.',
     done: !oldName && has(answers, 'certidao') && answers.passport === 'valido',
   })
 
   if (needsMilitary) {
     steps.push({
       id: 'militar',
-      title: 'Tirar a quitação militar',
-      detail: passportPending
-        ? 'No seu caso, a quitação militar entra na lista do atendimento na PF. Resolva antes de ir ao posto.'
-        : 'No seu caso, a quitação militar costuma entrar na lista do passaporte. Guarde o comprovante.',
+      title: 'Conferir sua situação com o serviço militar',
+      detail:
+        'Para pedir o passaporte, você precisa estar em dia com o serviço militar. Isso não significa que você precisava ter servido no Exército. A Polícia Federal normalmente verifica a situação pelo sistema.',
       done: false,
     })
   }
@@ -573,49 +597,66 @@ export function buildPlan(country, answers, now, options = {}) {
     })
   }
 
+  const sustain = migrateSustainId(answers.sustain)
   const markedDiploma = has(answers, 'diploma')
   const superior = answers.education === 'superior' || answers.education === 'pos'
-  const needsDiplomaWork =
-    (answers.sustain === 'estudo' || answers.sustain === 'remoto') && superior
+  const needsDiplomaWork = (sustain === 'estudo' || sustain === 'remoto') && superior
   if (markedDiploma || needsDiplomaWork) {
     const area = String(answers.area || '').trim()
     const years = answers.years ? `${answers.years} anos de experiência` : ''
     steps.push({
       id: 'diploma',
       title: markedDiploma
-        ? 'Diploma em mãos'
-        : 'Apostilar, traduzir e reconhecer o diploma',
+        ? 'Guardar seu diploma e conferir se vai precisar dele'
+        : 'Conferir apostila, reconhecimento ou tradução do diploma',
       detail: markedDiploma
-        ? needsDiplomaWork
-          ? `Você marcou que o diploma já está em mãos${area ? ` (${area})` : ''}. Se o pedido pedir, ainda confira apostila e tradução com o nome igual ao do passaporte.`
-          : 'Você marcou que o diploma já está em mãos. Guarde o original; apostila e tradução entram se o caminho pedir.'
-        : [area, years, 'A conferência do nome vem antes da apostila.'].filter(Boolean).join('. '),
+        ? 'Você já tem o diploma. Guarde o original e uma cópia legível. Antes de gastar, pergunte à empresa, faculdade ou entidade da profissão quais documentos ela aceita.'
+        : [area, years, 'Antes de gastar com tradução ou reconhecimento, confirme o que o destino realmente pede.'].filter(Boolean).join('. '),
       done: markedDiploma && !oldName,
     })
   }
 
-  if (answers.sustain === 'estudo') {
+  if (sustain === 'estudo') {
     steps.push({
       id: 'rota',
       title: 'Conseguir o aceite de uma instituição',
       detail: `O visto de estudo para ${country.name} não começa antes do aceite. O Rumo não promete o visto.`,
       done: false,
     })
-  } else if (answers.sustain === 'remoto') {
+  } else if (sustain === 'remoto') {
     steps.push({
       id: 'rota',
-      title: 'Reunir a prova de trabalho para fora do país',
-      detail: `Este caminho é para quem já trabalha para clientes de fora de ${country.name}.`,
+      title: 'Organizar comprovantes de trabalho remoto',
+      detail: `Este caminho é para quem já trabalha para clientes ou empregador fora de ${country.name}. Confira a comprovação da renda na ficha — sem prometer aprovação.`,
       done: false,
     })
-  } else if (answers.sustain === 'empreender') {
+  } else if (sustain === 'contrato') {
+    const offer = answers.jobOfferDoc
+    if (offer === 'conversa' || offer === 'nada' || !offer) {
+      steps.push({
+        id: 'rota',
+        title: 'Preparação da busca',
+        detail:
+          'Sem documento da empresa, organize o currículo, as candidaturas e só depois confira o documento que a empresa puder emitir. Não protocolar visto de procura.',
+        done: false,
+      })
+    } else {
+      steps.push({
+        id: 'rota',
+        title: 'Conferir documento da empresa',
+        detail:
+          'Separe o contrato ou a promessa. A lista também prevê manifestação individualizada em casos específicos — confirme o enquadramento com a VFS.',
+        done: false,
+      })
+    }
+  } else if (sustain === 'empreender') {
     const idea = String(answers.venture || '').trim()
     const explore = ventureExploreLabels(answers.ventureExplore)
     if (answers.ventureKnown === 'sim' && idea) {
       steps.push({
         id: 'rota',
-        title: `Preparar o negócio: ${idea}`,
-        detail: `Passaporte e certidões seguem. Quando a rota de empreender em ${country.name} abrir no Rumo, entra o caminho para esse negócio.`,
+        title: `Organizar meu projeto: ${idea}`,
+        detail: 'Separe o capital do negócio dos meios de sustento. Confira a ficha D2 — sem inventar investimento mínimo.',
         done: false,
       })
     } else {
@@ -623,29 +664,54 @@ export function buildPlan(country, answers, now, options = {}) {
         id: 'rota',
         title: 'Estudar opções de empreender',
         detail: explore.length
-          ? `Comece por: ${explore.join(', ')}. Passaporte e certidões seguem. Depois o Rumo aprofunda o caminho escolhido.`
-          : `Escolha um caminho de negócio para estudar. Passaporte e certidões seguem. Depois o Rumo aprofunda a rota de empreender em ${country.name}.`,
+          ? `Comece por: ${explore.join(', ')}. Depois aprofunde o caminho escolhido.`
+          : `Escolha um caminho de negócio para estudar em ${country.name}.`,
         done: false,
       })
     }
-  } else if (answers.sustain === 'emprego') {
+  } else if (sustain === 'emprego') {
     const job = String(answers.job || '').trim()
+    const busca = buscaEmpregoAjuda()
     steps.push({
       id: 'rota',
-      title: `Montar a busca de emprego em ${country.name}`,
+      title: 'Procurar vagas ainda no Brasil',
       detail: job
-        ? `Área em vista: ${job}. Em breve o Rumo mostra como procurar vagas nesse campo. Por enquanto, passaporte e certidões seguem.`
-        : `Você ainda não definiu a área. Em breve o Rumo mostra como procurar emprego em ${country.name}. Por enquanto, passaporte e certidões seguem.`,
+        ? `Você pode começar do Brasil, mesmo enquanto espera o passaporte. Área em vista: ${job}. ${busca.texto}`
+        : `Você pode começar do Brasil, mesmo enquanto espera o passaporte. ${busca.texto}`,
+      done: false,
+    })
+  } else if (sustain === 'independente') {
+    steps.push({
+      id: 'rota',
+      title: 'Pedir proposta por escrito',
+      detail:
+        'Separe contrato de sociedade, contrato de serviços ou proposta escrita. Sem prova, peça proposta por escrito antes de avançar o pedido.',
+      done: false,
+    })
+  } else if (sustain === 'rendimentos') {
+    steps.push({
+      id: 'rota',
+      title: 'Listar minhas fontes de renda',
+      detail:
+        'Mostre quanto recebe e como terá acesso ao dinheiro em Portugal. Uma reserva isolada não demonstra recebimento regular.',
+      done: false,
+    })
+  } else if (sustain === 'familia') {
+    steps.push({
+      id: 'rota',
+      title: 'Revisar cada familiar',
+      detail:
+        'Confira se o acompanhamento ou o reagrupamento cabe no seu caso. Não pressupor que o sustento do titular define o visto de todos.',
       done: false,
     })
   } else {
     const job = String(answers.job || '').trim()
     steps.push({
       id: 'rota',
-      title: 'Rota do destino ainda fechada',
+      title: 'Comparar caminhos possíveis',
       detail: job
-        ? `Você trabalha como ${job}. Passaporte e certidões seguem. A rota para exercer isso em ${country.name} fica fechada até existir no Rumo.`
-        : `Passaporte e certidões seguem. Esta forma de se sustentar em ${country.name} ainda não tem caminho no Rumo.`,
+        ? `Você trabalha como ${job}. Compare o que cada caminho pede e comece pela prova que consegue reunir agora.`
+        : 'Compare o que cada caminho pede. Comece pela prova que você consegue reunir agora. Ver outras categorias na VFS.',
       done: false,
     })
   }
@@ -653,9 +719,9 @@ export function buildPlan(country, answers, now, options = {}) {
   if (portugal) {
     steps.push({
       id: 'escolher-cidade',
-      title: 'Escolher a cidade onde vai começar',
+      title: 'Escolher uma cidade para começar',
       detail:
-        'Compare aluguel pedido em anúncio, aeroporto e perfil. Defina uma cidade principal (e, se quiser, uma reserva) na ajuda de Cidade.',
+        'Compare quanto custaria morar e se deslocar em cada cidade. Um quarto é uma acomodação dentro de um imóvel. Um T1 é um imóvel com um quarto. Compare opções do mesmo tipo.',
       done: false,
     })
   }
@@ -664,8 +730,12 @@ export function buildPlan(country, answers, now, options = {}) {
     if (age == null || age >= 16) {
       steps.push({
         id: 'antecedentes',
-        title: 'Pedir a certidão de antecedentes perto do visto',
-        detail: 'Maiores de 16 anos precisam dela com apostila. O Consulado em Curitiba informa que o documento vale 90 dias.',
+        title: 'Emitir antecedentes perto da entrega',
+        detail: (() => {
+          const pfDias = parametro('antecedentesValidadePfDias')?.valor ?? 90
+          const vfsDias = parametro('antecedentesJanelaVfsDias')?.valor ?? 30
+          return `A emissão online da PF é gratuita. A certidão vale ${pfDias} dias. A orientação da VFS para longa duração é apresentar documento emitido nos últimos ${vfsDias} dias e apostilado. Planeje pela janela mais curta e confira a ficha do seu visto.`
+        })(),
         done: has(answers, 'antecedentes'),
       })
     }
@@ -721,7 +791,7 @@ export function buildPlan(country, answers, now, options = {}) {
                 : 'Conferir passaporte e nome de quem vai junto',
         detail: partnerReady
           ? 'Passaporte válido e nome conferido. Guarde na mesma pasta do seu pedido.'
-          : 'Cônjuge ou companheiro(a) precisa do próprio passaporte e do nome igual ao da certidão.',
+          : 'Marido, esposa ou companheiro(a) precisa do próprio passaporte e do nome igual ao da certidão.',
         done: partnerReady,
       })
     }
@@ -744,10 +814,11 @@ export function buildPlan(country, answers, now, options = {}) {
       })
     }
 
+    const vfs = centrosVfsParaUf(answers.state)
     steps.push({
       id: 'consulado',
-      title: `Conferir o consulado que atende ${stateName[answers.state] || 'o seu estado'}`,
-      detail: 'O pedido de visto é no posto de Portugal que cobre o estado onde você mora, com agendamento. O plano nomeia o consulado quando tivermos a lista oficial.',
+      title: 'Conferir como entregar meu pedido',
+      detail: `${canalEntregaTexto()} ${vfs.texto}`,
       done: false,
     })
   }
@@ -844,9 +915,9 @@ export function buildPlan(country, answers, now, options = {}) {
   if (portugal) {
     steps.push({
       id: 'meios',
-      title: 'Conferir a referência de meios do visto',
+      title: 'Descobrir como comprovar seu sustento',
       detail:
-        'Em 2026, a referência pública é 920 € por mês: 100% no primeiro adulto, 50% em cada adulto a mais e 30% em cada filho. O consulado é quem decide se chega.',
+        'Uma coisa é o dinheiro que você quer levar. Outra é o que precisa mostrar no pedido de visto para explicar como vai se manter. Confira os critérios da sua categoria na lista oficial.',
       done: false,
     })
   }
@@ -859,19 +930,52 @@ export function buildPlan(country, answers, now, options = {}) {
     ticketBought
       ? {
           id: 'passagem',
-          title: `Passagem aérea para ${country.name}`,
-          detail: `Ida em ${dateLabel(answers.moveDate)}. Confira se o nome no bilhete é igual ao do passaporte.`,
-          done: true,
+          title: `Conferir sua passagem e a data da viagem`,
+          detail: `Sua passagem está comprada${answers.moveDate ? ` para ${dateLabel(answers.moveDate)}` : ''}. Confira passageiros, bagagem, código da reserva e condições para mudar o voo.`,
+          done: false,
         }
       : {
           id: 'passagem',
           title: `Comprar passagem aérea para ${country.name}`,
           detail: soon
-            ? 'Com a mudança mais perto, compare datas flexíveis e confirme o nome igual ao do passaporte antes de pagar.'
-            : 'Ainda sem pressa de fechar, mas vale criar alerta de preço e só comprar com passaporte válido.',
+            ? 'Pesquise preços enquanto se organiza. Se precisar de visto, espere o passaporte com o visto antes de comprar.'
+            : 'Pesquise preços com calma. Se precisar de visto, espere o passaporte com o visto antes de comprar.',
           done: false,
         },
   )
+
+  if (portugal) {
+    steps.push(
+      {
+        id: 'aima',
+        title: 'Ver meu atendimento de residência',
+        detail:
+          'A Agência para a Integração, Migrações e Asilo, conhecida como AIMA, cuida de processos de residência. Procure o link nas observações do visto.',
+        done: false,
+      },
+      {
+        id: 'morada',
+        title: 'Guardar o comprovante de onde vou morar',
+        detail:
+          'Em Portugal, morada quer dizer endereço. Guarde contrato e recibos. Antes de transferir dinheiro, confirme o imóvel e quem pode alugá-lo.',
+        done: false,
+      },
+      {
+        id: 'numeros',
+        title: 'Pedir meus números de identificação',
+        detail:
+          'O número fiscal (NIF) identifica você nas Finanças. O NISS identifica você na previdência. O número de utente identifica você no serviço público de saúde.',
+        done: false,
+      },
+      {
+        id: 'banco',
+        title: 'Conferir o que o banco pede',
+        detail:
+          'Pergunte quais comprovantes de identidade, endereço, identificação fiscal e ocupação o banco aceita. Compare tarifas antes de assinar.',
+        done: false,
+      },
+    )
+  }
 
   if (answers.income && answers.income !== 'pular') {
     notes.push(`Renda informada: ${incomeLabel[answers.income]}. Use a aba Reserva para organizar a meta com o que cabe no mês.`)
@@ -879,12 +983,29 @@ export function buildPlan(country, answers, now, options = {}) {
     notes.push('Renda não informada. Na aba Reserva você ainda organiza a meta pelo valor mensal que quiser guardar.')
   }
 
-  const urgent = soon && (answers.passport !== 'valido' || oldName)
   return {
     steps,
     notes,
-    alert: urgent ? 'O passaporte é o item mais demorado. Agende esta semana.' : '',
+    alert: bottleneckAlert({ answers, soon, oldName, steps }),
   }
+}
+
+/** Alerta do gargalo real — nunca frase fixa de que o passaporte é sempre o mais demorado. */
+function bottleneckAlert({ answers, soon, oldName, steps }) {
+  if (!soon) return ''
+  const open = (steps || []).filter((step) => !step.done).map((step) => step.id)
+  if (!open.length) return ''
+  if (open[0] === 'passaporte' || (answers.passport !== 'valido' && open.includes('passaporte'))) {
+    return 'O passaporte ainda falta e a mudança está perto. Agende esta semana.'
+  }
+  if (oldName && open.includes('nome')) {
+    return 'O nome ainda diverge nos papéis e a mudança está perto. Confira esta semana.'
+  }
+  const first = (steps || []).find((step) => !step.done)
+  if (first) {
+    return `Com a mudança perto, o próximo gargalo é: ${first.title}. Veja o que falta no plano.`
+  }
+  return ''
 }
 
 export function isMoveDate(iso, now) {
@@ -905,7 +1026,9 @@ function isWithinMonths(iso, now, months) {
 }
 
 export function pathIdFor(answers) {
-  if (answers.sustain === 'remoto' || answers.sustain === 'estudo') return answers.sustain
+  const sustain = migrateSustainId(answers.sustain)
+  if (sustain === 'remoto' || sustain === 'estudo') return sustain
+  if (sustain === 'contrato' || sustain === 'emprego') return 'emprego'
   return null
 }
 
@@ -924,10 +1047,11 @@ export function isIntakeReady(intake, countryCode) {
 
 const stageOrder = [
   { id: 'docs', title: 'Documentos' },
-  { id: 'rota', title: 'Sua rota' },
-  { id: 'reserva', title: 'Reserva' },
+  { id: 'rota', title: 'Como você pretende morar em Portugal' },
+  { id: 'reserva', title: 'Dinheiro para a mudança' },
   { id: 'familia', title: 'Quem vai junto' },
-  { id: 'visto', title: 'Visto e chegada' },
+  { id: 'visto', title: 'Pedir o visto e preparar a viagem' },
+  { id: 'chegada', title: 'Primeiros dias em Portugal' },
 ]
 
 const stageByStep = {
@@ -951,6 +1075,98 @@ const stageByStep = {
   pet: 'familia',
   consulado: 'visto',
   passagem: 'visto',
+  aima: 'chegada',
+  morada: 'chegada',
+  numeros: 'chegada',
+  banco: 'chegada',
+}
+
+/** Passos que podem seguir enquanto documentos ou visto ainda andam. */
+const ADVANCE_IDS = new Set([
+  'rota',
+  'escolher-cidade',
+  'reserva-saldo',
+  'reserva-meta',
+  'reserva-mensal',
+  'juntar-mais',
+  'meios',
+  'cidadania',
+  'diploma',
+  'aima',
+  'morada',
+  'numeros',
+  'banco',
+])
+
+function waitConditionFor(step, answers) {
+  if (step.id === 'antecedentes' && answers.visaDeliveryDate !== 'sim') {
+    return {
+      until: 'definir a data de entrega do pedido de visto',
+      how: 'Quando souber quando vai entregar o pedido, emita a certidão perto dessa data. Assim você reduz o risco de pagar por uma apostila duas vezes.',
+    }
+  }
+  if (step.id === 'passagem' && answers.ticket !== 'sim' && answers.passport !== 'valido') {
+    return {
+      until: 'ter o passaporte com o visto',
+      how: 'Pesquise preços enquanto se organiza. Espere receber o passaporte com o visto antes de comprar.',
+    }
+  }
+  if (step.id === 'cdam' && answers.passport === 'nao') {
+    return {
+      until: 'ter o passaporte atualizado',
+      how: 'Você já pode ler a orientação. O pedido do certificado pede passaporte válido.',
+    }
+  }
+  if ((step.id === 'numeros' || step.id === 'banco') && answers.arrived !== 'sim') {
+    return {
+      until: 'estar em Portugal com morada',
+      how: 'Você pode consultar as orientações agora. O pedido em si costuma depender de endereço e documentos locais.',
+    }
+  }
+  return null
+}
+
+/**
+ * Separa tarefas abertas em “agora”, “adiantar” e “esperar”.
+ * Um item futuro (ex.: antecedentes) não impede a busca de emprego.
+ */
+export function planBuckets(plan, answers = {}) {
+  const open = (plan?.steps || []).filter((step) => !step.done)
+  const now = []
+  const advance = []
+  const wait = []
+
+  for (const step of open) {
+    const condition = waitConditionFor(step, answers)
+    if (condition) {
+      wait.push({ ...step, waitUntil: condition.until, waitHow: condition.how })
+      continue
+    }
+    if (ADVANCE_IDS.has(step.id) && now.length > 0) {
+      advance.push(step)
+      continue
+    }
+    now.push(step)
+  }
+
+  return { now, advance, wait }
+}
+
+/** Destaque quando a passagem já foi comprada e ainda faltam passaporte ou visto. */
+export function ticketPendingAlert(answers = {}, steps = []) {
+  if (answers.ticket !== 'sim') return null
+  const passportPending = answers.passport !== 'valido'
+  const openIds = new Set((steps || []).filter((s) => !s.done).map((s) => s.id))
+  const visaPending = openIds.has('consulado') || answers.hasVisa !== 'sim'
+  if (!passportPending && !visaPending) return null
+  const date = dateLabel(answers.moveDate) || 'a data informada'
+  const parts = []
+  if (passportPending) parts.push('do passaporte')
+  if (visaPending) parts.push('de uma forma de pedir o visto')
+  return {
+    text: `Você já comprou a passagem para ${date}, mas ainda precisa ${parts.join(' e ')}. Confira se dá para mudar a data do voo. Enquanto isso, comece pela lista de documentos da Polícia Federal e procure vagas que aceitem candidatos no Brasil.`,
+    askVisa: answers.hasVisa == null || answers.hasVisa === '',
+  }
 }
 
 export function planStages(plan) {
@@ -1036,10 +1252,9 @@ export function stepHelp(step, answers = {}, country = null) {
             office.note || `Há posto de passaporte em ${office.post.city}. Agende e retire neste mesmo local.`,
             `${office.post.name} — ${office.post.city}/${office.uf}`,
             office.post.address,
-            office.post.hours ? `Horário: ${office.post.hours}` : '',
-            ...(office.alternatives?.length
-              ? office.alternatives.map((alt) => `${alt.city}: ${alt.address}`)
-              : []),
+            office.post.hoursConfirmed === false || !office.post.hours
+              ? 'Confira o horário no agendamento'
+              : `Horário: ${office.post.hours}`,
           ].filter(Boolean)
         : place
           ? [
@@ -1057,10 +1272,32 @@ export function stepHelp(step, answers = {}, country = null) {
       }
       docsExtra.push('Eleitores: situação eleitoral em dia (a PF costuma consultar na base).')
 
+      const officePayload = office
+        ? {
+            name: office.post.name,
+            city: office.post.city,
+            uf: office.uf,
+            address: office.post.address,
+            hours: office.post.hoursConfirmed === false ? '' : office.post.hours || '',
+            alternatives: (office.alternatives || []).map((alt) => ({
+              city: alt.city,
+              name: alt.name,
+              address: alt.address,
+            })),
+          }
+        : null
+
       return {
         why: oldName
           ? `No seu caso, o passaporte precisa sair já no nome atual (${name}). Sem isso, tradução, apostila e visto ficam para depois.`
-          : 'Este é o passo que mais atrasa o plano. Use só o site oficial da Polícia Federal.',
+          : 'Comece consultando os documentos. Depois você vai preencher um formulário, pagar a taxa, escolher o dia do atendimento e voltar ao posto para buscar o passaporte.',
+        primaryAction: {
+          label: answers.passport === 'pedido' ? 'Acompanhar pedido' : 'Começar meu pedido',
+          url: answers.passport === 'pedido' ? passportSchedule.url : passport.url,
+        },
+        doneLabel: 'Já retirei o passaporte',
+        linkKind: 'Serviço do governo',
+        office: officePayload,
         videos: [
           {
             title: 'Como tirar ou renovar o passaporte em 2026 (formulário, taxa e agendamento)',
@@ -1084,7 +1321,7 @@ export function stepHelp(step, answers = {}, country = null) {
             ].filter(Boolean),
             steps: [
               'Abra o serviço “Obter passaporte” no gov.br.',
-              'Em “Preencher formulário”, inicie a solicitação no SINPA.',
+              'Preencha a solicitação no sistema de solicitação da Polícia Federal e guarde o número do pedido.',
               'Pague a taxa (PIX costuma liberar em minutos; boleto pode levar até 72 horas úteis).',
               office
                 ? `Com o pagamento reconhecido, agende e escolha o posto de ${office.post.city} (ou outro da lista). Se o pagamento não aparecer, tente só com CPF e data de nascimento.`
@@ -1121,9 +1358,9 @@ export function stepHelp(step, answers = {}, country = null) {
             id: 'prazos',
             title: 'Prazos',
             paragraphs: [
-              'Fila de agendamento varia por posto: de poucos dias a algumas semanas.',
-              'Depois do atendimento, a fabricação costuma levar a partir de cerca de 6 dias úteis, conforme a região.',
-              'Some fila + produção + margem. Se a mudança for em meses, comece o passaporte agora.',
+              'Separe a espera pelo atendimento do prazo de emissão.',
+              'O gov.br indica geralmente 6 a 10 dias úteis após o atendimento para a emissão.',
+              'A fila de agendamento varia por posto. Confira a data disponível no serviço oficial.',
             ],
           },
           {
@@ -1145,95 +1382,271 @@ export function stepHelp(step, answers = {}, country = null) {
           },
         ],
         links,
-        tip: 'Ignore sites que prometem “furar fila”. Só o gov.br / PF emitem. O vídeo ajuda a ver a tela; a lista oficial de documentos manda.',
+        tip: 'Ignore sites que prometem “furar fila”. Só o gov.br e a Polícia Federal emitem. O vídeo é opcional; a lista oficial de documentos é a referência.',
       }
     },
     certidao: () => ({
-      why: `A ${cert.toLowerCase()} prova estado civil e o nome que deve aparecer em tudo.`,
-      actions: [
-        'Peça no cartório onde o registro está (nascimento ou casamento).',
-        'Peça emissão recente: muitos pedidos pedem documento dos últimos meses.',
-        'Confira se o nome está idêntico ao que você quer no passaporte.',
-        'Guarde o original em pasta seca; a apostila/tradução vêm depois, se o caminho pedir.',
-      ],
-      links: [],
-      tip: 'Se o nome mudou, a certidão precisa já refletir a mudança antes do passaporte.',
-    }),
-    nome: () => ({
-      why: `Antes do passaporte e de qualquer tradução, o nome ${name} precisa ser o mesmo em identidade e certidão.`,
-      actions: [
-        'Abra identidade, certidão e (se já tiver) passaporte ou diploma lado a lado.',
-        'Marque qualquer diferença de acento, sobrenome ou ordem dos nomes.',
-        'Corrija o documento errado no órgão que emitiu antes de agendar a PF.',
-        'Só depois avance para o passaporte, tradução ou pedido de visto.',
-      ],
-      links: [],
-      tip: 'Uma letra a mais no meio do nome já vira problema no consulado.',
-    }),
-    militar: () => ({
-      why: 'No seu caso, a quitação militar entra na lista do atendimento na PF. Resolva antes do dia do passaporte.',
-      actions: [
-        'Confira no site da PF se o seu perfil lista a regularidade militar.',
-        'Peça a quitação no órgão militar da sua região.',
-        'Leve o comprovante no dia do passaporte.',
+      why: 'Você pode já ter tudo de que precisa. Abra a lista da Polícia Federal e veja quais documentos são pedidos para o seu caso.',
+      primaryAction: { label: 'Ver a lista da Polícia Federal', url: passport.url },
+      doneLabel: 'Conferi que não preciso de outra via',
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Se precisar de outra via, procure o cartório que registrou seu nascimento ou casamento. Antes de pagar, confirme o tipo de certidão e se existe limite para a data de emissão.',
+            'Inteiro teor é uma cópia mais completa do registro. Só peça esse formato quando o órgão que vai receber o documento exigir.',
+          ],
+        },
+        {
+          id: 'separar',
+          title: 'O que separar',
+          paragraphs: [
+            'Documento de identidade e, se o nome já mudou, a certidão que mostra essa mudança.',
+          ],
+        },
+        {
+          id: 'onde',
+          title: 'Onde resolver',
+          paragraphs: [
+            'Cartório do registro de nascimento ou casamento. Se não souber o cartório, use a consulta pelo Registro Civil.',
+          ],
+        },
+        {
+          id: 'terminei',
+          title: 'Como sei que terminei?',
+          paragraphs: [
+            'Quando a lista da Polícia Federal não pedir certidão nova, ou quando você já tiver a certidão pedida com os dados corretos.',
+          ],
+        },
       ],
       links: [passport],
-      tip: 'Sem a quitação, o atendimento na PF pode ser recusado. Não deixe para a hora do agendamento.',
+      tip: 'Não conclua só porque abriu o link. Confirme o que a lista pede para o seu caso.',
+    }),
+    nome: () => ({
+      why: name
+        ? `Coloque a identidade e a certidão lado a lado. Compare com a referência “${name}”. Isso é só uma referência, não uma prova.`
+        : 'Coloque a identidade e a certidão lado a lado. Compare nome, sobrenomes e data de nascimento.',
+      primaryAction: null,
+      doneLabel: 'Está tudo certo',
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Se já tiver passaporte, confira também.',
+            'Por exemplo, se você passou de Ana Lima para Ana Lima Souza ao se casar, confira se a certidão mostra os dois nomes. Se o documento tem um erro de digitação, consulte quem o emitiu. Se houve mudança legal de nome, siga a orientação da Polícia Federal sobre como comprová-la.',
+          ],
+        },
+        {
+          id: 'errado',
+          title: 'Se der errado',
+          paragraphs: [
+            'Distinga erro de digitação, mudança legal e dúvida. Não refaça tudo por causa de um acento.',
+          ],
+        },
+        {
+          id: 'terminei',
+          title: 'Como sei que terminei?',
+          paragraphs: [
+            'Quando as divergências estiverem esclarecidas ou corrigidas.',
+          ],
+        },
+      ],
+      links: [],
+      tip: 'Uma diferença de sobrenome ou data de nascimento precisa ser resolvida antes do pedido de passaporte.',
+    }),
+    militar: () => ({
+      why: 'Para pedir o passaporte, você precisa estar em dia com o serviço militar. Isso não significa que você precisava ter servido no Exército. A Polícia Federal normalmente verifica a situação pelo sistema.',
+      primaryAction: { label: 'Conferir minha situação militar', url: passport.url },
+      doneLabel: 'Confirmei que estou em dia',
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Se não sabe se está em dia, abra a orientação da Polícia Federal e escolha “Não sei se estou regular”. Se ela não conseguir confirmar seus dados, confira quais comprovantes aceita.',
+          ],
+        },
+        {
+          id: 'errado',
+          title: 'Se der errado',
+          paragraphs: [
+            'Se houver pendência, procure a Junta de Serviço Militar da sua cidade.',
+          ],
+        },
+      ],
+      links: [passport],
+      tip: 'Só se aplica ao perfil abrangido pela regra da Polícia Federal. Não peça um papel novo por rotina se o sistema já confirmar.',
     }),
     diploma: () => ({
-      why: 'Diploma sem apostila e tradução juramentada não serve para a maior parte dos pedidos no exterior.',
-      actions: [
-        'Confira se o nome no diploma é o mesmo do passaporte.',
-        'Apostile o diploma (e histórico, se pedirem) via Cartório/CNJ.',
-        'Contrate tradução juramentada para o idioma do destino.',
-        'Guarde cópias digitais legíveis antes de enviar originais.',
+      why: 'Você já tem o diploma. Guarde o original e uma cópia legível. Antes de gastar, pergunte à empresa, faculdade ou entidade da profissão quais documentos ela aceita.',
+      primaryAction: {
+        label: 'Ver quando preciso de reconhecimento',
+        url: '/ajuda',
+        internal: true,
+      },
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Seu diploma está em português? Não contrate tradução para português por rotina. Se pedirem o histórico, solicite à instituição onde estudou. Se pedirem reconhecimento, consulte como Portugal avalia o curso.',
+          ],
+        },
+        {
+          id: 'apostila',
+          title: 'O que é apostilar?',
+          paragraphs: [
+            'É obter uma certificação que permite conferir a origem de um documento para uso em outro país. Ela não traduz o conteúdo nem reconhece seu curso. Confirme qual documento precisa dessa certificação, procure um cartório autorizado, pergunte se aceita o arquivo digital, confira preço e prazo e revise os dados quando receber.',
+          ],
+        },
       ],
       links: [apostila],
-      tip: 'Apostila vem antes da tradução na maioria dos fluxos.',
+      tip: 'Não afirme que o diploma sem tradução é inútil. Só avance apostila, reconhecimento ou tradução se forem pedidos.',
     }),
-    antecedentes: () => ({
-      why: 'Em Portugal, maiores de 16 anos pedem a certidão da PF com apostila. O Consulado em Curitiba informa validade de cerca de 90 dias.',
-      actions: [
-        'Emita a certidão de antecedentes da Polícia Federal.',
-        'Apostile o documento.',
-        'Peça perto da data do visto: se vencer, terá de emitir de novo.',
-        'Guarde o PDF e o original apostilado juntos.',
-      ],
-      links: [antecedentes, apostila],
-      tip: 'Não peça cedo demais se a mudança ainda está longe.',
-    }),
-    cdam: () => ({
-      why:
-        answers.cdam === 'tenho'
-          ? 'Com o CDAM, depois da residência você valida o certificado num centro de saúde para o número de utente.'
-          : 'O CDAM (antigo PB4) ajuda no atendimento médico em Portugal. Sem ele, o plano é seguro com assistência urgente e repatriamento.',
-      actions:
-        answers.cdam === 'tenho'
-          ? [
-              'Leve o CDAM na bagagem de mão.',
-              'Após residência, valide num centro de saúde para o número de utente.',
-            ]
-          : [
-              'Reúna RG, CPF, passaporte válido e comprovante de residência no Brasil.',
-              'Peça o CDAM no Ministério da Saúde (é gratuito) ou compare com um seguro de viagem.',
-              'Se for de seguro, confira cobertura médica urgente e repatriamento.',
-              'Guarde o comprovante digital e uma via impressa.',
+    antecedentes: () => {
+      const pfDias = parametro('antecedentesValidadePfDias')?.valor ?? 90
+      const vfsDias = parametro('antecedentesJanelaVfsDias')?.valor ?? 30
+      const pf = fonteById('PF')
+      const knowsDelivery = answers.visaDeliveryDate === 'sim'
+      return {
+        why: `É uma certidão da Polícia Federal sobre registros criminais em seu nome. A emissão pela internet é gratuita. A certidão vale ${pfDias} dias, mas a página da VFS, empresa que recebe os pedidos de visto, orienta apresentar uma via emitida nos últimos ${vfsDias} dias e com apostila. Confira a lista do seu visto antes de emitir.`,
+        primaryAction: {
+          label: knowsDelivery ? 'Emitir na Polícia Federal' : 'Ver orientação da Polícia Federal',
+          url: antecedentes.url,
+        },
+        linkKind: 'Serviço do governo',
+        doneLabel: 'Tenho a certidão válida para a entrega',
+        faqs: [
+          {
+            id: 'quando',
+            title: 'Quando emitir',
+            paragraphs: [
+              knowsDelivery
+                ? 'Calcule pela data de entrega do pedido, nunca pelo voo.'
+                : 'Já sabe quando vai entregar o pedido de visto? Se não, espere até definir a entrega. Assim você reduz o risco de pagar por uma apostila duas vezes.',
             ],
-      links: [],
-      tip: 'Quase ninguém tem CDAM no começo: pedir cedo evita correria na semana do visto.',
+          },
+          {
+            id: 'como',
+            title: 'Como fazer',
+            paragraphs: [
+              'Emita na Polícia Federal, confira os dados, valide no site e leve ao cartório autorizado quando a apostila for exigida.',
+            ],
+          },
+          {
+            id: 'apostila',
+            title: 'O que é apostilar?',
+            paragraphs: [
+              'É obter uma certificação que permite conferir a origem de um documento para uso em outro país. Ela não traduz o conteúdo. Confirme se a lista do seu visto exige essa certificação.',
+            ],
+            links: [apostila],
+          },
+          {
+            id: 'remarquei',
+            title: 'Remarquei a entrega. E agora?',
+            paragraphs: [
+              'Revise a janela da certidão na nova data antes de pagar por outra apostila.',
+            ],
+          },
+        ],
+        links: [
+          antecedentes,
+          {
+            label: 'Validar certidão no site da Polícia Federal',
+            url: 'https://servicos.pf.gov.br/epol/externo/documentos/validar',
+          },
+          apostila,
+          pf?.url ? { label: pf.nome, url: pf.url } : null,
+        ].filter(Boolean),
+        tip: `Confira valor e prazo com a Polícia Federal e a VFS antes de pagar. Atualizado em ${parametro('antecedentesJanelaVfsDias')?.atualizadoEm || '2026-12-18'}.`,
+      }
+    },
+    cdam: () => ({
+      why: 'O Certificado de Direito à Assistência Médica, também chamado de CDAM ou PB4, permite usar a rede pública de saúde em Portugal nas condições aplicáveis aos moradores locais. Isso não significa que todo atendimento será gratuito. O seguro de viagem pode ter outras coberturas, como transporte de volta ao Brasil por motivo médico.',
+      primaryAction: {
+        label: 'Pedir certificado no gov.br',
+        url: 'https://www.gov.br/pt-br/servicos/obter-o-certificado-de-direito-a-assistencia-medica-cdam',
+      },
+      linkKind: 'Serviço do governo',
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Primeiro, confira o que a lista do seu visto aceita. Se optar pelo certificado, o pedido é gratuito pelo gov.br.',
+            'Separe o passaporte atualizado, documento de identificação e os comprovantes pedidos para a sua situação. Faça imagens legíveis, envie, acompanhe e confira nomes e validade quando receber.',
+            'Se optar pelo seguro, confira o período e quais despesas ele cobre.',
+          ],
+        },
+        {
+          id: 'passaporte',
+          title: 'Ainda não tenho passaporte',
+          paragraphs: [
+            answers.passport === 'nao'
+              ? 'Você já pode ler a orientação. O pedido do certificado pede passaporte válido.'
+              : 'Com passaporte em mãos, o pedido fica mais direto.',
+          ],
+        },
+      ],
+      links: [
+        {
+          label: 'Pedir CDAM no gov.br (Serviço do governo)',
+          url: 'https://www.gov.br/pt-br/servicos/obter-o-certificado-de-direito-a-assistencia-medica-cdam',
+        },
+      ],
+      tip: 'Não assuma que certificado e seguro são equivalentes em qualquer categoria de visto. Confira a lista do seu caso.',
+      doneLabel: 'Tenho a prova pedida pelo meu visto',
     }),
     rota: () => {
-      if (answers.sustain === 'emprego') {
+      const sustainNow = migrateSustainId(answers.sustain)
+      if (sustainNow === 'emprego') {
+        const busca = buscaEmpregoAjuda()
+        const iefp = fonteById('IE')
+        const area = job || 'sua área'
         return {
-          why: `A busca de emprego em ${countryName} anda em paralelo aos documentos${job ? ` (área: ${job})` : ''}.`,
-          actions: [
-            'Escreva um CV no formato local (curto, com datas claras).',
-            'Liste 10 empresas ou vagas na sua área e acompanhe toda semana.',
-            'Ajuste o LinkedIn com localização e idioma do destino.',
-            'Guarde prints e e-mails: alguns vistos pedem prova de esforço de busca.',
+          why: `Você pode começar do Brasil, mesmo enquanto espera o passaporte. ${busca.texto}`,
+          primaryAction: iefp?.url
+            ? { label: 'Procurar vagas', url: iefp.url }
+            : null,
+          doneLabel: 'Enviei minha primeira candidatura',
+          faqs: [
+            {
+              id: 'como',
+              title: 'Como fazer',
+              paragraphs: [
+                `Monte um currículo com suas experiências, datas, contato e exemplos de trabalho.`,
+                `Abra as vagas internacionais do serviço público de emprego de Portugal. Pesquise por ${area}.`,
+                'Pergunte à empresa se ela contrata candidatos no exterior.',
+                'Anote empresa, vaga, data e resposta. Se receber um documento, confira o que ele permite fazer antes de comprar ou mudar a passagem.',
+              ],
+              steps: [
+                'Montar o currículo',
+                'Pesquisar vagas internacionais',
+                'Perguntar se aceitam candidatos no Brasil',
+                'Registrar respostas e documentos',
+              ],
+            },
+            {
+              id: 'proposta',
+              title: 'Como sei que terminei?',
+              paragraphs: [
+                '“Enviei minha primeira candidatura” conclui apenas o início da busca. Uma promessa de contrato é um compromisso formal de contratar você no futuro. Uma conversa sobre a vaga não equivale a esse documento. Não garantimos concessão de visto.',
+              ],
+            },
           ],
-          links: [],
-          tip: 'Não espere o passaporte ficar pronto para começar a olhar vagas.',
+          links: [
+            iefp?.url
+              ? { label: 'Ver vagas internacionais (Serviço do governo)', url: iefp.url }
+              : null,
+            {
+              label: 'Informações VFS Portugal no Brasil (Ferramenta externa)',
+              url: 'https://www.vfsglobal.com/portugal/brazil/',
+            },
+          ].filter(Boolean),
+          tip: 'Desconfie de quem exige pagamento para liberar uma vaga.',
+          copyModel: `Olá! Moro no Brasil e tenho experiência em ${area}. Vocês aceitam candidaturas de quem ainda mora fora de Portugal? Em caso de seleção, a empresa pode formalizar uma proposta para o pedido de visto?`,
         }
       }
       if (answers.sustain === 'remoto') {
@@ -1323,13 +1736,13 @@ export function stepHelp(step, answers = {}, country = null) {
           ? 'Liste gastos do mês e marque o que dá para cortar ou adiar.'
           : 'Escolha um valor fixo que caiba depois das contas.',
         'Programe a transferência no dia do salário ou da entrada principal.',
-        'No card Reserva, use “Somei o mês” quando guardar.',
+        'Quando o dinheiro já estiver guardado, informe o valor em “Guardei este mês” e toque em “Somar”.',
       ],
       links: [],
       tip: 'Valor pequeno e constante costuma vencer o “guardo se sobrar”.',
     }),
     'juntar-mais': () => ({
-      why: 'Se o ritmo mensal não fecha a meta até a ida, dá para somar venda, bico e corte de gasto — sem prometer quanto vai entrar.',
+      why: 'Se continuar nesse ritmo, pode faltar dinheiro até a viagem. Você pode rever a data, reduzir despesas ou separar algo para vender.',
       actions: [
         'Abra a ajuda “Juntar mais para a viagem”.',
         'Marque o que pode vender e anote o valor quando vender.',
@@ -1345,15 +1758,28 @@ export function stepHelp(step, answers = {}, country = null) {
       tip: 'Trabalho de verdade não cobra para você começar.',
     }),
     meios: () => ({
-      why: 'O consulado confere se você tem meios para se manter. Em 2026 a referência pública é 920 €/mês (100% no 1º adulto, 50% em cada adulto a mais, 30% em cada filho).',
-      actions: [
-        'Some quantas pessoas vão no pedido (você, cônjuge, filhos).',
-        'Calcule a referência com essa regra e compare com a sua reserva.',
-        'Separe extratos e comprovantes que mostrem o valor.',
-        'Lembre: a referência orienta; quem decide é o consulado.',
+      why: 'Uma coisa é o dinheiro que você quer levar. Outra é o que precisa mostrar no pedido de visto para explicar como vai se manter. Dependendo do caso, podem pedir contrato, comprovantes de renda ou outros documentos.',
+      primaryAction: { label: 'Ver minhas opções', url: '/acao?etapa=visto', internal: true },
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            answers.sustain
+              ? 'Confira se o documento da sua categoria informa quanto você vai receber e veja as outras provas aceitas na lista oficial. Não misture salário mínimo bruto, custo de vida e prova financeira como se fossem a mesma coisa.'
+              : 'Primeiro, vamos conferir qual pedido faz sentido para você. Sem categoria confirmada, não use um valor genérico em euros.',
+          ],
+        },
+        {
+          id: 'terminei',
+          title: 'Como sei que terminei?',
+          paragraphs: [
+            'Quando os comprovantes aplicáveis ao seu caso estiverem identificados. Se o ano mudar sem fonte atual, confirme no site oficial.',
+          ],
+        },
       ],
       links: [vistos],
-      tip: 'Não trate 920 € como taxa: é referência de meios, não preço do visto.',
+      tip: 'Não apresente salário mínimo, custo de vida e prova financeira como equivalentes.',
     }),
     conjuge: () => ({
       why:
@@ -1407,74 +1833,237 @@ export function stepHelp(step, answers = {}, country = null) {
       links: [],
       tip: 'Não deixe o pet para a última semana: certificado e vaga no voo esgotam.',
     }),
-    consulado: () => ({
-      why: `O visto de Portugal é pedido no posto que cobre ${state}, com agendamento.`,
-      actions: [
-        'Descubra qual consulado atende o seu estado na lista oficial do MNE.',
-        'Leia a documentação do tipo de visto da sua rota.',
-        'Só agende quando passaporte, meios e papéis pedidos estiverem quase prontos.',
-        'Anote o que o posto lista de forma diferente do guia geral.',
-      ],
-      links: [vistos],
-      tip: 'Cada posto pode pedir detalhes extras: a lista do seu consulado manda.',
-    }),
+    consulado: () => {
+      const vfs = centrosVfsParaUf(answers.state)
+      const prazo = parametro('prazoDecisaoResidenciaDias')
+      const localHint = /Curitiba/i.test(String(vfs.texto || ''))
+        ? ' Há uma unidade em Curitiba.'
+        : ''
+      return {
+        why: `A VFS Global é a empresa que recebe o pedido no Brasil. A autoridade consular portuguesa analisa e decide. Você pode escolher o centro mais conveniente.${localHint}`,
+        intro: vfs.texto,
+        primaryAction: {
+          label: 'Conferir qual visto combina com seu caso',
+          url: vistos.url,
+        },
+        faqs: [
+          {
+            id: 'como',
+            title: 'Como fazer',
+            paragraphs: [
+              canalEntregaTexto(),
+              'Abra a lista de documentos do seu visto pelo nome da atividade. O código oficial aparece só como referência secundária.',
+              'Protocolo é o comprovante de que o pedido foi recebido. Use o número para acompanhar.',
+            ],
+            steps: [
+              'Conferir qual visto combina com seu caso.',
+              'Abrir a lista de documentos do meu visto.',
+              'Ver como entregar no centro escolhido.',
+              'Entregar o pedido e guardar o protocolo.',
+              'Acompanhar a resposta. Nunca conclua só porque o prazo passou.',
+            ],
+          },
+          {
+            id: 'onde',
+            title: 'Onde resolver',
+            paragraphs: [
+              'A escolha do centro não fica limitada ao seu estado. Confirme endereço e regra de marcação na VFS.',
+            ],
+            links: [
+              { label: 'Localizar centro da VFS (Serviço do governo / parceiro)', url: VFS_LOCALIZADOR_URL },
+              {
+                label: 'Procedimento de trabalho subordinado (Embaixada)',
+                url: EMB_BRASILIA_VISTOS_URL,
+              },
+            ],
+          },
+          {
+            id: 'errado',
+            title: 'Se der errado',
+            paragraphs: [
+              'Se pedirem outro documento, localize a instrução e o prazo na mensagem oficial. Separe pedido entregue, decisão e passaporte recebido com visto.',
+            ],
+          },
+          {
+            id: 'terminei',
+            title: 'Como sei que terminei?',
+            paragraphs: [
+              'Quando receber o passaporte com o visto, confira nome, datas de validade e informações sobre o atendimento em Portugal.',
+            ],
+          },
+        ],
+        links: [
+          { label: 'Ver endereço e horários na VFS', url: VFS_LOCALIZADOR_URL },
+          { label: 'Procedimento de trabalho (Embaixada em Brasília)', url: EMB_BRASILIA_VISTOS_URL },
+          vistos,
+        ],
+        tip: prazoDecisaoTexto(prazo),
+      }
+    },
     'escolher-cidade': () => ({
-      why: 'Saber a cidade onde vai começar ajuda a calibrar aluguel, aeroporto e a reserva dos primeiros meses — sem prometer emprego nem preço de contrato.',
-      actions: [
-        'Abra a ajuda de Cidade e veja as 3 sugeridas para o seu perfil.',
-        'Compare 2 ou 3 opções (quarto, T1 estimado, aeroporto).',
-        'Defina uma cidade principal e, se quiser, uma cidade reserva.',
+      why: 'Compare quanto custaria morar e se deslocar em cada cidade. Um quarto é uma acomodação dentro de um imóvel. Um T1 é um imóvel com um quarto. Compare opções do mesmo tipo.',
+      primaryAction: { label: 'Comparar cidades', url: '/ajuda/cidade', internal: true },
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Veja o aluguel anunciado, o que está incluído, o caminho até possíveis locais de trabalho e o acesso ao transporte. Se ainda estiver buscando emprego, escolha uma cidade provisória e revise quando receber uma oferta.',
+          ],
+        },
       ],
       links: [
         {
-          label: 'Escolher cidade em Portugal (Rumo)',
+          label: 'Comparar cidades em Portugal (Ajuda do Rumo)',
           url: '/ajuda/cidade',
           internal: true,
         },
       ],
-      tip: 'Preço em anúncio costuma ser mais alto que o contrato fechado. Use os números só como referência.',
+      tip: 'Mostre data, fonte e tipo de estimativa. Não é obrigatório definir uma segunda cidade.',
     }),
     passagem: () =>
       answers.ticket === 'sim'
         ? {
-            why: `Você já comprou a passagem. Confira se o nome no bilhete é igual ao do passaporte e se a data da ida (${dateLabel(answers.moveDate) || 'informada'}) ainda cabe no restante do plano.`,
-            intro: 'Com o bilhete em mãos, o foco passa a ser documentos e chegada.',
-            actions: [
-              'Confira o nome de cada passageiro no bilhete.',
-              'Guarde o localizador e o comprovante em PDF.',
-              'Confirme bagagem e regras de remarcação.',
-              'Alinhe a data da ida com visto e documentos pendentes.',
-            ],
-            links: [
+            why: `Sua passagem está comprada. Agora abra o e-mail da companhia e confira passageiros, bagagem, código da reserva do voo e condições para mudar o voo. Se o passaporte ou visto ainda estiver pendente, confira quanto custaria remarcar antes de decidir.`,
+            primaryAction: {
+              label: 'Abrir lista de embarque',
+              url: '/ajuda/passagens',
+              internal: true,
+            },
+            faqs: [
               {
-                label: 'Google Flights',
-                url: 'https://www.google.com/travel/flights',
+                id: 'como',
+                title: 'Como fazer',
+                paragraphs: [
+                  'Priorize a reserva da companhia aérea. Ter bilhete não significa estar pronto para viajar.',
+                ],
+              },
+              {
+                id: 'errado',
+                title: 'Se der errado',
+                paragraphs: [
+                  'Se o visto atrasar, confira a regra de remarcação antes de qualquer mudança de data.',
+                ],
               },
             ],
-            tip: 'Se o visto atrasar, veja a regra de remarcação antes de qualquer mudança de data.',
-          }
-        : {
-            why: `A passagem para ${countryName} só fecha com o nome igual ao do passaporte. Flexibilidade de data costuma baixar o preço.`,
-            intro: 'Use a ajuda de passagens do Rumo para comparar com calma antes de pagar.',
-            actions: [
-              'Confirme se o passaporte de todo mundo que viaja está válido.',
-              'Pesquise com ±3 dias e, se fizer sentido, aeroportos próximos.',
-              'Some bagagem e remarcação no preço final.',
-              'Só compre com o nome idêntico ao do passaporte.',
-            ],
             links: [
               {
-                label: 'Como comprar passagens mais baratas (Rumo)',
+                label: 'Rever a data e regras da passagem (Ajuda do Rumo)',
                 url: '/ajuda/passagens',
                 internal: true,
               },
+            ],
+            tip: 'Guarde atualizações de data apenas ao confirmar e recalcule as tarefas relacionadas.',
+          }
+        : {
+            why: `Pesquise preços enquanto se organiza. Espere receber o passaporte com o visto antes de comprar a passagem para ${countryName}.`,
+            primaryAction: {
+              label: 'Ver guia de passagens',
+              url: '/ajuda/passagens',
+              internal: true,
+            },
+            actions: [
+              'Confirme se o passaporte de quem viaja está válido.',
+              'Pesquise com datas flexíveis e, se fizer sentido, aeroportos próximos.',
+              'Some bagagem e remarcação no preço final.',
+              'Só compre com o nome idêntico ao do passaporte e com o visto em mãos, se o seu caso pedir.',
+            ],
+            links: [
               {
-                label: 'Google Flights',
-                url: 'https://www.google.com/travel/flights',
+                label: 'Como comprar passagens (Ajuda do Rumo)',
+                url: '/ajuda/passagens',
+                internal: true,
               },
             ],
-            tip: 'Promoção de 24 horas sem regra de remarcação é risco se o visto atrasar.',
+            tip: 'Não sugira que ter bilhete significa estar pronto para viajar.',
           },
+    aima: () => ({
+      why: 'A Agência para a Integração, Migrações e Asilo, conhecida como AIMA, cuida de processos de residência. Procure o link nas observações do visto. Confira dia, endereço e o que levar.',
+      primaryAction: {
+        label: 'Consultar orientação da AIMA',
+        url: 'https://aima.gov.pt/',
+      },
+      linkKind: 'Serviço do governo',
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Se o link do visto falhar, use o formulário da agência. Separe agendamento, comparecimento e documento recebido.',
+          ],
+        },
+      ],
+      links: [{ label: 'Orientação da AIMA (Serviço do governo)', url: 'https://aima.gov.pt/' }],
+      tip: 'Não marque chegada automaticamente pela passagem.',
+    }),
+    morada: () => ({
+      why: 'Em Portugal, morada quer dizer endereço. Guarde contrato e recibos. Antes de transferir dinheiro, confirme o imóvel e quem pode alugá-lo.',
+      primaryAction: { label: 'Ver guia de aluguel', url: '/ajuda/cidade', internal: true },
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Moradia provisória não encerra a busca definitiva. Guarde comprovantes desde o primeiro endereço.',
+          ],
+        },
+      ],
+      links: [{ label: 'Guia de cidade e aluguel (Ajuda do Rumo)', url: '/ajuda/cidade', internal: true }],
+      tip: 'Desconfie de quem pede transferência sem contrato claro.',
+    }),
+    numeros: () => ({
+      why: 'O número fiscal, chamado NIF, identifica você nas Finanças. O número da Segurança Social, chamado NISS, identifica você na previdência. O número de utente identifica você no serviço público de saúde.',
+      primaryAction: {
+        label: 'Ver se posso pedir os três juntos',
+        url: 'https://www2.gov.pt/pedir-nif-niss-e-sns-numeros',
+      },
+      linkKind: 'Serviço do governo',
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: [
+            'Se possuir morada em Portugal, confira as condições do pedido conjunto, inclusive situação de residência. Marque cada número recebido individualmente, sem informar o número em si.',
+          ],
+        },
+        {
+          id: 'terminei',
+          title: 'Como sei que terminei?',
+          paragraphs: [
+            'Ter o número de utente não garante que o serviço público pague todas as despesas. O pedido conjunto não conclui os três automaticamente.',
+          ],
+        },
+      ],
+      links: [
+        {
+          label: 'Pedido conjunto NIF, NISS e utente (Serviço do governo)',
+          url: 'https://www2.gov.pt/pedir-nif-niss-e-sns-numeros',
+        },
+      ],
+      tip: 'Você pode consultar antes de sair do Brasil.',
+    }),
+    banco: () => ({
+      why: 'Pergunte quais comprovantes de identidade, endereço, identificação fiscal e ocupação o banco aceita. Compare tarifas antes de assinar.',
+      primaryAction: {
+        label: 'Ver orientação do Banco de Portugal',
+        url: 'https://clientebancario.bportugal.pt/',
+      },
+      linkKind: 'Serviço do governo',
+      faqs: [
+        {
+          id: 'como',
+          title: 'Como fazer',
+          paragraphs: ['Se já tem conta, confirme o acesso. Compare tarifas antes de assinar.'],
+        },
+      ],
+      links: [
+        {
+          label: 'Orientação do Banco de Portugal (Serviço do governo)',
+          url: 'https://clientebancario.bportugal.pt/',
+        },
+      ],
+      tip: 'Não invente documentos que o banco aceita: confirme na instituição escolhida.',
+    }),
   }
 
   const build = byId[step.id]
@@ -1496,6 +2085,10 @@ export function stepHelp(step, answers = {}, country = null) {
     why: help.why || step.detail || '',
     intro: help.intro || '',
     office: help.office || null,
+    primaryAction: help.primaryAction || null,
+    doneLabel: help.doneLabel || '',
+    linkKind: help.linkKind || '',
+    copyModel: help.copyModel || '',
     sections: help.sections || [],
     faqs: help.faqs || [],
     actions: help.actions || [],
@@ -1682,15 +2275,12 @@ const nameDocLabel = {
   atual: 'Documento já no nome atual',
 }
 const sexLabel = { feminino: 'Feminino', masculino: 'Masculino', 'nao-informar': 'Preferiu não informar' }
-const sustainLabel = {
-  remoto: 'Trabalho remoto',
-  emprego: 'Vai procurar emprego lá',
-  proposta: 'Já tem proposta',
-  aposentadoria: 'Aposentadoria ou renda passiva',
-  estudo: 'Vai estudar',
-  empreender: 'Vai empreender',
-  indeciso: 'Ainda não sabe',
-}
+const sustainLabel = Object.fromEntries([
+  ...SUSTAIN_OPTIONS.map((row) => [row.id, row.label]),
+  ['indeciso', 'Outro motivo ou ainda estou decidindo'],
+  ['proposta', 'Tenho contrato ou proposta de uma empresa em Portugal'],
+  ['aposentadoria', 'Vou viver de aposentadoria ou rendimentos próprios'],
+])
 const whenLabel = {
   '6m': 'Até 6 meses',
   '12m': '6 a 12 meses',

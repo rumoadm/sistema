@@ -21,6 +21,15 @@ function ListBlock({ title, items }) {
   )
 }
 
+function passoOf(item) {
+  if (!item) return { titulo: '', detalhe: '' }
+  if (typeof item === 'string') return { titulo: item, detalhe: '' }
+  return {
+    titulo: String(item.titulo || item.title || '').trim(),
+    detalhe: String(item.detalhe || item.detail || '').trim(),
+  }
+}
+
 export function GigDetailDialog({ job, checks = {}, sellingCar, onClose }) {
   const ref = useRef(null)
   const closeRef = useRef(onClose)
@@ -87,13 +96,13 @@ export function GigDetailDialog({ job, checks = {}, sellingCar, onClose }) {
         <section className="dash-help-section">
           <h3>Onde se cadastrar</h3>
           {links.length ? (
-            <ul className="dash-help-links">
+            <ul className="gig-signup-links">
               {links.map((row) => (
                 <li key={row.nome + row.url}>
-                  <a href={row.url} target="_blank" rel="noopener noreferrer">
+                  <a className="btn ghost gig-signup-btn" href={row.url} target="_blank" rel="noopener noreferrer">
                     {row.nome}
-                    {row.obs ? ` — ${row.obs}` : ''}
                   </a>
+                  {row.obs ? <span className="gig-signup-obs">{row.obs}</span> : null}
                 </li>
               ))}
             </ul>
@@ -114,12 +123,14 @@ export function GigDetailDialog({ job, checks = {}, sellingCar, onClose }) {
       {job.passo_a_passo?.length ? (
         <section className="dash-help-section" aria-label="Passo a passo">
           <h3>Passo a passo</h3>
-          <ul className="gig-checklist">
-            {job.passo_a_passo.map((item, index) => {
+          <p className="gig-steps-lead">Marque conforme for concluindo. Um passo de cada vez.</p>
+          <ol className="gig-checklist">
+            {job.passo_a_passo.map((raw, index) => {
+              const item = passoOf(raw)
               const id = checkId(job.id, index)
               const done = Boolean(checks[id])
               return (
-                <li key={id}>
+                <li key={id} className={done ? 'is-done' : undefined}>
                   <label className="gig-check">
                     <input
                       type="checkbox"
@@ -127,12 +138,16 @@ export function GigDetailDialog({ job, checks = {}, sellingCar, onClose }) {
                       disabled={busy}
                       onChange={() => toggleStep(index, done)}
                     />
-                    <span>{item}</span>
+                    <span className="gig-check-copy">
+                      <span className="gig-check-num">Passo {index + 1}</span>
+                      <strong>{item.titulo}</strong>
+                      {item.detalhe ? <span className="gig-check-detail">{item.detalhe}</span> : null}
+                    </span>
                   </label>
                 </li>
               )
             })}
-          </ul>
+          </ol>
         </section>
       ) : null}
 
