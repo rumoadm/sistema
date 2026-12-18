@@ -2,11 +2,14 @@ export const eua = {
   code: 'US',
   name: 'Estados Unidos',
   from: 'BR',
-  cover: 'paises/eua.jpg',
-  coverAlt: 'Manhattan visto da Ilha da Liberdade.',
-  coverCredit: 'Percival Kestreltail, CC BY-SA 3.0',
+  cover: 'paises/estados-unidos.webp',
+  coverAlt: 'Empire State Building e luzes de Manhattan ao entardecer, em Nova York.',
+  coverPosition: '50% 0%',
+  coverWidth: 1080,
+  coverHeight: 812,
+  coverCredit: 'Dllu, CC BY-SA 4.0',
   coverUrl:
-    'https://commons.wikimedia.org/wiki/File:Lower_Manhattan,_New_York_skyline_from_Liberty_Island_2021.jpg',
+    'https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg',
   line: 'Para separar estudo de trabalho antes de tratar um visto de turismo como se fosse mudança.',
   about:
     'Para quem quer separar estudo de trabalho. O estudo é para quem tem uma escola aprovada nos Estados Unidos. O trabalho remoto não tem um visto próprio: a página oficial mostra as categorias que existem, e a maior parte pede uma empresa no país. O plano começa pelo passaporte. Não promete visto.',

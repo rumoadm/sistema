@@ -22,7 +22,20 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 12px;
+}
+
+.plan-personal-note {
+  margin: 0 0 18px;
+  max-width: 48ch;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.plan-personal-note a {
+  color: var(--accent);
+  font-weight: 650;
 }
 
 .plan-progress {

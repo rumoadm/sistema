@@ -22,6 +22,7 @@ import { CityGuidePage } from '../features/help/CityGuidePage'
 import { ExtraIncomePage } from '../features/help/ExtraIncomePage'
 import { FlightsGuidePage } from '../features/help/FlightsGuidePage'
 import { HelpTopicPage } from '../features/help/HelpTopicPage'
+import { PhotoCreditsPage } from '../features/help/PhotoCreditsPage'
 import { WorkPage } from '../features/work/WorkPage'
 import { useSessionState } from './useSession.jsx'
 
@@ -112,6 +113,7 @@ export default function App() {
       <Route element={<Private />}>
         <Route path="/paises" element={<CountriesPage />} />
         <Route path="/paises/:code" element={<CountriesPage />} />
+        <Route path="/creditos-fotos" element={<PhotoCreditsPage />} />
         <Route element={<Planned />}>
           <Route path="/plano" element={<DashboardPage />} />
           <Route path="/reserva" element={<ReservaPage />} />

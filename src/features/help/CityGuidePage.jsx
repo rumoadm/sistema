@@ -8,11 +8,32 @@ import {
   cidadePtById,
   cidadesPtSorted,
 } from '../../data/cidades-pt'
+import { DestinationMap } from '../../components/DestinationMap'
+import { DestinationPhoto } from '../../components/DestinationPhoto'
 import { IconChevron } from '../../components/Icons'
+import { destinoCidadePt } from '../../data/destinos'
+import { cityDistancePairs, geoCidadePt } from '../../data/geo'
 import { saveDestinationCities } from '../../lib/session'
 import { sugerirCidades } from './sugerirCidades'
 import './help.css'
 import './city-guide.css'
+import '../../components/destination-map.css'
+
+function CityPhoto({ city, variant = 'panorama', loading = 'lazy' }) {
+  const foto = destinoCidadePt(city?.id)
+  if (!foto) return null
+  return (
+    <DestinationPhoto
+      arquivo={foto.arquivo}
+      alt={foto.alt}
+      objectPosition={foto.objectPosition}
+      width={foto.width}
+      height={foto.height}
+      variant={variant}
+      loading={loading}
+    />
+  )
+}
 
 const TABS = [
   { id: 'sugeridas', title: 'Para você', text: 'Sugestões com base no formulário' },
@@ -111,6 +132,10 @@ export function CityGuidePage() {
   const [ok, setOk] = useState('')
   const allCities = useMemo(() => cidadesPtSorted(), [])
   const compareCities = compare.map((id) => cidadePtById(id)).filter(Boolean)
+  const compareDistances = useMemo(
+    () => cityDistancePairs(compare.map((id) => cidadePtById(id)).filter(Boolean)),
+    [compare],
+  )
   const sources = useMemo(() => {
     const map = new Map()
     for (const city of CIDADES_PT) {
@@ -235,8 +260,9 @@ export function CityGuidePage() {
           <h2>Sugeridas para você</h2>
           {suggestions[0]?.notice ? <p className="city-kids-note">{suggestions[0].notice}</p> : null}
           <div className="city-suggest-grid">
-            {suggestions.map(({ city, reason }) => (
+            {suggestions.map(({ city, reason }, index) => (
               <article key={city.id} className="city-card">
+                <CityPhoto city={city} variant="panorama" loading={index < 2 ? 'eager' : 'lazy'} />
                 <header>
                   <h3>{city.nome}</h3>
                   <p className="city-region">{city.regiao}</p>
@@ -248,6 +274,14 @@ export function CityGuidePage() {
                   ) : null}
                   <li>Aeroporto: {airportLabel(city)}</li>
                 </ul>
+                {geoCidadePt(city.id) ? (
+                  <DestinationMap
+                    cityId={city.id}
+                    variant="city"
+                    title={`Mapa de ${city.nome}`}
+                    className="is-compact"
+                  />
+                ) : null}
                 <CityActions
                   city={city}
                   primaryId={primaryId}
@@ -281,27 +315,54 @@ export function CityGuidePage() {
             ))}
           </div>
           {compareCities.length >= 2 ? (
-            <div className="city-compare-scroll">
-              <div className="city-compare-grid" style={{ '--city-cols': compareCities.length }}>
-                {compareCities.map((city) => (
-                  <article key={city.id} className="city-compare-col">
-                    <h3>{city.nome}</h3>
-                    <p className="city-region">{city.regiao}</p>
-                    <CityMetrics city={city} />
-                    <p className="city-rent-note">
-                      Preço pedido em anúncio. Contrato costuma sair mais barato.
-                    </p>
-                    <CityActions
-                      city={city}
-                      primaryId={primaryId}
-                      backupId={backupId}
-                      busy={busy}
-                      onDefine={defineCity}
-                    />
-                  </article>
-                ))}
+            <>
+              {compareDistances.length ? (
+                <aside className="city-distance-board" aria-label="Distâncias entre as cidades">
+                  <h3>Distância em linha reta</h3>
+                  <p>Não é tempo de viagem — só a distância no mapa entre os centros.</p>
+                  <ul className="city-distance-list">
+                    {compareDistances.map((pair) => (
+                      <li key={`${pair.from}-${pair.to}`}>
+                        <span>
+                          {pair.from} ↔ {pair.to}
+                        </span>
+                        <strong>{pair.label}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+              ) : null}
+              <div className="city-compare-scroll">
+                <div className="city-compare-grid" style={{ '--city-cols': compareCities.length }}>
+                  {compareCities.map((city) => (
+                    <article key={city.id} className="city-compare-col">
+                      <CityPhoto city={city} variant="compare" />
+                      <h3>{city.nome}</h3>
+                      <p className="city-region">{city.regiao}</p>
+                      {geoCidadePt(city.id) ? (
+                        <DestinationMap
+                          cityId={city.id}
+                          variant="city"
+                          title={`Mapa de ${city.nome}`}
+                          className="is-compact"
+                        />
+                      ) : null}
+                      <CityMetrics city={city} />
+                      <p className="city-rent-note">
+                        Preço pedido em anúncio. Contrato costuma sair mais barato.
+                      </p>
+                      <CityActions
+                        city={city}
+                        primaryId={primaryId}
+                        backupId={backupId}
+                        busy={busy}
+                        onDefine={defineCity}
+                      />
+                    </article>
+                  ))}
+                </div>
               </div>
-            </div>
+            </>
           ) : (
             <p className="city-empty">Marque pelo menos duas cidades.</p>
           )}
@@ -325,9 +386,12 @@ export function CityGuidePage() {
                   }}
                 >
                   <summary>
-                    <span>
-                      {city.nome}
-                      <small>{city.regiao}</small>
+                    <span className="city-summary-main">
+                      <CityPhoto city={city} variant="thumb" />
+                      <span>
+                        {city.nome}
+                        <small>{city.regiao}</small>
+                      </span>
                     </span>
                     {city.quarto_mes != null ? (
                       <span className="city-summary-rent">~{formatEuro(city.quarto_mes)} quarto</span>
@@ -338,6 +402,15 @@ export function CityGuidePage() {
                     ) : null}
                   </summary>
                   <div className="city-accordion-body">
+                    <CityPhoto city={city} variant="panorama" />
+                    {geoCidadePt(city.id) ? (
+                      <DestinationMap
+                        cityId={city.id}
+                        variant="city"
+                        title={`Mapa de ${city.nome}`}
+                        className="is-compact"
+                      />
+                    ) : null}
                     <CityMetrics city={city} />
                     <p className="city-rent-note">
                       Preço pedido em anúncio. Contrato costuma sair mais barato.
@@ -395,6 +468,10 @@ export function CityGuidePage() {
           ))}
         </ul>
       </details>
+
+      <p className="city-photo-credits">
+        <Link to="/creditos-fotos">Créditos das fotos</Link>
+      </p>
 
       <p className="reserva-back">
         <Link className="btn ghost" to="/ajuda">

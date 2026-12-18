@@ -1,79 +1,48 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
-import { countryOf, pathOf } from '../../data/countries'
-import { IconChevron } from '../../components/Icons'
-import { reviewedOn } from '../../lib/format'
+import { countryOf } from '../../data/countries'
 import {
   addCustomCategory,
   addCustomCheck,
-  planStats,
   removeCustomCategory,
   removeCustomCheck,
-  startActionPlan,
-  toggleActionStep,
   toggleCustomCheck,
-  toggleTask,
 } from '../../lib/session'
-import { actionProgress, buildPlan, isIntakeReady, planStages, withActionChecks } from '../action/plan'
-import { FlightTicketPrompt } from './FlightDateForm'
 import './plan.css'
 
-function stampNow() {
-  return new Date()
-}
-
 const ALL = 'tudo'
-const MINE = 'meus'
+const UNCATED = 'geral'
 
 export function ChecklistPage() {
   const user = useSession()
-  const [now] = useState(stampNow)
-  const [openStage, setOpenStage] = useState(null)
-  const [openId, setOpenId] = useState(null)
+  const [openStage, setOpenStage] = useState(ALL)
   const [draft, setDraft] = useState('')
   const [categoryDraft, setCategoryDraft] = useState('')
   const [addingCategory, setAddingCategory] = useState(false)
   const [busy, setBusy] = useState(false)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
-  const path = pathOf(user.plan)
-  const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady && country ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
-  const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
-  const stages = action ? planStages(action) : []
-  const systemIds = new Set(stages.map((stage) => stage.id))
   const customChecks = user.plan?.customChecks || []
   const customCategories = user.plan?.customCategories || []
-  const mineChecks = customChecks.filter((item) => !systemIds.has(item.stageId))
-  const progress = checklistProgress(action, customChecks, path ? planStats(user.plan, path) : null)
-  const pathStats = path ? planStats(user.plan, path) : null
-  const flightDate = user.intake?.answers?.moveDate || ''
-  const flightTicket = user.intake?.answers?.ticket || ''
-  const activeStage =
-    openStage ||
-    (stages.length ? stages.find((stage) => stage.steps.some((step) => !step.done))?.id || stages[0]?.id : MINE)
+  const categoryIds = new Set(customCategories.map((category) => category.id))
+  const uncategorized = customChecks.filter((item) => !categoryIds.has(item.stageId))
+  const progress = personalProgress(customChecks)
+  const activeStage = openStage || ALL
+  const activeCategory = customCategories.find((category) => category.id === activeStage)
 
   useEffect(() => {
-    document.title = 'Checklist · Rumo'
+    document.title = 'Checklist pessoal · Rumo'
   }, [])
 
-  useEffect(() => {
-    if (user.plan?.countryCode) return
-    if (!isIntakeReady(user.intake, user.intake?.countryCode)) return
-    startActionPlan(user.intake.countryCode, user.intake.answers || {})
-  }, [user.plan?.countryCode, user.intake])
-
   function stageTitle(id) {
-    if (id === ALL) return 'Ver tudo'
-    if (id === MINE) return 'Itens criados por você'
-    const system = stages.find((stage) => stage.id === id)
-    if (system) return system.title
+    if (id === ALL) return 'Sem categoria'
+    if (id === UNCATED) return 'Sem categoria'
     const custom = customCategories.find((category) => category.id === id)
-    return custom?.title || 'Checklist'
+    return custom?.title || 'Checklist pessoal'
   }
 
   function targetStageId() {
-    if (activeStage === ALL || activeStage === MINE) return 'geral'
+    if (activeStage === ALL || activeStage === UNCATED) return UNCATED
     return activeStage
   }
 
@@ -96,17 +65,14 @@ export function ChecklistPage() {
     setCategoryDraft('')
     setAddingCategory(false)
     setBusy(false)
-    if (id) {
-      setOpenStage(id)
-      setOpenId(null)
-    }
+    if (id) setOpenStage(id)
   }
 
   if (!country) {
     return (
       <div className="page plan">
-        <h1>Checklist</h1>
-        <p className="lead">Escolha um destino para montar o checklist do processo.</p>
+        <h1>Checklist pessoal</h1>
+        <p className="lead">Escolha um destino para começar a anotar o que é só seu.</p>
         <Link className="btn" to="/paises">
           Ver destinos
         </Link>
@@ -114,22 +80,7 @@ export function ChecklistPage() {
     )
   }
 
-  if (!stages.length && !path && !customChecks.length && !customCategories.length) {
-    return (
-      <div className="page plan">
-        <p className="eyebrow">{country.name}</p>
-        <h1>Checklist</h1>
-        <p className="lead">O checklist abre depois do plano de ação. Conte sua situação para organizar as tarefas.</p>
-        <Link className="btn" to={`/paises/${country.code}?editar=1`}>
-          Montar plano
-        </Link>
-      </div>
-    )
-  }
-
-  const mineDone = mineChecks.filter((item) => item.done).length
-  const isSystemStage = stages.some((stage) => stage.id === activeStage)
-  const activeCategory = customCategories.find((category) => category.id === activeStage)
+  const uncategorizedDone = uncategorized.filter((item) => item.done).length
 
   return (
     <div className="page plan">
@@ -138,8 +89,11 @@ export function ChecklistPage() {
       </p>
       <header className="plan-head">
         <div>
-          <h1>Checklist</h1>
-          <p className="lead">Marque o que já fez, adicione os seus itens e veja o progresso.</p>
+          <h1>Checklist pessoal</h1>
+          <p className="lead">
+            Anotações e lembretes seus — fora do plano de ação. Crie categorias e marque o que já
+            resolveu.
+          </p>
         </div>
         {progress.total ? (
           <p className="plan-progress">
@@ -148,12 +102,18 @@ export function ChecklistPage() {
         ) : null}
       </header>
 
+      <p className="plan-personal-note">
+        O processo oficial fica em{' '}
+        <Link to="/acao">Ação</Link>
+        . Aqui é só o que você quiser acompanhar por conta própria.
+      </p>
+
       {progress.total ? (
         <div
           className="plan-progress-bar"
           style={{ '--plan-progress': `${progress.percent}%` }}
           role="img"
-          aria-label={`Progresso do checklist: ${progress.percent}%`}
+          aria-label={`Progresso do checklist pessoal: ${progress.percent}%`}
         >
           <span />
           <p>
@@ -164,61 +124,30 @@ export function ChecklistPage() {
         </div>
       ) : null}
 
-      <section className="plan-board" aria-label="Checklist">
-        <div className="plan-stage-tabs" role="tablist" aria-label="Etapas">
+      <section className="plan-board" aria-label="Checklist pessoal">
+        <div className="plan-stage-tabs" role="tablist" aria-label="Categorias">
           <button
             type="button"
             role="tab"
             aria-selected={activeStage === ALL}
             className={activeStage === ALL ? 'plan-stage-tab on' : 'plan-stage-tab'}
-            onClick={() => {
-              setOpenStage(ALL)
-              setOpenId(null)
-            }}
+            onClick={() => setOpenStage(ALL)}
           >
             Ver tudo
             <small>
               {progress.done}/{progress.total || 0}
             </small>
           </button>
-          {stages.map((stage) => {
-            const customs = customChecks.filter((item) => item.stageId === stage.id)
-            const done =
-              stage.steps.filter((step) => step.done).length + customs.filter((item) => item.done).length
-            const total = stage.steps.length + customs.length
-            const on = activeStage === stage.id
-            return (
-              <button
-                key={stage.id}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                className={on ? 'plan-stage-tab on' : 'plan-stage-tab'}
-                onClick={() => {
-                  setOpenStage(stage.id)
-                  setOpenId(null)
-                }}
-              >
-                {stage.title}
-                <small>
-                  {done}/{total}
-                </small>
-              </button>
-            )
-          })}
           <button
             type="button"
             role="tab"
-            aria-selected={activeStage === MINE}
-            className={activeStage === MINE ? 'plan-stage-tab on' : 'plan-stage-tab'}
-            onClick={() => {
-              setOpenStage(MINE)
-              setOpenId(null)
-            }}
+            aria-selected={activeStage === UNCATED}
+            className={activeStage === UNCATED ? 'plan-stage-tab on' : 'plan-stage-tab'}
+            onClick={() => setOpenStage(UNCATED)}
           >
-            Itens criados por você
+            Sem categoria
             <small>
-              {mineDone}/{mineChecks.length}
+              {uncategorizedDone}/{uncategorized.length}
             </small>
           </button>
           {customCategories.map((category) => {
@@ -232,10 +161,7 @@ export function ChecklistPage() {
                 role="tab"
                 aria-selected={on}
                 className={on ? 'plan-stage-tab on' : 'plan-stage-tab'}
-                onClick={() => {
-                  setOpenStage(category.id)
-                  setOpenId(null)
-                }}
+                onClick={() => setOpenStage(category.id)}
               >
                 {category.title}
                 <small>
@@ -247,7 +173,7 @@ export function ChecklistPage() {
           <button
             type="button"
             className="plan-stage-tab plan-stage-add"
-            aria-label="Criar categoria de checklist"
+            aria-label="Criar categoria"
             aria-expanded={addingCategory}
             onClick={() => setAddingCategory((value) => !value)}
           >
@@ -262,7 +188,7 @@ export function ChecklistPage() {
               <input
                 value={categoryDraft}
                 onChange={(event) => setCategoryDraft(event.target.value)}
-                placeholder="Ex.: Mudança, Casa, Visto"
+                placeholder="Ex.: Mudança, Casa, Escola"
                 maxLength={60}
                 disabled={busy}
                 autoFocus
@@ -289,11 +215,11 @@ export function ChecklistPage() {
 
         <form className="plan-add" onSubmit={onAdd}>
           <label className="field">
-            <span>Adicionar em {stageTitle(activeStage === ALL ? MINE : activeStage)}</span>
+            <span>Adicionar em {stageTitle(activeStage)}</span>
             <input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ex.: Tirar cópia autenticada da certidão"
+              placeholder="Ex.: Ligar para a escola das crianças"
               maxLength={120}
               disabled={busy}
             />
@@ -305,64 +231,19 @@ export function ChecklistPage() {
 
         {activeStage === ALL ? (
           <div className="plan-all" role="tabpanel">
-            {stages.map((stage) => {
-              const customs = customChecks.filter((item) => item.stageId === stage.id)
-              if (!stage.steps.length && !customs.length) return null
-              return (
-                <section key={stage.id} className="plan-all-stage">
-                  <h2>{stage.title}</h2>
-                  <CheckList
-                    steps={stage.steps}
-                    customs={customs}
-                    openId={openId}
-                    setOpenId={setOpenId}
-                    flightDate={flightDate}
-                    flightTicket={flightTicket}
-                  />
-                </section>
-              )
-            })}
-            {mineChecks.length || customCategories.length ? (
-              <section className="plan-all-stage">
-                <h2>Itens criados por você</h2>
-                <MineView
-                  customChecks={mineChecks}
-                  customCategories={customCategories}
-                  openId={openId}
-                  setOpenId={setOpenId}
-                />
-              </section>
-            ) : null}
-          </div>
-        ) : null}
-
-        {activeStage === MINE ? (
-          <div role="tabpanel">
             <MineView
-              customChecks={mineChecks}
+              customChecks={customChecks}
               customCategories={customCategories}
-              openId={openId}
-              setOpenId={setOpenId}
+              uncategorized={uncategorized}
             />
           </div>
         ) : null}
 
-        {isSystemStage
-          ? stages
-              .filter((stage) => stage.id === activeStage)
-              .map((stage) => (
-                <div key={stage.id} role="tabpanel">
-                  <CheckList
-                    steps={stage.steps}
-                    customs={customChecks.filter((item) => item.stageId === stage.id)}
-                    openId={openId}
-                    setOpenId={setOpenId}
-                    flightDate={flightDate}
-                    flightTicket={flightTicket}
-                  />
-                </div>
-              ))
-          : null}
+        {activeStage === UNCATED ? (
+          <div role="tabpanel">
+            <CheckList customs={uncategorized} />
+          </div>
+        ) : null}
 
         {activeCategory ? (
           <div role="tabpanel" className="plan-category-panel">
@@ -373,53 +254,26 @@ export function ChecklistPage() {
                 className="plan-item-remove"
                 onClick={async () => {
                   await removeCustomCategory(activeCategory.id)
-                  setOpenStage(MINE)
+                  setOpenStage(ALL)
                 }}
               >
                 Apagar categoria
               </button>
             </div>
-            <CheckList
-              steps={[]}
-              customs={customChecks.filter((item) => item.stageId === activeCategory.id)}
-              openId={openId}
-              setOpenId={setOpenId}
-            />
+            <CheckList customs={customChecks.filter((item) => item.stageId === activeCategory.id)} />
           </div>
         ) : null}
       </section>
 
-      {pathStats?.tasks?.length ? (
-        <section className="plan-board" aria-label="Checklist do caminho">
-          <div className="plan-board-head">
-            <h2>{path.name}</h2>
-            <p>Checklist do caminho aberto</p>
-          </div>
-          <PathTasks tasks={pathStats.tasks} />
-          {path.official?.url ? (
-            <p className="notice">
-              Confira a lista no{' '}
-              <a href={path.official.url} target="_blank" rel="noopener noreferrer">
-                {path.official.label}
-              </a>
-              {path.official.reviewed ? `, fonte conferida em ${reviewedOn(path.official.reviewed)}` : ''}.
-            </p>
-          ) : null}
-        </section>
-      ) : null}
-
-      <p className="notice">O Rumo organiza o processo. Não promete visto e não substitui um advogado.</p>
+      <p className="notice">
+        Isto não substitui o plano de ação. Use{' '}
+        <Link to="/acao">Ação</Link> para as etapas do processo.
+      </p>
     </div>
   )
 }
 
-function MineView({ customChecks, customCategories, openId, setOpenId }) {
-  const geral = customChecks.filter((item) => item.stageId === 'geral')
-  const orphan = customChecks.filter(
-    (item) =>
-      item.stageId !== 'geral' && !customCategories.some((category) => category.id === item.stageId),
-  )
-
+function MineView({ customChecks, customCategories, uncategorized }) {
   if (!customChecks.length && !customCategories.length) {
     return (
       <p className="plan-empty">
@@ -430,15 +284,10 @@ function MineView({ customChecks, customCategories, openId, setOpenId }) {
 
   return (
     <div className="plan-all">
-      {geral.length || orphan.length ? (
+      {uncategorized.length ? (
         <section className="plan-all-stage">
           <h2>Sem categoria</h2>
-          <CheckList
-            steps={[]}
-            customs={[...geral, ...orphan]}
-            openId={openId}
-            setOpenId={setOpenId}
-          />
+          <CheckList customs={uncategorized} />
         </section>
       ) : null}
       {customCategories.map((category) => {
@@ -447,7 +296,7 @@ function MineView({ customChecks, customCategories, openId, setOpenId }) {
         return (
           <section key={category.id} className="plan-all-stage">
             <h2>{category.title}</h2>
-            <CheckList steps={[]} customs={items} openId={openId} setOpenId={setOpenId} />
+            <CheckList customs={items} />
           </section>
         )
       })}
@@ -458,91 +307,28 @@ function MineView({ customChecks, customCategories, openId, setOpenId }) {
   )
 }
 
-function checklistProgress(action, customChecks, pathStats) {
-  const actionDone = action?.steps?.filter((step) => step.done).length || 0
-  const actionTotal = action?.steps?.length || 0
-  const customDone = customChecks.filter((item) => item.done).length
-  const customTotal = customChecks.length
-  const pathDone = pathStats?.tasks?.filter((task) => task.done).length || 0
-  const pathTotal = pathStats?.tasks?.length || 0
-  const done = actionDone + customDone + pathDone
-  const total = actionTotal + customTotal + pathTotal
+function personalProgress(customChecks) {
+  const done = customChecks.filter((item) => item.done).length
+  const total = customChecks.length
   return {
     done,
     total,
     percent: total ? Math.round((done / total) * 100) : 0,
-    next: action ? actionProgress(action).next : pathStats?.next || null,
   }
 }
 
-function CheckList({ steps, customs, openId, setOpenId, flightDate = '', flightTicket = '' }) {
-  if (!steps.length && !customs.length) {
-    return <p className="plan-empty">Nenhum item nesta etapa ainda. Adicione o seu acima.</p>
+function CheckList({ customs }) {
+  if (!customs.length) {
+    return <p className="plan-empty">Nenhum item aqui ainda. Adicione o seu acima.</p>
   }
 
   return (
     <ol className="plan-list">
-      {steps.map((step) => {
-        const open = openId === step.id
-        return (
-          <li key={step.id} className={step.done ? 'plan-item is-done' : 'plan-item'}>
-            <div className="plan-item-row">
-              <button
-                type="button"
-                className={step.done ? 'plan-check on' : 'plan-check'}
-                aria-pressed={step.done}
-                aria-label={step.done ? `Desmarcar ${step.title}` : `Marcar ${step.title}`}
-                onClick={() => toggleActionStep(step.id, step.done)}
-              >
-                {step.done ? (
-                  <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-                    <path
-                      d="M2.5 6.2 5 8.7 9.5 3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                ) : null}
-              </button>
-              <button
-                type="button"
-                className="plan-item-main"
-                aria-expanded={open}
-                onClick={() => setOpenId(open ? null : step.id)}
-              >
-                <span className="plan-item-title">{step.title}</span>
-                <span className="plan-item-hint">{open ? 'Fechar' : 'Ver mais'}</span>
-                <span className={open ? 'plan-item-chev on' : 'plan-item-chev'} aria-hidden="true">
-                  <IconChevron />
-                </span>
-              </button>
-            </div>
-            {open ? (
-              <div className="plan-item-detail-wrap">
-                <p className="plan-item-detail">{step.detail}</p>
-                {step.id === 'passagem' ? (
-                  <>
-                    <FlightTicketPrompt
-                      ticket={flightTicket}
-                      moveDate={flightDate}
-                      compact
-                    />
-                    <Link className="plan-item-link" to="/ajuda/passagens">
-                      Ver dicas de passagens mais baratas
-                      <IconChevron />
-                    </Link>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-          </li>
-        )
-      })}
       {customs.map((item) => (
-        <li key={item.id} className={item.done ? 'plan-item is-done plan-item-custom' : 'plan-item plan-item-custom'}>
+        <li
+          key={item.id}
+          className={item.done ? 'plan-item is-done plan-item-custom' : 'plan-item plan-item-custom'}
+        >
           <div className="plan-item-row has-remove">
             <button
               type="button"
@@ -576,42 +362,6 @@ function CheckList({ steps, customs, openId, setOpenId, flightDate = '', flightT
             >
               Remover
             </button>
-          </div>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-function PathTasks({ tasks }) {
-  return (
-    <ol className="plan-list">
-      {tasks.map((task) => (
-        <li key={task.id} className={task.done ? 'plan-item is-done' : 'plan-item'}>
-          <div className="plan-item-row">
-            <button
-              type="button"
-              className={task.done ? 'plan-check on' : 'plan-check'}
-              aria-pressed={task.done}
-              onClick={() => toggleTask(task.id)}
-            >
-              {task.done ? (
-                <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-                  <path
-                    d="M2.5 6.2 5 8.7 9.5 3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              ) : null}
-            </button>
-            <div className="plan-item-main static">
-              <span className="plan-item-title">{task.title}</span>
-              <span className="plan-item-detail always">{task.detail}</span>
-            </div>
           </div>
         </li>
       ))}

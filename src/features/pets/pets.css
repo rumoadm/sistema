@@ -1,0 +1,254 @@
+.pet-plan {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 18px 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.pet-plan-head {
+  display: grid;
+  gap: 8px;
+}
+
+.pet-plan-head h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.pet-plan-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pet-sim-note {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--amanhecer) 28%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--amanhecer) 45%, var(--line));
+  color: var(--ink) !important;
+}
+
+.pet-updated {
+  font-size: 12px !important;
+  font-weight: 600;
+}
+
+.pet-card {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.pet-card-head h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.pet-next-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.pet-fields {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 720px) {
+  .pet-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pet-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pet-field span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pet-field input,
+.pet-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.pet-alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--amanhecer) 55%, var(--line));
+  background: color-mix(in srgb, var(--amanhecer) 22%, var(--card));
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pet-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.pet-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pet-task.is-done .pet-task-copy strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.pet-task-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  flex: none;
+}
+
+.pet-task.is-done .pet-task-mark {
+  background: color-mix(in srgb, var(--menta) 40%, var(--surface));
+  border-color: color-mix(in srgb, var(--menta) 65%, var(--line));
+}
+
+.pet-task-copy {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pet-task-copy strong {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.pet-task-copy span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pet-task-go {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 1px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.pet-home-card {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--menta) 40%, var(--line));
+  box-shadow: var(--shadow);
+}
+
+.pet-home-card h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.pet-home-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pet-timeline {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.pet-timeline h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.pet-timeline ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.pet-timeline-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.pet-timeline-item.is-estimada {
+  border-style: dashed;
+}
+
+.pet-timeline-item.is-divergente {
+  border-color: color-mix(in srgb, var(--amanhecer) 55%, var(--line));
+}

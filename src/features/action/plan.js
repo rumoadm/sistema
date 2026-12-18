@@ -12,6 +12,7 @@ import {
   EMB_BRASILIA_VISTOS_URL,
   fonteById,
 } from '../../data/portugal'
+import { taskVideoById, videosForTask } from '../../data/taskVideos'
 
 export const states = [
   ['AC', 'Acre'],
@@ -345,24 +346,45 @@ export function stepsFor(country, answers) {
   })
 
   steps.push(
-    choice('pet', 'Você tem um pet?', 'Se for levar, o plano inclui o que costuma faltar: microchip, vacinas e o certificado zoossanitário.', [
-      { id: 'sim', label: 'Sim' },
-      { id: 'nao', label: 'Não' },
-    ]),
+    choice(
+      'pet',
+      'Você pretende levar algum animal de estimação?',
+      'Algumas etapas precisam começar meses antes do voo. Se a resposta for sim, montamos um plano só do pet em paralelo ao passaporte.',
+      [
+        { id: 'sim', label: 'Sim' },
+        { id: 'nao', label: 'Não' },
+      ],
+    ),
   )
   if (answers.pet === 'sim') {
     steps.push(
       choice(
         'petTake',
-        'Pretende levá-lo na mudança?',
-        'Levar pet muda prazo e custo. Se ainda não souber, o plano deixa o passo em aberto.',
+        'O pet vai com você nesta mudança?',
+        'Se ainda não souber, você pode simular o caminho sem tarefas obrigatórias. Se mudar para Não, o plano do pet fica arquivado sem apagar o histórico.',
         [
-          { id: 'sim', label: 'Sim, pretendo levar' },
+          { id: 'sim', label: 'Sim' },
           { id: 'nao', label: 'Não' },
           { id: 'ainda', label: 'Ainda não sei' },
         ],
       ),
     )
+    if (answers.petTake === 'sim') {
+      steps.push({
+        id: 'petCount',
+        kind: 'pet-intro',
+        title: 'Algumas etapas precisam começar meses antes do voo',
+        hint: 'Vamos descobrir por onde começar, mesmo se você ainda não comprou a passagem. No plano de ação você monta a ficha de cada animal.',
+      })
+    }
+    if (answers.petTake === 'ainda') {
+      steps.push({
+        id: 'petSim',
+        kind: 'pet-intro',
+        title: 'Você pode simular o plano do pet',
+        hint: 'Nenhuma tarefa fica obrigatória enquanto a resposta for “Ainda não sei”. No plano de ação, abra a seção Viagem com meu pet para estudar o caminho.',
+      })
+    }
   }
 
   if (portugal) {
@@ -492,6 +514,7 @@ export function stepReady(step, answers, now) {
     return Boolean(answers.moveDate) && isMoveDate(answers.moveDate, now)
   }
   if (step.kind === 'have') return Array.isArray(answers.have) && answers.have.length > 0
+  if (step.kind === 'pet-intro') return true
   if (step.kind === 'picks') {
     return Array.isArray(answers[step.field]) && answers[step.field].length > 0
   }
@@ -830,14 +853,22 @@ export function buildPlan(country, answers, now, options = {}) {
     })
   }
 
-  if (answers.pet === 'sim' && (answers.petTake === 'sim' || answers.petTake === 'ainda')) {
+  if (answers.pet === 'sim' && answers.petTake === 'ainda') {
     steps.push({
       id: 'pet',
-      title: answers.petTake === 'ainda' ? 'Decidir se o pet vai junto' : 'Preparar a viagem do pet',
+      title: 'Decidir se o pet vai junto',
       detail:
-        answers.petTake === 'ainda'
-          ? 'Se for levar, reserve prazo para microchip, vacinas e certificado zoossanitário.'
-          : 'Microchip, vacinas em dia e certificado zoossanitário costumam ser pedidos. Confira as regras do destino e da companhia aérea.',
+        'Você pode estudar o plano do pet sem tarefas obrigatórias. Se decidir levar, mude a resposta para Sim e monte a ficha do animal.',
+      done: false,
+    })
+  } else if (answers.pet === 'sim' && answers.petTake === 'sim') {
+    const petName =
+      Array.isArray(answers.pets) && answers.pets.find((row) => !row.archived && row.name)?.name
+    steps.push({
+      id: 'pet',
+      title: petName ? `Seguir o plano de viagem com ${petName}` : 'Seguir o plano de viagem com meu pet',
+      detail:
+        'A seção Viagem com o pet corre em paralelo ao passaporte e à procura de trabalho. Não espere a aprovação do visto do tutor para começar.',
       done: false,
     })
   }
@@ -1329,13 +1360,7 @@ export function stepHelp(step, answers = {}, country = null) {
         doneLabel: 'Já estou com meu passaporte',
         linkKind: 'Serviço do governo',
         office: officePayload,
-        videos: [
-          {
-            title: 'Como tirar ou renovar o passaporte em 2026 (formulário, taxa e agendamento)',
-            url: 'https://www.youtube.com/watch?v=GXMuj6SBwPo',
-            embed: 'GXMuj6SBwPo',
-          },
-        ],
+        videos: videosForTask('passaporte'),
         faqs: [
           {
             id: 'como',
@@ -1413,7 +1438,7 @@ export function stepHelp(step, answers = {}, country = null) {
           },
         ],
         links,
-        tip: 'Ignore sites que prometem “furar fila”. Só o gov.br e a Polícia Federal emitem. O vídeo é opcional; a lista oficial de documentos é a referência.',
+        tip: 'Ignore sites que prometem “furar fila”. Só o gov.br e a Polícia Federal emitem. O vídeo é opcional e não conclui a tarefa.',
       }
     },
     certidao: () => ({
@@ -1465,13 +1490,14 @@ export function stepHelp(step, answers = {}, country = null) {
         },
         {
           id: 'nao-encontrei',
-          title: 'Não encontrei o papel. E agora?',
+          title: 'Não encontrei minha certidão e preciso de outra',
           paragraphs: [
             'Primeiro confirme se vão pedir esse documento. Se precisar dele, entre em contato com o cartório que registrou o nascimento ou o casamento. Pedir uma “segunda via” significa pedir outra cópia oficial. Você não precisa registrar seu nascimento de novo.',
             'Se você não sabe qual foi o cartório, pergunte à família se tem uma cópia antiga ou procure orientação em um cartório de registro civil. Antes de pagar, confira o formato solicitado. Se pedirem “inteiro teor”, estão pedindo uma versão mais completa do que está guardado no registro.',
           ],
           copyModel:
             'Olá! Preciso de outra cópia da minha certidão de [nascimento ou casamento]. Como descubro se o registro está aí? Quais dados preciso informar, quanto custa e quando fica pronta?',
+          videos: videosForTask('certidao', { condicao: 'nao-encontrei' }),
         },
         {
           id: 'terminei',
@@ -1576,6 +1602,7 @@ export function stepHelp(step, answers = {}, country = null) {
           paragraphs: [
             'É obter uma confirmação oficial da origem de um documento para uso em outro país. Ela não traduz o conteúdo nem reconhece seu curso. Confirme qual documento precisa dessa confirmação antes de pagar.',
           ],
+          videos: [taskVideoById('apostilaHaia')].filter(Boolean),
         },
       ],
       links: [apostila],
@@ -1665,6 +1692,7 @@ export function stepHelp(step, answers = {}, country = null) {
             links: [apostila],
             copyModel:
               'Olá! Tenho uma certidão de antecedentes da Polícia Federal em arquivo digital e vou usá-la em Portugal. Vocês fazem a Apostila de Haia para esse documento? Posso enviar o arquivo ou preciso levar uma impressão? Qual é o preço e quando fica pronta?',
+            videos: [taskVideoById('apostilaHaia')].filter(Boolean),
           },
           {
             id: 'custo',
@@ -1695,6 +1723,11 @@ export function stepHelp(step, answers = {}, country = null) {
             ],
           },
         ],
+        videos: videosForTask('antecedentes').map((video) =>
+          !knowsDelivery && video.faixaAntesDaHora
+            ? video
+            : { ...video, faixaAntesDaHora: knowsDelivery ? '' : video.faixaAntesDaHora },
+        ),
         links: [
           antecedentes,
           {
@@ -1704,7 +1737,7 @@ export function stepHelp(step, answers = {}, country = null) {
           apostila,
           pf?.url ? { label: pf.nome, url: pf.url } : null,
         ].filter(Boolean),
-        tip: 'Não pedimos o resultado da certidão. Não envie esse documento nem dados criminais ao Rumo.',
+        tip: 'Não pedimos o resultado da certidão. Não envie esse documento nem dados criminais ao Rumo. Ver o vídeo não conclui a tarefa.',
         updatedAt: atualizado,
       }
     },
@@ -1765,6 +1798,7 @@ export function stepHelp(step, answers = {}, country = null) {
             ? { label: 'Procurar vagas', url: iefp.url }
             : null,
           doneLabel: 'Enviei minha primeira candidatura',
+          videos: videosForTask('rota', { sustain: 'emprego' }),
           faqs: [
             {
               id: 'como',
@@ -2020,18 +2054,17 @@ export function stepHelp(step, answers = {}, country = null) {
       tip: 'Autorização costuma precisar de reconhecimento de firma: deixe margem de prazo.',
     }),
     pet: () => ({
-      why:
+      whatIs:
+        'O tutor é a pessoa responsável pelo animal. A viagem do pet tem etapas próprias — microchip, vacina, exame de sangue, certificado oficial e aviso ao aeroporto — que podem começar meses antes do voo.',
+      whyHere:
         answers.petTake === 'ainda'
-          ? 'Você ainda não decidiu se o pet vai. Se for, o prazo de documentos veterinários costuma ser o que aperta.'
-          : 'Levar pet exige microchip, vacinas e certificado. A regra muda por destino e por companhia aérea.',
-      actions: [
-        'Confirme se o pet vai mesmo na mudança.',
-        'Veja as regras do destino e da companhia aérea (cabine ou porão).',
-        'Agende microchip e reforço de vacinas com margem.',
-        'Peça o certificado zoossanitário perto da viagem, no prazo que o destino pedir.',
-      ],
-      links: [],
-      tip: 'Não deixe o pet para a última semana: certificado e vaga no voo esgotam.',
+          ? 'Você ainda não decidiu se o pet vai. Use a seção “Viagem com meu pet” como simulação, sem tarefas obrigatórias.'
+          : 'A preparação do pet corre em paralelo ao passaporte e à procura de trabalho. Não espere o visto do tutor para começar.',
+      example:
+        'Abra a seção “Viagem com meu pet” no plano de ação. Lá você monta a ficha, vê a linha do tempo e as tarefas uma a uma.',
+      primaryAction: { label: 'Abrir o plano do pet', url: '/acao#pet', internal: true },
+      doneLabel: answers.petTake === 'ainda' ? 'Decidi e atualizei a resposta' : 'Estou acompanhando o plano do pet',
+      tip: 'Nunca declaramos embarque garantido. Confirme vaga na companhia e regras oficiais.',
     }),
     consulado: () => {
       const vfs = centrosVfsParaUf(answers.state)
@@ -2069,6 +2102,20 @@ export function stepHelp(step, answers = {}, country = null) {
               'Ver onde entregar',
               'Acompanhar meu pedido',
               'Já recebi o passaporte com o visto',
+            ],
+          },
+          {
+            id: 'formulario',
+            title: 'Preencher o formulário',
+            paragraphs: [
+              'Só depois de identificar o pedido. Abra o formulário e acompanhe o vídeo. Pause a cada campo que precisar conferir. Não é tutorial de aprovação ou agendamento.',
+            ],
+            videos: videosForTask('consulado', { condicao: 'preencher-formulario' }),
+            links: [
+              {
+                label: 'Instruções da VFS Brasil (alternativa se o YouTube falhar)',
+                url: 'https://www.vfsglobal.com/portugal/brazil/longstay-visa.html',
+              },
             ],
           },
           {

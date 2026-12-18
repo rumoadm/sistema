@@ -20,7 +20,9 @@ import { FlightTicketPrompt } from '../plan/FlightDateForm'
 import '../plan/plan.css'
 import { maskFinanceNote, readFinanceHidden, subscribeFinanceHidden } from '../../lib/financePrivacy'
 import { FinanceCard } from './FinanceCard'
+import { petNextHomeCard } from '../pets/petPlan'
 import { StepHelpDialog } from './StepHelpDialog'
+import '../pets/pets.css'
 import './dashboard.css'
 
 function stampNow() {
@@ -175,6 +177,24 @@ export function DashboardPage() {
 
       {action?.alert ? <p className="dash-alert">{action.alert}</p> : null}
 
+      {(() => {
+        const petCard = petNextHomeCard(user.intake?.answers || {}, user.plan?.petChecks || {}, now)
+        if (!petCard) return null
+        return (
+          <section className="pet-home-card" aria-label={`Próxima ação com ${petCard.petName}`}>
+            <p className="eyebrow">Viagem com {petCard.petName}</p>
+            <h2>{petCard.title}</h2>
+            <p>{petCard.why}</p>
+            <p>{petCard.prazo}</p>
+            <p>{petCard.bloqueio}</p>
+            <Link className="btn" to="/acao#pet">
+              Abrir o plano do pet
+              <IconChevron />
+            </Link>
+          </section>
+        )
+      })()}
+
       <section className="dash-top" aria-label="Resumo">
         <article className="dash-next">
           <div className="dash-next-main">
@@ -191,12 +211,12 @@ export function DashboardPage() {
                 Ajuda com esse processo
                 <IconChevron />
               </button>
-            ) : path ? (
-              <Link className="btn" to="/checklist">
-                Ajuda com esse processo
+            ) : (
+              <Link className="btn" to="/acao">
+                Abrir o plano de ação
                 <IconChevron />
               </Link>
-            ) : null}
+            )}
             {hasParallel ? (
               <Link className="btn ghost" to={parallelHref}>
                 O que fazer em paralelo
@@ -361,7 +381,7 @@ export function DashboardPage() {
             {path.official.reviewed ? `, fonte conferida em ${reviewedOn(path.official.reviewed)}` : ''}.
           </>
         ) : null}{' '}
-        Trocar o destino zera o checklist e os documentos.
+        Trocar o destino zera o plano de ação, o checklist pessoal e os documentos.
       </p>
     </div>
   )

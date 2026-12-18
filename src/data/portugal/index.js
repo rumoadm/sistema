@@ -21,3 +21,11 @@ export {
   canalEntregaTexto,
   prazoDecisaoTexto,
 } from './rotas'
+export {
+  FONTES_PET,
+  PARAMETROS_PET,
+  PONTOS_ENTRADA_PET,
+  fontePet,
+  parametroPet,
+  formatPetAtualizadoEm,
+} from './pets'

@@ -18,6 +18,84 @@ function HelpParagraphs({ paragraphs }) {
   return asList(paragraphs).map((paragraph) => <p key={paragraph}>{paragraph}</p>)
 }
 
+function TaskVideoCard({ video }) {
+  const [open, setOpen] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const embedId = video.embed || youtubeId(video.url)
+  const canEmbed = Boolean(embedId) && (video.status === 'ativo' || video.status === 'candidato')
+  const pending = video.status === 'candidato' || video.revisaoIntegral === false
+
+  return (
+    <div className="dash-task-video">
+      <button
+        type="button"
+        className="dash-task-video-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        Ver como fazer
+      </button>
+      {open ? (
+        <div className="dash-task-video-body">
+          {video.faixaAntesDaHora ? (
+            <p className="dash-task-video-banner">{video.faixaAntesDaHora}</p>
+          ) : null}
+          {pending ? (
+            <p className="dash-task-video-status">
+              Vídeo {video.status === 'candidato' ? 'candidato' : 'em revisão'} — assistir não conclui a
+              tarefa.
+            </p>
+          ) : (
+            <p className="dash-task-video-status">Assistir não conclui a tarefa.</p>
+          )}
+          {video.texto ? <p className="dash-task-video-text">{video.texto}</p> : null}
+          {canEmbed && !loaded ? (
+            <button type="button" className="btn ghost" onClick={() => setLoaded(true)}>
+              Carregar vídeo
+            </button>
+          ) : null}
+          {canEmbed && loaded ? (
+            <div className="dash-help-embed">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${embedId}?rel=0`}
+                title={video.titulo || video.title}
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            </div>
+          ) : null}
+          <div className="dash-task-video-actions">
+            {video.url ? (
+              <a className="btn ghost" href={video.url} target="_blank" rel="noopener noreferrer">
+                Abrir no YouTube
+              </a>
+            ) : null}
+            {video.servico?.url ? (
+              <a className="btn" href={video.servico.url} target="_blank" rel="noopener noreferrer">
+                {video.servico.label}
+              </a>
+            ) : null}
+          </div>
+          {video.alternativaTexto ? <p className="dash-help-tip">{video.alternativaTexto}</p> : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function HelpVideos({ videos }) {
+  if (!videos?.length) return null
+  return (
+    <div className="dash-help-videos-block" aria-label="Ajuda em vídeo">
+      {videos.map((video) => (
+        <TaskVideoCard key={video.id || video.url || video.titulo} video={video} />
+      ))}
+    </div>
+  )
+}
+
 function HelpFaq({ faqs }) {
   if (!faqs?.length) return null
   return (
@@ -50,45 +128,11 @@ function HelpFaq({ faqs }) {
                 )
               : null}
             {faq.copyModel ? <p className="dash-help-tip">{faq.copyModel}</p> : null}
+            {faq.videos?.length ? <HelpVideos videos={faq.videos} /> : null}
           </div>
         </details>
       ))}
     </div>
-  )
-}
-
-function HelpVideos({ videos }) {
-  if (!videos?.length) return null
-  return (
-    <details className="dash-help-faq dash-help-video-optional">
-      <summary>Vídeo opcional</summary>
-      <div className="dash-help-faq-body">
-        <ul className="dash-help-videos">
-          {videos.map((video) => {
-            const embedId = video.embed || youtubeId(video.url)
-            return (
-              <li key={video.url}>
-                {embedId ? (
-                  <div className="dash-help-embed">
-                    <iframe
-                      src={`https://www.youtube-nocookie.com/embed/${embedId}`}
-                      title={video.title}
-                      loading="lazy"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                      referrerPolicy="strict-origin-when-cross-origin"
-                    />
-                  </div>
-                ) : null}
-                <a href={video.url} target="_blank" rel="noopener noreferrer">
-                  {video.title}
-                </a>
-              </li>
-            )
-          })}
-        </ul>
-      </div>
-    </details>
   )
 }
 
@@ -198,6 +242,8 @@ export function StepHelpDialog({
       <VisibleBlock title="Por que isso apareceu no meu plano?" paragraphs={help?.whyHere || help?.why} />
       <VisibleBlock title="Exemplo" paragraphs={help?.example} />
 
+      <HelpVideos videos={help?.videos} />
+
       <div className="dash-help-cta-row">
         <PrimaryCta action={primary} onNavigate={() => {}} />
         {secondary.map((action) => (
@@ -239,7 +285,6 @@ export function StepHelpDialog({
       ) : null}
 
       <HelpFaq faqs={help?.faqs} />
-      <HelpVideos videos={help?.videos} />
 
       {!hasFaqs && help?.sections?.length
         ? help.sections.map((section) => (

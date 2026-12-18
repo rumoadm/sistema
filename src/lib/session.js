@@ -588,6 +588,16 @@ export function toggleActionStep(stepId, currentlyDone) {
   }))
 }
 
+export function togglePetCheck(checkId, currentlyDone) {
+  return withPlan((plan) => ({
+    ...plan,
+    petChecks: {
+      ...(plan.petChecks || {}),
+      [checkId]: !currentlyDone,
+    },
+  }))
+}
+
 export function toggleFlightGuideStep(stepId, currentlyDone) {
   return withPlan((plan) => ({
     ...plan,

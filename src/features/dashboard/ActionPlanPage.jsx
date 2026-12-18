@@ -12,6 +12,7 @@ import {
   ticketPendingAlert,
   withActionChecks,
 } from '../action/plan'
+import { PetPlanSection } from '../pets/PetPlanSection'
 import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
 
@@ -330,6 +331,10 @@ export function ActionPlanPage() {
           )}
         </section>
       ) : null}
+
+      <div id="pet">
+        <PetPlanSection answers={answers} checks={user.plan?.petChecks || {}} />
+      </div>
 
       <section className="dash-board" aria-label="Seu plano de mudança">
         <div className="dash-board-head">

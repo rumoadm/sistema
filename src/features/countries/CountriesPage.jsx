@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useMatch, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { Flag } from '../../components/Flag'
+import { DestinationMap } from '../../components/DestinationMap'
+import { DestinationPhoto } from '../../components/DestinationPhoto'
 import { countries, countryOf, pathOf } from '../../data/countries'
 import { cidadePtById } from '../../data/cidades-pt'
+import { geoPais } from '../../data/geo'
 import { ActionForm } from '../action/ActionForm'
 import { StartPlanDialog } from '../action/StartPlanDialog'
 import { choosePath } from '../../lib/session'
@@ -52,12 +55,16 @@ export function CountriesPage() {
       ) : null}
 
       <div className="country-pick">
-        {countries.map((item) => (
+        {countries.map((item, index) => (
           <article key={item.code} className={current?.code === item.code ? 'country-option on' : 'country-option'}>
-            <img
+            <DestinationPhoto
               className="country-cover"
-              src={`${import.meta.env.BASE_URL}${item.cover}`}
+              arquivo={item.cover}
               alt={item.coverAlt}
+              objectPosition={item.coverPosition}
+              width={item.coverWidth}
+              height={item.coverHeight}
+              loading={index === 0 ? 'eager' : 'lazy'}
             />
             <div className="country-heading">
               <Flag code={item.code} />
@@ -70,6 +77,9 @@ export function CountriesPage() {
         ))}
       </div>
       <p className="pick-note">Você pode explorar antes de decidir.</p>
+      <p className="pick-credits">
+        <Link to="/creditos-fotos">Créditos das fotos</Link>
+      </p>
     </div>
   )
 }
@@ -186,7 +196,7 @@ function PathChoice({ user, country, onBack }) {
         <section className="replace" aria-label="Trocar o plano">
           <h2>Trocar o caminho apaga o progresso</h2>
           <p>
-            O plano de {pending.from} volta para o zero. O checklist e os documentos zeram. O novo começa em{' '}
+            O plano de {pending.from} volta para o zero. O plano de ação, o checklist pessoal e os documentos zeram. O novo começa em{' '}
             {country.name}, {pending.path.name.toLowerCase()}.
           </p>
           <div className="replace-actions">
@@ -291,6 +301,22 @@ function CountryPortrait({ country }) {
           <ChooseCountryButton country={country} />
         </div>
       </figure>
+
+      {geoPais(country.code) ? (
+        <section className="country-map-block" aria-label={`Onde fica ${country.name}`}>
+          <h2>Onde fica {country.name}</h2>
+          <p className="city-plan-note">
+            No mapa-múndi abaixo, o marcador mostra a posição do país. Use o link para abrir o mapa
+            completo.
+          </p>
+          <DestinationMap
+            countryCode={country.code}
+            variant="world"
+            title={`${country.name} no mapa-múndi`}
+            className="is-world"
+          />
+        </section>
+      ) : null}
 
       <section className="topic-list" aria-label="Explore a vida no país">
         <h2>Explore a vida no país</h2>

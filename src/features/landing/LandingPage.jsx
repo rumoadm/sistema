@@ -122,7 +122,7 @@ export function LandingPage() {
                 <StepIcon id="plano" />
               </span>
               <h3>Para seguir</h3>
-              <p>Um próximo passo claro, um checklist e uma lista de documentos que acompanham seu plano.</p>
+              <p>Um próximo passo claro no plano de ação, um checklist pessoal e documentos que acompanham seu plano.</p>
             </article>
           </div>
         </section>
@@ -183,7 +183,7 @@ function PlanPreview() {
 
         <div className="lp-cols">
           <section className="lp-mini">
-            <h4>Checklist</h4>
+            <h4>Plano de ação</h4>
             <ul className="lp-tasks">
               {tasks.map((task) => (
                 <li key={task.id} className={`lp-task is-${task.state}`}>

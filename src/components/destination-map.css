@@ -1,0 +1,101 @@
+.destino-map {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.destino-map-frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  aspect-ratio: 16 / 10;
+}
+
+.destino-map-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.destino-map-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.destino-map-cap a {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.destino-map.is-compact .destino-map-frame {
+  aspect-ratio: 8 / 5;
+  border-radius: 10px;
+}
+
+.destino-map.is-compact .destino-map-cap {
+  font-size: 11px;
+}
+
+.destino-map.is-world .destino-map-frame {
+  aspect-ratio: 2 / 1;
+}
+
+.city-distance-board {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.city-distance-board h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.city-distance-board p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.city-distance-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.city-distance-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.city-distance-list strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.city-distance-list span {
+  color: var(--muted);
+}

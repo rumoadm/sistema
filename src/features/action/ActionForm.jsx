@@ -159,7 +159,18 @@ export function ActionForm({ user, country, onShowPaths }) {
       if (partial.when && partial.when !== 'data') delete next.moveDate
       if (partial.moveDate && next.ticket === 'sim') next.when = 'data'
       if (partial.income === 'pular') delete next.saveMonth
-      if (partial.pet === 'nao') delete next.petTake
+      if (partial.pet === 'nao') {
+        delete next.petTake
+        if (Array.isArray(next.pets)) {
+          next.pets = next.pets.map((pet) => ({ ...pet, archived: true }))
+        }
+      }
+      if (partial.petTake === 'nao' && Array.isArray(next.pets)) {
+        next.pets = next.pets.map((pet) => ({ ...pet, archived: true }))
+      }
+      if (partial.petTake === 'sim' && Array.isArray(next.pets)) {
+        next.pets = next.pets.map((pet) => ({ ...pet, archived: false }))
+      }
       if (partial.party === 'so') {
         delete next.kids
         delete next.partnerPassport
@@ -313,6 +324,19 @@ export function ActionForm({ user, country, onShowPaths }) {
           options={step.options}
           onChange={(value) => patch({ [step.field]: value })}
         />
+      ) : null}
+
+      {step.kind === 'pet-intro' ? (
+        <div className="af-fields">
+          <p className="lead">
+            {answers.petTake === 'ainda'
+              ? 'No plano de ação, a seção “Viagem com meu pet” aparece como simulação, sem atrasar o restante do plano.'
+              : 'No plano de ação, toque em “Montar o plano do meu pet” para criar a ficha e ver as tarefas em paralelo ao passaporte.'}
+          </p>
+          <Link className="btn" to="/acao#pet">
+            Montar o plano do meu pet
+          </Link>
+        </div>
       ) : null}
 
       {step.kind === 'when' ? (
@@ -724,19 +748,19 @@ function PlanResult({ user, country, plan, answers, error, busy, onRedo, onShowP
         </button>
         {path && same ? (
           <Link className="btn" to="/plano">
-            Abrir o checklist
+            Abrir o plano
           </Link>
         ) : null}
         {path && !same && !pending ? (
           <button type="button" className="btn" onClick={() => (user.plan ? setPending(true) : openPath())}>
-            Abrir o checklist de {path.name.toLowerCase()}
+            Abrir o plano de {path.name.toLowerCase()}
           </button>
         ) : null}
       </div>
       {pending ? (
         <section className="replace" aria-label="Trocar o plano">
           <h2>Trocar o caminho apaga o progresso</h2>
-          <p>O checklist e os documentos atuais zeram. O novo começa em {country.name}, {path.name.toLowerCase()}.</p>
+          <p>O plano de ação, o checklist pessoal e os documentos atuais zeram. O novo começa em {country.name}, {path.name.toLowerCase()}.</p>
           <div className="replace-actions">
             <button type="button" className="btn" disabled={busy} onClick={openPath}>
               Trocar e começar
