@@ -533,7 +533,7 @@ export function buildPlan(country, answers, now, options = {}) {
     id: 'certidao',
     title: 'Conferir se você precisa de uma certidão',
     detail:
-      'Você pode já ter tudo de que precisa. Abra a lista da Polícia Federal e veja quais documentos são pedidos para o seu caso. Se você mudou de nome, pode precisar de uma certidão que mostre como o nome mudou.',
+      'Certidão é o papel do cartório (nascimento, casamento…). Abra a lista da Polícia Federal e veja se o seu caso pede alguma. Se você mudou de nome, pode precisar da que mostra essa mudança.',
     done: has(answers, 'certidao'),
   })
 
@@ -1047,11 +1047,11 @@ export function isIntakeReady(intake, countryCode) {
 
 const stageOrder = [
   { id: 'docs', title: 'Documentos' },
-  { id: 'rota', title: 'Como você pretende morar em Portugal' },
-  { id: 'reserva', title: 'Dinheiro para a mudança' },
-  { id: 'familia', title: 'Quem vai junto' },
-  { id: 'visto', title: 'Pedir o visto e preparar a viagem' },
-  { id: 'chegada', title: 'Primeiros dias em Portugal' },
+  { id: 'rota', title: 'Moradia' },
+  { id: 'reserva', title: 'Dinheiro' },
+  { id: 'familia', title: 'Família' },
+  { id: 'visto', title: 'Visto e viagem' },
+  { id: 'chegada', title: 'Chegada' },
 ]
 
 const stageByStep = {
@@ -1386,10 +1386,18 @@ export function stepHelp(step, answers = {}, country = null) {
       }
     },
     certidao: () => ({
-      why: 'Você pode já ter tudo de que precisa. Abra a lista da Polícia Federal e veja quais documentos são pedidos para o seu caso.',
+      why: 'Certidão é o documento do cartório que registra nascimento, casamento ou outra mudança oficial no seu nome. Você pode já ter a que precisa. Abra a lista da Polícia Federal e veja o que o seu caso pede.',
       primaryAction: { label: 'Ver a lista da Polícia Federal', url: passport.url },
       doneLabel: 'Conferi que não preciso de outra via',
       faqs: [
+        {
+          id: 'o-que-e',
+          title: 'O que é uma certidão?',
+          paragraphs: [
+            'É o papel oficial emitido pelo cartório. As mais comuns são a de nascimento e a de casamento (ou união estável). Não é RG nem CPF: é o registro civil da sua vida.',
+            'Se você mudou de nome ao casar, a certidão de casamento costuma ser a que mostra o nome antigo e o novo.',
+          ],
+        },
         {
           id: 'como',
           title: 'Como fazer',

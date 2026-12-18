@@ -1258,10 +1258,62 @@ dialog.dash-dialog::backdrop {
   font-weight: 600;
 }
 
+.dash-stage-carousel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dash-stage-nav {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  flex: none;
+}
+
+.dash-stage-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dash-stage-nav-arrow {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  margin-left: -2px;
+}
+
+.dash-stage-nav-arrow.back {
+  margin-left: 2px;
+  transform: rotate(135deg);
+}
+
 .dash-stage-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  min-width: 0;
+  padding: 2px 2px 4px;
+}
+
+.dash-stage-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .dash-stage-tab {
@@ -1278,6 +1330,8 @@ dialog.dash-dialog::backdrop {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  scroll-snap-align: start;
+  flex: 0 0 auto;
 }
 
 .dash-stage-tab small {
@@ -1519,19 +1573,26 @@ dialog.dash-dialog::backdrop {
 }
 
 .dash-step-go {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  margin-top: 3px;
-  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
   flex: none;
+  white-space: nowrap;
 }
 
-.dash-step-go svg {
-  width: 16px;
-  height: 16px;
-  display: block;
+.dash-step:hover .dash-step-go {
+  border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+  background: color-mix(in srgb, var(--menta) 22%, var(--surface));
 }
 
 .dash-notes {

@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
-import { IconChevron } from '../../components/Icons'
 import { toggleActionStep } from '../../lib/session'
 import {
   buildPlan,
@@ -18,6 +17,91 @@ import './dashboard.css'
 
 function stampNow() {
   return new Date()
+}
+
+function StageCarousel({ stages, activeStage, onSelect }) {
+  const trackRef = useRef(null)
+  const [canBack, setCanBack] = useState(false)
+  const [canNext, setCanNext] = useState(false)
+
+  function updateNav() {
+    const track = trackRef.current
+    if (!track) return
+    const max = track.scrollWidth - track.clientWidth
+    setCanBack(track.scrollLeft > 4)
+    setCanNext(max - track.scrollLeft > 4)
+  }
+
+  function scrollByDir(dir) {
+    const track = trackRef.current
+    if (!track) return
+    track.scrollBy({ left: dir * Math.max(160, track.clientWidth * 0.7), behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    updateNav()
+    track.addEventListener('scroll', updateNav, { passive: true })
+    const resize = new ResizeObserver(updateNav)
+    resize.observe(track)
+    return () => {
+      track.removeEventListener('scroll', updateNav)
+      resize.disconnect()
+    }
+  }, [stages])
+
+  useEffect(() => {
+    if (!activeStage || !trackRef.current) return
+    const tab = trackRef.current.querySelector(`[data-stage="${activeStage}"]`)
+    tab?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+  }, [activeStage])
+
+  return (
+    <div className="dash-stage-carousel">
+      <button
+        type="button"
+        className="dash-stage-nav"
+        aria-label="Etapas anteriores"
+        disabled={!canBack}
+        onClick={() => scrollByDir(-1)}
+      >
+        <span className="dash-stage-nav-arrow back" aria-hidden="true" />
+      </button>
+      <div className="dash-stage-tabs" role="tablist" aria-label="Etapas" ref={trackRef}>
+        {stages.map((stage) => {
+          const done = stage.steps.filter((step) => step.done).length
+          const total = stage.steps.length
+          const on = stage.id === activeStage
+          return (
+            <button
+              key={stage.id}
+              type="button"
+              role="tab"
+              data-stage={stage.id}
+              aria-selected={on}
+              className={on ? 'dash-stage-tab on' : 'dash-stage-tab'}
+              onClick={() => onSelect(stage.id)}
+            >
+              <span>{stage.title}</span>
+              <small>
+                {done}/{total}
+              </small>
+            </button>
+          )
+        })}
+      </div>
+      <button
+        type="button"
+        className="dash-stage-nav"
+        aria-label="Próximas etapas"
+        disabled={!canNext}
+        onClick={() => scrollByDir(1)}
+      >
+        <span className="dash-stage-nav-arrow" aria-hidden="true" />
+      </button>
+    </div>
+  )
 }
 
 function StepList({ items, nextId, stageTitleById, onOpen, emptyLabel }) {
@@ -63,16 +147,13 @@ function StepList({ items, nextId, stageTitleById, onOpen, emptyLabel }) {
                   <span className="dash-step-badge dash-step-badge-wait">Espere</span>
                 ) : null}
                 <h4>{item.title}</h4>
-                <p>{item.detail}</p>
                 {item.waitUntil ? (
                   <p className="dash-step-wait">
                     Espere até {item.waitUntil}. {item.waitHow}
                   </p>
                 ) : null}
               </span>
-              <span className="dash-step-go" aria-hidden="true">
-                <IconChevron />
-              </span>
+              <span className="dash-step-go">Ajuda</span>
             </button>
           </li>
         )
@@ -168,11 +249,11 @@ export function ActionPlanPage() {
           Meu plano <span aria-hidden="true">/</span> {country.name}
         </p>
         <h1>{parallelMode ? 'Em paralelo' : 'Seu plano de mudança'}</h1>
-        <p className="lead">
-          {parallelMode
-            ? 'Enquanto o próximo passo anda, adiante outras etapas do plano.'
-            : 'Você pode cuidar dos documentos, procurar trabalho e juntar dinheiro ao mesmo tempo. Toque em uma tarefa para ver como fazer.'}
-        </p>
+        {parallelMode ? (
+          <p className="lead">
+            Enquanto o próximo passo anda, adiante outras etapas do plano.
+          </p>
+        ) : null}
         <p className="dash-progress-once" aria-live="polite">
           {doneCount} de {totalCount} tarefas concluídas
         </p>
@@ -226,28 +307,7 @@ export function ActionPlanPage() {
           )}
         </div>
 
-        <div className="dash-stage-tabs" role="tablist" aria-label="Etapas">
-          {stages.map((stage) => {
-            const done = stage.steps.filter((step) => step.done).length
-            const total = stage.steps.length
-            const on = stage.id === activeStage
-            return (
-              <button
-                key={stage.id}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                className={on ? 'dash-stage-tab on' : 'dash-stage-tab'}
-                onClick={() => setStage(stage.id)}
-              >
-                <span>{stage.title}</span>
-                <small>
-                  {done}/{total}
-                </small>
-              </button>
-            )
-          })}
-        </div>
+        <StageCarousel stages={stages} activeStage={activeStage} onSelect={setStage} />
 
         {showByStage && active ? (
           <div className="dash-stage-panel" role="tabpanel">
