@@ -162,6 +162,24 @@
   font-size: 13px;
 }
 
+.flights-note a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+}
+
+@media (max-width: 640px) {
+  .flights-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .flights-miles .flights-table {
+    min-width: 0;
+  }
+}
+
 .flights-table th,
 .flights-table td {
   padding: 8px 10px;
@@ -169,11 +187,31 @@
   text-align: left;
 }
 
+@media (max-width: 640px) {
+  .flights-table th,
+  .flights-table td {
+    padding: 8px 6px;
+  }
+
+  .flights-table td {
+    overflow-wrap: anywhere;
+  }
+}
+
 .flights-table th {
   color: var(--muted);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+@media (max-width: 640px) {
+  .flights-table th {
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 12px;
+    overflow-wrap: normal;
+  }
 }
 
 .flights-table tr.is-you {
@@ -285,6 +323,12 @@
 
 .flights-miles .flights-table {
   min-width: 520px;
+}
+
+@media (max-width: 640px) {
+  .flights-miles .flights-table {
+    min-width: 0;
+  }
 }
 
 .flights-miles .flights-table td {

@@ -163,8 +163,11 @@
 }
 
 .city-inline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin: 0;
-  padding: 0;
+  padding: 8px 4px;
   border: 0;
   background: none;
   color: var(--accent);
@@ -305,6 +308,10 @@
 }
 
 .city-photo-credits a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 4px;
   color: var(--accent);
 }
 
@@ -361,7 +368,7 @@
   font-size: 11px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 899px) {
   .city-media-pair {
     grid-template-columns: 1fr;
   }
@@ -444,7 +451,12 @@
     grid-template-columns: 1fr;
   }
 
+  .city-compare-scroll {
+    overflow-x: visible;
+  }
+
   .city-compare-grid {
-    grid-template-columns: repeat(var(--city-cols, 2), minmax(200px, 80vw));
+    grid-template-columns: 1fr;
+    min-width: 0;
   }
 }

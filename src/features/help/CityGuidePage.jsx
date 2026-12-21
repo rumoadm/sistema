@@ -23,16 +23,16 @@ import '../../components/destination-map.css'
 
 function CityPhoto({ city, variant = 'panorama', loading = 'lazy' }) {
   const foto = destinoCidadePt(city?.id)
-  if (!foto) return null
   return (
     <DestinationPhoto
-      arquivo={foto.arquivo}
-      alt={foto.alt}
-      objectPosition={foto.objectPosition}
-      width={foto.width}
-      height={foto.height}
+      arquivo={foto?.arquivo}
+      alt={foto?.alt || city?.nome}
+      objectPosition={foto?.objectPosition}
+      width={foto?.width}
+      height={foto?.height}
       variant={variant}
       loading={loading}
+      placeholder={city?.nome}
     />
   )
 }
@@ -331,7 +331,7 @@ export function CityGuidePage() {
       {tab === 'comparar' ? (
         <section className="city-block" aria-label="Comparador">
           <h2>Comparar</h2>
-          <p className="lead">Marque 2 ou 3. No celular, deslize as colunas.</p>
+          <p className="lead">Marque 2 ou 3 para comparar lado a lado.</p>
           <div className="city-compare-picks">
             {allCities.map((city) => (
               <label key={city.id} className={compare.includes(city.id) ? 'is-on' : undefined}>

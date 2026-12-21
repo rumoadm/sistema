@@ -126,6 +126,10 @@
 }
 
 .work-links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
   color: var(--accent);
   font-size: 15px;
   font-weight: 700;

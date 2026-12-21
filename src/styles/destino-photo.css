@@ -30,3 +30,20 @@
   height: 100%;
   object-fit: cover;
 }
+
+.destino-photo.is-fallback {
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+  background: var(--box);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  padding: 8px;
+}
+
+.destino-photo.is-thumb.is-fallback {
+  font-size: 10px;
+  padding: 4px;
+}

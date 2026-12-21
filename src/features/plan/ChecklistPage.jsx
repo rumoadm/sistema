@@ -104,7 +104,7 @@ export function ChecklistPage() {
 
       <p className="plan-personal-note">
         O processo oficial fica em{' '}
-        <Link to="/acao">Ação</Link>
+        <Link className="tap-link" to="/acao">Ação</Link>
         . Aqui é só o que você quiser acompanhar por conta própria.
       </p>
 
@@ -267,7 +267,7 @@ export function ChecklistPage() {
 
       <p className="notice">
         Isto não substitui o plano de ação. Use{' '}
-        <Link to="/acao">Ação</Link> para as etapas do processo.
+        <Link className="tap-link" to="/acao">Ação</Link> para as etapas do processo.
       </p>
     </div>
   )

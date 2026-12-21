@@ -1898,6 +1898,13 @@ dialog.dash-dialog::backdrop {
   line-height: 1.4;
 }
 
+.reserva-pace a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+}
+
 .reserva-pace.is-tight {
   color: var(--ink);
   padding: 10px 12px;

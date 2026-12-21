@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useAccessGate } from '../app/useAccessGate'
 import { isAdmin } from '../features/admin/data'
 import { shouldGateUser } from '../lib/accessGate'
@@ -15,6 +15,7 @@ import {
   IconFile,
   IconFlag,
   IconHome,
+  IconMore,
   IconPlan,
 } from './Icons'
 import { Logo } from './Logo'
@@ -32,14 +33,38 @@ const baseLinks = [
   { to: '/documentos', label: 'Documentos', icon: IconFile },
 ]
 
+const tabLinks = [
+  { to: '/plano', label: 'Plano', icon: IconHome, end: true },
+  { to: '/acao', label: 'Ação', icon: IconPlan },
+  { to: '/reserva', label: 'Reserva', icon: IconCifrao },
+  { to: '/paises', label: 'Destino', icon: IconFlag },
+]
+
+const moreLinks = [
+  { to: '/ajuda', label: 'Ajuda', icon: IconCompass },
+  { to: '/trabalho', label: 'Trabalho', icon: IconBriefcase },
+  { to: '/checklist', label: 'Minha lista', icon: IconCheck },
+  { to: '/documentos', label: 'Documentos', icon: IconFile },
+]
+
+function isMorePath(pathname) {
+  return moreLinks.some((link) => pathname === link.to || pathname.startsWith(`${link.to}/`))
+    || pathname === '/admin'
+    || pathname.startsWith('/admin/')
+    || pathname === '/creditos-fotos'
+}
+
 export function AppShell({ user, children }) {
   const [admin, setAdmin] = useState(false)
   const [trialOpen, setTrialOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const accessMode = useAccessGate()
+  const location = useLocation()
   const hasPlan = Boolean(user?.plan?.countryCode)
   const hasIntake = user?.intake?.status === 'done' && Boolean(user?.intake?.countryCode)
   const onboarding = !hasPlan && !hasIntake
   const gateOn = accessMode === 'locked' && shouldGateUser(user)
+  const moreActive = isMorePath(location.pathname)
 
   useEffect(() => {
     let live = true
@@ -55,7 +80,21 @@ export function AppShell({ user, children }) {
     if (accessMode === 'paid') setTrialOpen(false)
   }, [accessMode])
 
+  useEffect(() => {
+    setMoreOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!moreOpen) return undefined
+    function onKey(event) {
+      if (event.key === 'Escape') setMoreOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [moreOpen])
+
   const links = admin ? [...baseLinks, { to: '/admin', label: 'Admin', icon: IconChart }] : baseLinks
+  const sheetLinks = admin ? [...moreLinks, { to: '/admin', label: 'Admin', icon: IconChart }] : moreLinks
 
   function blockIfLocked(event) {
     if (!gateOn) return false
@@ -128,7 +167,7 @@ export function AppShell({ user, children }) {
         </main>
         {onboarding ? null : (
           <nav className="tabbar" aria-label="Seções" onClickCapture={onNavClick}>
-            {links.map((link) => {
+            {tabLinks.map((link) => {
               const Icon = link.icon
               return (
                 <NavLink key={link.to} to={link.to} end={link.end}>
@@ -137,9 +176,51 @@ export function AppShell({ user, children }) {
                 </NavLink>
               )
             })}
+            <button
+              type="button"
+              className={moreActive || moreOpen ? 'tabbar-more is-on' : 'tabbar-more'}
+              aria-expanded={moreOpen}
+              aria-controls="mais-secoes"
+              onClick={() => setMoreOpen((open) => !open)}
+            >
+              <IconMore />
+              <span>Mais</span>
+            </button>
           </nav>
         )}
       </div>
+      {moreOpen ? (
+        <div className="more-sheet-layer">
+          <button
+            type="button"
+            className="more-sheet-backdrop"
+            data-access-exempt="true"
+            aria-label="Fechar mais seções"
+            onClick={() => setMoreOpen(false)}
+          />
+          <div
+            className="more-sheet"
+            id="mais-secoes"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mais seções"
+            onClickCapture={onNavClick}
+          >
+            <p className="more-sheet-title">Mais</p>
+            <nav aria-label="Outras seções">
+              {sheetLinks.map((link) => {
+                const Icon = link.icon
+                return (
+                  <NavLink key={link.to} to={link.to} onClick={() => setMoreOpen(false)}>
+                    <Icon />
+                    {link.label}
+                  </NavLink>
+                )
+              })}
+            </nav>
+          </div>
+        </div>
+      ) : null}
       <TrialGateDialog open={trialOpen} onClose={() => setTrialOpen(false)} />
     </div>
   )

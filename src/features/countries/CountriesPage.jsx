@@ -453,7 +453,7 @@ function FactCard({
     <>
       <span className="fact-title">
         <TopicIcon id={item.id} />
-        {item.title}
+        <span>{item.title}</span>
       </span>
       {onToggle ? (
         <span className="chev" aria-hidden="true">
