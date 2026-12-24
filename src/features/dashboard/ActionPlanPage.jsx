@@ -20,6 +20,8 @@ import {
   subscribeFinanceHidden,
 } from '../../lib/financePrivacy'
 import { PetPlanSection } from '../pets/PetPlanSection'
+import { StudyCompare } from '../action/StudyCompare'
+import { STUDY_PATH_ON } from '../../data/portugal/estudo'
 import { StepHelpDialog } from './StepHelpDialog'
 import './dashboard.css'
 
@@ -274,7 +276,7 @@ export function ActionPlanPage() {
         <p className="eyebrow">
           Meu plano <span aria-hidden="true">/</span> {country.name}
         </p>
-        <h1>{parallelMode ? 'Em paralelo' : 'Seu plano de mudança'}</h1>
+        <h1>{parallelMode ? 'Em paralelo' : answers.goal === 'estudo' ? 'Seu plano de estudo' : 'Seu plano de mudança'}</h1>
         {parallelMode ? (
           <p className="lead">
             Enquanto o próximo passo anda, adiante outras etapas do plano.
@@ -356,11 +358,15 @@ export function ActionPlanPage() {
         </section>
       ) : null}
 
+      {STUDY_PATH_ON && answers.goal === 'estudo' && answers.studyAccepted !== 'sim' ? (
+        <StudyCompare answers={answers} />
+      ) : null}
+
       <div id="pet">
         <PetPlanSection answers={answers} checks={user.plan?.petChecks || {}} />
       </div>
 
-      <section className="dash-board" aria-label="Seu plano de mudança">
+      <section className="dash-board" aria-label={answers.goal === 'estudo' ? 'Seu plano de estudo' : 'Seu plano de mudança'}>
         <div className="dash-board-head">
           <h2>{showByStage ? 'Etapas' : 'Por prioridade'}</h2>
           {showByStage ? (

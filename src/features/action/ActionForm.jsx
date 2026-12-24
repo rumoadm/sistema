@@ -3,7 +3,9 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { choosePath, saveIntake, startActionPlan } from '../../lib/session'
 import { track } from '../../lib/track'
 import { statesForCity } from './cityState'
+import { ENEM_AREAS, STUDY_PATH_ON } from '../../data/portugal/estudo'
 import { buildPlan, haveOptions, isMoveDate, pathIdFor, states, stepReady, stepsFor } from './plan'
+import { QuickPlanShortcut } from './QuickPlanShortcut'
 import { StartPlanDialog } from './StartPlanDialog'
 import './action.css'
 
@@ -36,7 +38,13 @@ export function ActionForm({ user, country, onShowPaths }) {
     Boolean(location.state?.startPlan) ||
     Boolean(location.state?.editPlan) ||
     isDraft(saved)
-  const [answers, setAnswers] = useState(saved?.answers || {})
+  const [answers, setAnswers] = useState(() => {
+    const initial = saved?.answers || {}
+    if (country.code === 'PT' && STUDY_PATH_ON && !initial.goal && (initial.sustain || initial.passport || initial.city)) {
+      return { ...initial, goal: 'morar' }
+    }
+    return initial
+  })
   const [index, setIndex] = useState(() => {
     if (!isDraft(saved)) return 0
     const step = Number(saved.stepIndex)
@@ -136,6 +144,53 @@ export function ActionForm({ user, country, onShowPaths }) {
   function patch(partial) {
     setAnswers((current) => {
       const next = { ...current, ...partial }
+      if (partial.goal && partial.goal !== current.goal) {
+        if (partial.goal !== 'estudo') {
+          delete next.studyLevel
+          delete next.studyAccepted
+          delete next.studyDeadlinesKnown
+          delete next.studyDeadlines
+          delete next.schoolDone
+          delete next.schoolWhen
+          delete next.citizenship
+          delete next.studyFrame
+          delete next.studyAreaKnown
+          delete next.studyArea
+          delete next.enem
+          delete next.enemYear
+          delete next.enemL
+          delete next.enemH
+          delete next.enemN
+          delete next.enemM
+          delete next.enemR
+          if (next.sustain === 'estudo' && current.goal === 'estudo') delete next.sustain
+        }
+        if (partial.goal === 'estudo') {
+          delete next.sustain
+          delete next.reserve
+          delete next.income
+          delete next.saveMonth
+        }
+      }
+      if (partial.studyAccepted === 'nao') {
+        delete next.studyDeadlinesKnown
+        delete next.studyDeadlines
+      }
+      if (partial.studyAccepted === 'sim') {
+        delete next.schoolDone
+        delete next.schoolWhen
+        delete next.enem
+        delete next.enemYear
+      }
+      if (partial.studyAreaKnown === 'nao') delete next.studyArea
+      if (partial.enem && partial.enem !== 'sim') {
+        delete next.enemYear
+        delete next.enemL
+        delete next.enemH
+        delete next.enemN
+        delete next.enemM
+        delete next.enemR
+      }
       if (partial.civil === 'solteiro' || partial.civil === 'uniao') {
         delete next.nameChange
         delete next.nameDoc
@@ -213,7 +268,11 @@ export function ActionForm({ user, country, onShowPaths }) {
   function togglePick(field, id) {
     setAnswers((current) => {
       const list = Array.isArray(current[field]) ? current[field] : []
-      const nextList = list.includes(id) ? list.filter((item) => item !== id) : [...list, id]
+      if (field === 'studyFrame' && id === 'nenhum') {
+        return { ...current, studyFrame: list.includes('nenhum') ? [] : ['nenhum'] }
+      }
+      const withoutNone = field === 'studyFrame' ? list.filter((item) => item !== 'nenhum') : list
+      const nextList = withoutNone.includes(id) ? withoutNone.filter((item) => item !== id) : [...withoutNone, id]
       return { ...current, [field]: nextList }
     })
     setError('')
@@ -223,9 +282,10 @@ export function ActionForm({ user, country, onShowPaths }) {
     setBusy(true)
     setError('')
     setFinished(true)
+    const finishedAnswers = answers.goal === 'estudo' ? { ...answers, sustain: 'estudo' } : answers
     const intake = {
       countryCode: country.code,
-      answers,
+      answers: finishedAnswers,
       stepIndex: safeIndex,
       status: 'done',
       updatedAt: stamp(),
@@ -237,7 +297,7 @@ export function ActionForm({ user, country, onShowPaths }) {
       setError(saved.error)
       return
     }
-    const startedPlan = await startActionPlan(country.code, answers)
+    const startedPlan = await startActionPlan(country.code, finishedAnswers)
     setBusy(false)
     if (!startedPlan.ok) {
       setError(startedPlan.error)
@@ -284,6 +344,7 @@ export function ActionForm({ user, country, onShowPaths }) {
         <p className="eyebrow">Plano de ação · {country.name}</p>
         <h1>Vamos montar o seu plano</h1>
         <p className="lead">Algumas perguntas para ordenar o que fazer até {country.name}.</p>
+        <QuickPlanShortcut user={user} countryCode={country.code} />
         <StartPlanDialog
           country={country}
           onStart={() => setStarted(true)}
@@ -325,6 +386,7 @@ export function ActionForm({ user, country, onShowPaths }) {
       </p>
       <h1>{step.title}</h1>
       <p className="lead">{step.hint}</p>
+      <QuickPlanShortcut user={user} countryCode={country.code} />
 
       {step.kind === 'choice' ? (
         <Choice
@@ -430,6 +492,25 @@ export function ActionForm({ user, country, onShowPaths }) {
         />
       ) : null}
 
+      {step.kind === 'hold' ? (
+        <div className="af-fields">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              patch({ goal: '' })
+              setIndex(0)
+            }}
+          >
+            Escolher outra opção
+          </button>
+        </div>
+      ) : null}
+
+      {step.kind === 'enem' ? (
+        <EnemFields answers={answers} onChange={(partial) => patch(partial)} />
+      ) : null}
+
       {step.kind === 'picks' ? (
         <Choice
           name={step.field}
@@ -477,9 +558,38 @@ export function ActionForm({ user, country, onShowPaths }) {
         >
           Voltar
         </button>
-        <button type="button" className="btn" disabled={!ready || busy} onClick={next}>
-          {busy ? 'Salvando…' : safeIndex >= steps.length - 1 ? 'Ver meu plano' : 'Continuar'}
-        </button>
+        {step.kind === 'hold' ? null : (
+          <button type="button" className="btn" disabled={!ready || busy} onClick={next}>
+            {busy ? 'Salvando…' : safeIndex >= steps.length - 1 ? 'Ver meu plano' : 'Continuar'}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function EnemFields({ answers, onChange }) {
+  return (
+    <div className="af-fields">
+      <label className="field">
+        <span>Ano do ENEM</span>
+        <input
+          inputMode="numeric"
+          value={answers.enemYear || ''}
+          onChange={(event) => onChange({ enemYear: event.target.value.replace(/\D/g, '').slice(0, 4) })}
+        />
+      </label>
+      <div className="af-enem">
+        {ENEM_AREAS.map((area) => (
+          <label className="field" key={area.id}>
+            <span>{area.label}</span>
+            <input
+              inputMode="decimal"
+              value={answers[area.id] || ''}
+              onChange={(event) => onChange({ [area.id]: event.target.value.replace(/[^\d.,]/g, '').slice(0, 6) })}
+            />
+          </label>
+        ))}
       </div>
     </div>
   )

@@ -96,6 +96,17 @@
   gap: 14px;
 }
 
+.af-enem {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .af-enem {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .af-birth::placeholder {
   color: var(--muted);
   opacity: 1;

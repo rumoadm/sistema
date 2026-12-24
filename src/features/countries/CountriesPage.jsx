@@ -12,6 +12,7 @@ import {
   subscribeFinanceHidden,
 } from '../../lib/financePrivacy'
 import { ActionForm } from '../action/ActionForm'
+import { QuickPlanShortcut } from '../action/QuickPlanShortcut'
 import { StartPlanDialog } from '../action/StartPlanDialog'
 import { choosePath } from '../../lib/session'
 import { pathForm, track, trackForm } from '../../lib/track'
@@ -60,6 +61,7 @@ export function CountriesPage() {
       <p className="lane-tag">Explorar países</p>
       <h1>Qual país faz sentido para você?</h1>
       <p className="lead">Conheça os destinos e escolha por onde começar.</p>
+      <QuickPlanShortcut user={user} />
       {current && currentPath ? (
         <p className="current-plan">
           Seu plano agora é {current.name}, {currentPath.name.toLowerCase()}.{' '}

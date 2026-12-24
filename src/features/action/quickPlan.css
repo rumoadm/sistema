@@ -1,0 +1,38 @@
+.quick-plan {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 16px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.quick-plan-tag {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.quick-plan h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.quick-plan p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 62ch;
+}
+
+.quick-plan .btn {
+  width: fit-content;
+}
+
+.quick-plan-error {
+  color: var(--danger);
+}

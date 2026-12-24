@@ -13,6 +13,26 @@ import {
   fonteById,
 } from '../../data/portugal'
 import { taskVideoById, videosForTask } from '../../data/taskVideos'
+import { buildStudyPlan } from './studyPlan'
+import {
+  ENEM_AREAS,
+  GOAL_OPTIONS,
+  STUDY_FRAME_OPTIONS,
+  STUDY_LEVELS,
+  STUDY_PATH_ON,
+  studyLevelLabel,
+} from '../../data/portugal/estudo'
+
+export { STUDY_PATH_ON }
+
+/** Quem já tinha formulário antes desta pergunta continua no plano de morar. */
+export function resolvedGoal(country, answers = {}) {
+  if (!STUDY_PATH_ON || country?.code !== 'PT') return 'morar'
+  if (GOAL_OPTIONS.some((item) => item.id === answers.goal)) return answers.goal
+  if (answers.goal === '') return ''
+  if (answers.sustain || answers.passport || answers.city) return 'morar'
+  return ''
+}
 
 export const states = [
   ['AC', 'Acre'],
@@ -76,7 +96,12 @@ export function haveOptions(country, answers) {
     options.push({ id: 'passaporte', label: 'Passaporte válido por mais de 1 ano' })
   }
   options.push({ id: 'certidao', label: certLabel[answers.civil] || 'Certidão recente' })
-  options.push({ id: 'diploma', label: 'Diploma em mãos' })
+  if (answers.goal === 'estudo') {
+    options.push({ id: 'historico', label: 'Histórico escolar' })
+    options.push({ id: 'certificado', label: 'Certificado de conclusão do ensino médio' })
+  } else {
+    options.push({ id: 'diploma', label: 'Diploma em mãos' })
+  }
   if (country.code === 'PT') {
     options.push({ id: 'antecedentes', label: 'Certidão de antecedentes da Polícia Federal' })
   }
@@ -84,8 +109,7 @@ export function haveOptions(country, answers) {
   return options
 }
 
-export function stepsFor(country, answers) {
-  const portugal = country.code === 'PT'
+function personalSteps(country, answers) {
   const steps = [
     choice('passport', 'Você tem passaporte brasileiro?', 'Sem ele, ou com validade curta, este é o primeiro passo do plano.', [
       { id: 'nao', label: 'Não tenho' },
@@ -152,6 +176,371 @@ export function stepsFor(country, answers) {
       title: 'Data de nascimento e sexo no documento',
       hint: 'A idade e o sexo do documento definem a quitação militar na lista do passaporte.',
     },
+  )
+
+  return steps
+}
+
+function closingSteps(country, answers, goal) {
+  const studying = goal === 'estudo'
+  const steps = []
+  steps.push(
+    choice(
+      'ticket',
+      'Você por acaso já comprou a passagem aérea?',
+      'Se já tiver bilhete, o plano usa a data da ida e pula a pergunta de quando pretende ir.',
+      [
+        { id: 'sim', label: 'Sim' },
+        { id: 'nao', label: 'Não' },
+      ],
+    ),
+  )
+
+  if (answers.ticket === 'sim') {
+    steps.push({
+      id: 'ticketDate',
+      kind: 'ticketDate',
+      title: 'Qual é a data da ida?',
+      hint: 'Com a passagem comprada, essa data organiza o calendário do plano.',
+    })
+  } else if (answers.ticket === 'nao') {
+    steps.push({
+      id: 'when',
+      kind: 'when',
+      title: studying ? 'Quando você quer começar?' : 'Quando você quer se mudar?',
+      hint: studying
+        ? 'O prazo ordena a candidatura e o visto. Sem data, o plano não aperta o calendário. Se já tiver o dia, informe.'
+        : 'O prazo ordena a lista. Sem data, o plano não aperta o calendário. Se já tiver o dia, informe.',
+      options: [
+        { id: '6m', label: 'Até 6 meses' },
+        { id: '12m', label: '6 a 12 meses' },
+        { id: '2a', label: '1 a 2 anos' },
+        { id: 'data', label: 'Data específica' },
+        { id: 'sem-data', label: 'Ainda sem data' },
+      ],
+    })
+  }
+
+  steps.push({
+    id: 'have',
+    kind: 'have',
+    title: 'Marque quais dos documentos você já tem?',
+    hint: 'Pode marcar mais de um. O que estiver marcado nasce concluído no plano.',
+  })
+
+  steps.push(
+    choice(
+      'pet',
+      'Você pretende levar algum animal de estimação?',
+      'Algumas etapas precisam começar meses antes do voo. Se a resposta for sim, montamos um plano só do pet em paralelo ao passaporte.',
+      [
+        { id: 'sim', label: 'Sim' },
+        { id: 'nao', label: 'Não' },
+      ],
+    ),
+  )
+  if (answers.pet === 'sim') {
+    steps.push(
+      choice(
+        'petTake',
+        studying ? 'O pet vai com você nesta viagem?' : 'O pet vai com você nesta mudança?',
+        'Se ainda não souber, você pode simular o caminho sem tarefas obrigatórias. Se mudar para Não, o plano do pet fica arquivado sem apagar o histórico.',
+        [
+          { id: 'sim', label: 'Sim' },
+          { id: 'nao', label: 'Não' },
+          { id: 'ainda', label: 'Ainda não sei' },
+        ],
+      ),
+    )
+    if (answers.petTake === 'sim') {
+      steps.push({
+        id: 'petCount',
+        kind: 'pet-intro',
+        title: 'Algumas etapas precisam começar meses antes do voo',
+        hint: 'Vamos descobrir por onde começar, mesmo se você ainda não comprou a passagem. No plano de ação você monta a ficha de cada animal.',
+      })
+    }
+    if (answers.petTake === 'ainda') {
+      steps.push({
+        id: 'petSim',
+        kind: 'pet-intro',
+        title: 'Você pode simular o plano do pet',
+        hint: 'Nenhuma tarefa fica obrigatória enquanto a resposta for “Ainda não sei”. No plano de ação, abra a seção Viagem com meu pet para estudar o caminho.',
+      })
+    }
+  }
+
+  if (country.code === 'PT') {
+    steps.push({
+      id: 'party',
+      kind: 'party',
+      title: 'Quem vai com você?',
+      hint: 'Cada pessoa ganha passaporte no plano. Filho que não viaja com os dois pais precisa de autorização.',
+    })
+
+    if (answers.party === 'conjuge' || answers.party === 'ambos') {
+      steps.push(
+        choice(
+          'partnerPassport',
+          'Quem vai com você tem passaporte brasileiro?',
+          'Marido, esposa ou companheiro(a) precisa do próprio passaporte. Sem ele, esse passo entra no plano.',
+          [
+            { id: 'nao', label: 'Não tem' },
+            { id: 'curto', label: 'Tem, e vence em menos de 1 ano' },
+            { id: 'valido', label: 'Tem, válido por mais de 1 ano' },
+          ],
+        ),
+        choice(
+          'partnerName',
+          'O nome no documento de quem vai junto está correto?',
+          'Tem que bater com a certidão de casamento ou união. Se mudou de nome e o passaporte ficou antigo, atualize antes.',
+          [
+            { id: 'ok', label: 'Sim, está igual e correto' },
+            { id: 'diferente', label: 'Não, está diferente ou desatualizado' },
+            { id: 'nao-sei', label: 'Ainda não conferi' },
+          ],
+        ),
+      )
+    }
+
+    if (answers.party === 'filhos' || answers.party === 'ambos') {
+      steps.push(
+        choice(
+          'kidsPassport',
+          'Os filhos que vão já têm passaporte?',
+          'Cada filho precisa do próprio. Se algum não tem, o plano inclui emitir.',
+          [
+            { id: 'todos', label: 'Todos já têm' },
+            { id: 'alguns', label: 'Alguns têm, outros não' },
+            { id: 'nenhum', label: 'Nenhum tem ainda' },
+          ],
+        ),
+        choice(
+          'kidsName',
+          'O nome no documento de cada filho está correto?',
+          'Tem que ser igual ao da certidão de nascimento. Divergência trava emissão e pedido.',
+          [
+            { id: 'ok', label: 'Sim, está correto' },
+            { id: 'diferente', label: 'Há divergência em algum' },
+            { id: 'nao-sei', label: 'Ainda não conferi' },
+          ],
+        ),
+      )
+    }
+
+    steps.push(
+      choice(
+        'cdam',
+        'Você já tem o certificado de saúde para Portugal?',
+        'É o CDAM (antigo PB4): um documento gratuito do Ministério da Saúde do Brasil que ajuda no atendimento médico em Portugal. Quase ninguém tem no começo. Se não tiver, o plano inclui pedi-lo ou contratar um seguro de viagem.',
+        [
+          { id: 'tenho', label: 'Já tenho' },
+          { id: 'nao', label: 'Ainda não' },
+          { id: 'nao-sei', label: 'Não sei o que é' },
+        ],
+      ),
+      choice('descent', 'Você tem pai, mãe, avô ou avó portuguesa?', 'Pai ou mãe é um caminho. Avô ou avó é outro. Bisavô não abre os dois. O plano não promete cidadania.', [
+        { id: 'pais', label: 'Sim, pai ou mãe' },
+        { id: 'avos', label: 'Sim, avô ou avó' },
+        { id: 'distante', label: 'Só bisavô ou alguém mais distante' },
+        { id: 'nao', label: 'Não' },
+        { id: 'nao-sei', label: 'Não sei' },
+      ]),
+    )
+    if (answers.descent === 'pais' || answers.descent === 'avos') {
+      steps.push(
+        choice('certificate', 'Você já tem a certidão de nascimento dessa pessoa?', 'Sem a certidão, ela vem antes do pedido de nacionalidade.', [
+          { id: 'tenho', label: 'Já tenho' },
+          { id: 'nao', label: 'Ainda não' },
+        ]),
+      )
+    }
+  }
+
+  return steps
+}
+
+function studyQuestions(answers) {
+  const steps = [
+    choice('studyLevel', 'O que você quer estudar?', 'A primeira versão do plano organiza a faculdade. Os outros níveis entram com o que já dá para conferir.', STUDY_LEVELS),
+    choice(
+      'studyAccepted',
+      'Você já tem aceite de uma instituição?',
+      'Com o aceite, o plano pula a escolha do curso e vai para matrícula, documentos e visto.',
+      [
+        { id: 'sim', label: 'Sim, já fui aceito' },
+        { id: 'nao', label: 'Ainda não' },
+      ],
+    ),
+  ]
+
+  if (answers.studyAccepted === 'sim') {
+    steps.push(
+      choice('studyDeadlinesKnown', 'Você já sabe os prazos de matrícula, pagamento e chegada?', 'Essas datas passam a organizar o plano.', [
+        { id: 'sim', label: 'Sim' },
+        { id: 'nao', label: 'Ainda não' },
+      ]),
+    )
+    if (answers.studyDeadlinesKnown === 'sim') {
+      steps.push({
+        id: 'studyDeadlines',
+        kind: 'text',
+        field: 'studyDeadlines',
+        title: 'Quais são esses prazos?',
+        hint: 'Pode escrever a data da matrícula, do pagamento e da chegada, do jeito que a instituição enviou.',
+        label: 'Prazos',
+      })
+    }
+    steps.push(
+      choice(
+        'citizenship',
+        'Além da brasileira, você tem cidadania portuguesa ou de outro país da União Europeia?',
+        'A cidadania pode mudar o visto e a forma de entrar no curso.',
+        [
+          { id: 'so-brasileira', label: 'Não, só a brasileira' },
+          { id: 'portuguesa', label: 'Sim, portuguesa' },
+          { id: 'europeia', label: 'Sim, de outro país da União Europeia ou do Espaço Econômico Europeu' },
+          { id: 'nao-sei', label: 'Não sei' },
+        ],
+      ),
+    )
+    return steps
+  }
+
+  if (answers.studyAccepted !== 'nao') return steps
+
+  const level = answers.studyLevel
+  if (level === 'mestrado' || level === 'doutorado') {
+    steps.push(
+      choice('schoolDone', 'Você já terminou a faculdade?', 'Mestrado e doutorado pedem a formação anterior.', [
+        { id: 'sim', label: 'Sim' },
+        { id: 'nao', label: 'Ainda não' },
+      ]),
+    )
+  } else if (level && level !== 'idioma' && level !== 'intercambio') {
+    steps.push(
+      choice('schoolDone', 'Você já terminou o ensino médio?', 'Sem a conclusão, a candidatura à faculdade ainda não começa.', [
+        { id: 'sim', label: 'Sim' },
+        { id: 'nao', label: 'Ainda não' },
+      ]),
+    )
+    if (answers.schoolDone === 'nao') {
+      steps.push(
+        choice('schoolWhen', 'Quando você termina o ensino médio?', 'A faculdade diz se aceita quem ainda está terminando. Confira no edital antes de se candidatar.', [
+          { id: 'este-ano', label: 'Neste ano' },
+          { id: 'depois', label: 'Daqui a mais de um ano' },
+          { id: 'nao-sei', label: 'Ainda não sei' },
+        ]),
+      )
+    }
+  }
+
+  steps.push(
+    choice(
+      'citizenship',
+      'Além da brasileira, você tem cidadania portuguesa ou de outro país da União Europeia?',
+      'Quem tem essa cidadania pode entrar por outro concurso, sem usar o ENEM do mesmo jeito.',
+      [
+        { id: 'so-brasileira', label: 'Não, só a brasileira' },
+        { id: 'portuguesa', label: 'Sim, portuguesa' },
+        { id: 'europeia', label: 'Sim, de outro país da União Europeia ou do Espaço Econômico Europeu' },
+        { id: 'nao-sei', label: 'Não sei' },
+      ],
+    ),
+  )
+
+  if (answers.citizenship !== 'portuguesa' && (level === 'faculdade' || level === 'nao-sei' || level === 'tecnico')) {
+    steps.push({
+      id: 'studyFrame',
+      kind: 'picks',
+      field: 'studyFrame',
+      title: 'Alguma destas situações é a sua?',
+      hint: 'Elas podem tirar você do concurso de estudante internacional. Filho só conta se tiver menos de 21 anos ou depender de você. Pai ou mãe só conta se depender de você.',
+      options: STUDY_FRAME_OPTIONS,
+    })
+  }
+
+  steps.push(
+    choice('studyAreaKnown', 'Você já sabe o curso ou a área?', 'Se ainda não souber, o plano começa pela escolha.', [
+      { id: 'sim', label: 'Sim' },
+      { id: 'nao', label: 'Ainda não sei' },
+    ]),
+  )
+  if (answers.studyAreaKnown === 'sim') {
+    steps.push({
+      id: 'studyArea',
+      kind: 'text',
+      field: 'studyArea',
+      title: 'Qual curso ou área?',
+      hint: 'Pode ser o nome do curso ou só a área, como saúde, direito ou informática.',
+      label: 'Curso ou área',
+    })
+  }
+
+  if (level === 'faculdade' || level === 'nao-sei') {
+    steps.push(
+      choice('enem', 'Você fez o ENEM?', 'Cada faculdade escolhe as edições, a nota mínima e o peso de cada prova.', [
+        { id: 'sim', label: 'Sim' },
+        { id: 'nao', label: 'Não' },
+        { id: 'nao-sei', label: 'Não lembro a nota' },
+      ]),
+    )
+    if (answers.enem === 'sim') {
+      steps.push({
+        id: 'enemScores',
+        kind: 'enem',
+        title: 'De qual ano é o ENEM e quais foram as notas?',
+        hint: 'Use a edição que você quer apresentar. Se fez mais de uma, informe a que tiver as notas que pretende usar.',
+      })
+    }
+  }
+
+  return steps
+}
+
+export function stepsFor(country, answers) {
+  const portugal = country.code === 'PT'
+  const goal = resolvedGoal(country, answers)
+  if (portugal && STUDY_PATH_ON) {
+    const goalStep = choice(
+      'goal',
+      'O que você quer fazer em Portugal?',
+      'A resposta muda as perguntas. Morar segue o plano de mudança. Estudar monta o caminho do curso.',
+      GOAL_OPTIONS,
+    )
+    if (!goal) return [goalStep]
+    if (goal === 'visitar' || goal === 'indeciso') {
+      return [
+        goalStep,
+        {
+          id: 'goal-hold',
+          kind: 'hold',
+          title: goal === 'visitar' ? 'O plano de visita ainda está sendo preparado' : 'Vamos separar os caminhos quando o plano estiver pronto',
+          hint:
+            goal === 'visitar'
+              ? 'Por enquanto, o Rumo monta o plano de quem vai morar ou estudar. Você pode voltar e escolher outra opção.'
+              : 'Quando o plano de visita estiver pronto, esta opção compara morar, estudar e visitar. Por enquanto, escolha morar ou estudar.',
+        },
+      ]
+    }
+    if (goal === 'estudo') {
+      return [goalStep, ...personalSteps(country, answers), ...studyQuestions(answers), ...closingSteps(country, answers, 'estudo')]
+    }
+  }
+
+  const steps = personalSteps(country, answers)
+  if (portugal && STUDY_PATH_ON) {
+    steps.unshift(
+      choice(
+        'goal',
+        'O que você quer fazer em Portugal?',
+        'A resposta muda as perguntas. Morar segue o plano de mudança. Estudar monta o caminho do curso.',
+        GOAL_OPTIONS,
+      ),
+    )
+  }
+
+  steps.push(
     choice(
       'sustain',
       'Como você pretende se sustentar em Portugal?',
@@ -303,177 +692,7 @@ export function stepsFor(country, answers) {
     })
   }
 
-  steps.push(
-    choice(
-      'ticket',
-      'Você por acaso já comprou a passagem aérea?',
-      'Se já tiver bilhete, o plano usa a data da ida e pula a pergunta de quando pretende ir.',
-      [
-        { id: 'sim', label: 'Sim' },
-        { id: 'nao', label: 'Não' },
-      ],
-    ),
-  )
-
-  if (answers.ticket === 'sim') {
-    steps.push({
-      id: 'ticketDate',
-      kind: 'ticketDate',
-      title: 'Qual é a data da ida?',
-      hint: 'Com a passagem comprada, essa data organiza o calendário do plano.',
-    })
-  } else if (answers.ticket === 'nao') {
-    steps.push({
-      id: 'when',
-      kind: 'when',
-      title: 'Quando você quer se mudar?',
-      hint: 'O prazo ordena a lista. Sem data, o plano não aperta o calendário. Se já tiver o dia, informe.',
-      options: [
-        { id: '6m', label: 'Até 6 meses' },
-        { id: '12m', label: '6 a 12 meses' },
-        { id: '2a', label: '1 a 2 anos' },
-        { id: 'data', label: 'Data específica' },
-        { id: 'sem-data', label: 'Ainda sem data' },
-      ],
-    })
-  }
-
-  steps.push({
-    id: 'have',
-    kind: 'have',
-    title: 'Marque quais dos documentos você já tem?',
-    hint: 'Pode marcar mais de um. O que estiver marcado nasce concluído no plano.',
-  })
-
-  steps.push(
-    choice(
-      'pet',
-      'Você pretende levar algum animal de estimação?',
-      'Algumas etapas precisam começar meses antes do voo. Se a resposta for sim, montamos um plano só do pet em paralelo ao passaporte.',
-      [
-        { id: 'sim', label: 'Sim' },
-        { id: 'nao', label: 'Não' },
-      ],
-    ),
-  )
-  if (answers.pet === 'sim') {
-    steps.push(
-      choice(
-        'petTake',
-        'O pet vai com você nesta mudança?',
-        'Se ainda não souber, você pode simular o caminho sem tarefas obrigatórias. Se mudar para Não, o plano do pet fica arquivado sem apagar o histórico.',
-        [
-          { id: 'sim', label: 'Sim' },
-          { id: 'nao', label: 'Não' },
-          { id: 'ainda', label: 'Ainda não sei' },
-        ],
-      ),
-    )
-    if (answers.petTake === 'sim') {
-      steps.push({
-        id: 'petCount',
-        kind: 'pet-intro',
-        title: 'Algumas etapas precisam começar meses antes do voo',
-        hint: 'Vamos descobrir por onde começar, mesmo se você ainda não comprou a passagem. No plano de ação você monta a ficha de cada animal.',
-      })
-    }
-    if (answers.petTake === 'ainda') {
-      steps.push({
-        id: 'petSim',
-        kind: 'pet-intro',
-        title: 'Você pode simular o plano do pet',
-        hint: 'Nenhuma tarefa fica obrigatória enquanto a resposta for “Ainda não sei”. No plano de ação, abra a seção Viagem com meu pet para estudar o caminho.',
-      })
-    }
-  }
-
-  if (portugal) {
-    steps.push({
-      id: 'party',
-      kind: 'party',
-      title: 'Quem vai com você?',
-      hint: 'Cada pessoa ganha passaporte no plano. Filho que não viaja com os dois pais precisa de autorização.',
-    })
-
-    if (answers.party === 'conjuge' || answers.party === 'ambos') {
-      steps.push(
-        choice(
-          'partnerPassport',
-          'Quem vai com você tem passaporte brasileiro?',
-          'Marido, esposa ou companheiro(a) precisa do próprio passaporte. Sem ele, esse passo entra no plano.',
-          [
-            { id: 'nao', label: 'Não tem' },
-            { id: 'curto', label: 'Tem, e vence em menos de 1 ano' },
-            { id: 'valido', label: 'Tem, válido por mais de 1 ano' },
-          ],
-        ),
-        choice(
-          'partnerName',
-          'O nome no documento de quem vai junto está correto?',
-          'Tem que bater com a certidão de casamento ou união. Se mudou de nome e o passaporte ficou antigo, atualize antes.',
-          [
-            { id: 'ok', label: 'Sim, está igual e correto' },
-            { id: 'diferente', label: 'Não, está diferente ou desatualizado' },
-            { id: 'nao-sei', label: 'Ainda não conferei' },
-          ],
-        ),
-      )
-    }
-
-    if (answers.party === 'filhos' || answers.party === 'ambos') {
-      steps.push(
-        choice(
-          'kidsPassport',
-          'Os filhos que vão já têm passaporte?',
-          'Cada filho precisa do próprio. Se algum não tem, o plano inclui emitir.',
-          [
-            { id: 'todos', label: 'Todos já têm' },
-            { id: 'alguns', label: 'Alguns têm, outros não' },
-            { id: 'nenhum', label: 'Nenhum tem ainda' },
-          ],
-        ),
-        choice(
-          'kidsName',
-          'O nome no documento de cada filho está correto?',
-          'Tem que ser igual ao da certidão de nascimento. Divergência trava emissão e pedido.',
-          [
-            { id: 'ok', label: 'Sim, está correto' },
-            { id: 'diferente', label: 'Há divergência em algum' },
-            { id: 'nao-sei', label: 'Ainda não conferi' },
-          ],
-        ),
-      )
-    }
-
-    steps.push(
-      choice(
-        'cdam',
-        'Você já tem o certificado de saúde para Portugal?',
-        'É o CDAM (antigo PB4): um documento gratuito do Ministério da Saúde do Brasil que ajuda no atendimento médico em Portugal. Quase ninguém tem no começo. Se não tiver, o plano inclui pedi-lo ou contratar um seguro de viagem.',
-        [
-          { id: 'tenho', label: 'Já tenho' },
-          { id: 'nao', label: 'Ainda não' },
-          { id: 'nao-sei', label: 'Não sei o que é' },
-        ],
-      ),
-      choice('descent', 'Você tem pai, mãe, avô ou avó portuguesa?', 'Pai ou mãe é um caminho. Avô ou avó é outro. Bisavô não abre os dois. O plano não promete cidadania.', [
-        { id: 'pais', label: 'Sim, pai ou mãe' },
-        { id: 'avos', label: 'Sim, avô ou avó' },
-        { id: 'distante', label: 'Só bisavô ou alguém mais distante' },
-        { id: 'nao', label: 'Não' },
-        { id: 'nao-sei', label: 'Não sei' },
-      ]),
-    )
-    if (answers.descent === 'pais' || answers.descent === 'avos') {
-      steps.push(
-        choice('certificate', 'Você já tem a certidão de nascimento dessa pessoa?', 'Sem a certidão, ela vem antes do pedido de nacionalidade.', [
-          { id: 'tenho', label: 'Já tenho' },
-          { id: 'nao', label: 'Ainda não' },
-        ]),
-      )
-    }
-  }
-
+  steps.push(...closingSteps(country, answers, 'morar'))
   return steps
 }
 
@@ -514,7 +733,15 @@ export function stepReady(step, answers, now) {
     return Boolean(answers.moveDate) && isMoveDate(answers.moveDate, now)
   }
   if (step.kind === 'have') return Array.isArray(answers.have) && answers.have.length > 0
-  if (step.kind === 'pet-intro') return true
+  if (step.kind === 'pet-intro' || step.kind === 'hold') return step.kind === 'pet-intro'
+  if (step.kind === 'enem') {
+    const year = Number(answers.enemYear)
+    if (!Number.isInteger(year) || year < 2009 || year > now.getFullYear()) return false
+    return ENEM_AREAS.every((area) => {
+      const score = Number(String(answers[area.id] || '').replace(',', '.'))
+      return String(answers[area.id] || '').trim() !== '' && Number.isFinite(score) && score >= 0 && score <= 1000
+    })
+  }
   if (step.kind === 'picks') {
     return Array.isArray(answers[step.field]) && answers[step.field].length > 0
   }
@@ -1033,11 +1260,15 @@ export function buildPlan(country, answers, now, options = {}) {
     notes.push('Renda não informada. Na aba Reserva você ainda organiza a meta pelo valor mensal que quiser guardar.')
   }
 
-  return {
+  const plan = {
     steps,
     notes,
     alert: bottleneckAlert({ answers, soon, oldName, steps }),
   }
+  if (STUDY_PATH_ON && country.code === 'PT' && answers.goal === 'estudo') {
+    return buildStudyPlan(country, answers, plan)
+  }
+  return plan
 }
 
 /** Alerta do gargalo real — nunca frase fixa de que o passaporte é sempre o mais demorado. */
@@ -1076,6 +1307,7 @@ function isWithinMonths(iso, now, months) {
 }
 
 export function pathIdFor(answers) {
+  if (answers.goal === 'estudo') return 'estudo'
   const sustain = migrateSustainId(answers.sustain)
   if (sustain === 'remoto' || sustain === 'estudo') return sustain
   if (sustain === 'contrato' || sustain === 'emprego') return 'emprego'
@@ -1084,6 +1316,10 @@ export function pathIdFor(answers) {
 
 /** Formulário concluído o bastante para montar o plano (recupera rascunho sobrescrito por engano). */
 function looksLikeFinishedIntake(answers) {
+  if (answers?.goal === 'estudo') {
+    return Boolean(answers.passport && answers.city && answers.state && answers.studyLevel && answers.studyAccepted && answers.when)
+  }
+  if (answers?.goal === 'visitar' || answers?.goal === 'indeciso') return false
   return Boolean(answers?.passport && answers?.sustain && answers?.city && answers?.state && answers?.when)
 }
 
@@ -1125,6 +1361,14 @@ const stageByStep = {
   pet: 'familia',
   consulado: 'visto',
   passagem: 'visto',
+  'estudo-escola': 'rota',
+  'estudo-enem': 'rota',
+  'estudo-via': 'rota',
+  'estudo-docs': 'rota',
+  'estudo-candidatura': 'rota',
+  'estudo-matricula': 'rota',
+  'estudo-pagamento': 'reserva',
+  'estudo-custo': 'reserva',
   aima: 'chegada',
   morada: 'chegada',
   numeros: 'chegada',
@@ -1134,6 +1378,14 @@ const stageByStep = {
 /** Passos que podem seguir enquanto documentos ou visto ainda andam. */
 const ADVANCE_IDS = new Set([
   'rota',
+  'estudo-escola',
+  'estudo-enem',
+  'estudo-via',
+  'estudo-docs',
+  'estudo-candidatura',
+  'estudo-matricula',
+  'estudo-pagamento',
+  'estudo-custo',
   'escolher-cidade',
   'reserva-saldo',
   'reserva-meta',
@@ -1149,6 +1401,12 @@ const ADVANCE_IDS = new Set([
 ])
 
 function waitConditionFor(step, answers) {
+  if (step.id === 'consulado' && answers.goal === 'estudo' && answers.studyAccepted !== 'sim') {
+    return {
+      until: 'ter o aceite da instituição',
+      how: 'O visto de estudo começa depois do aceite. Enquanto isso, escolha o curso e separe os documentos.',
+    }
+  }
   if (step.id === 'antecedentes' && !knowsVisaDelivery(answers)) {
     return {
       until: 'saber o dia em que vai apresentar os documentos do visto',
@@ -1233,7 +1491,8 @@ export function planStages(plan, answers = {}) {
   return stageOrder
     .map((stage) => {
       let title = stage.title
-      if (stage.id === 'rota' && jobHunt) title = 'Trabalho e cidade'
+      if (stage.id === 'rota' && answers.goal === 'estudo') title = 'Estudo'
+      else if (stage.id === 'rota' && jobHunt) title = 'Trabalho e cidade'
       return { ...stage, title, steps: buckets[stage.id] || [] }
     })
     .filter((stage) => stage.steps.length > 0)
@@ -2706,7 +2965,9 @@ export function financeSuggestion(answers = {}) {
   const whyGoal =
     answers.income && answers.income !== 'pular'
       ? `Sugerimos uma meta com base na faixa de renda que você informou (${incomeLabel[answers.income]}).`
-      : 'Ponto de partida para juntar o que você vai precisar nas despesas da mudança.'
+      : answers.goal === 'estudo'
+        ? 'Ponto de partida para juntar o custo do curso e dos primeiros meses. A meta fica mais certa depois de escolher a faculdade.'
+        : 'Ponto de partida para juntar o que você vai precisar nas despesas da mudança.'
 
   let lead = `${whyGoal} A meta serve para planejar quanto guardar — não é automaticamente a prova que o consulado pede.`
   if (answers.reserve === 'tenho') {
@@ -2777,6 +3038,7 @@ const documentStepIds = new Set([
   'nome',
   'militar',
   'diploma',
+  'estudo-docs',
   'antecedentes',
   'cdam',
   'conjuge',
@@ -2890,6 +3152,7 @@ export function intakeFacts(answers = {}) {
   const add = (label, value) => {
     if (value) facts.push({ label, value })
   }
+  add('O que quer fazer', { morar: 'Morar', estudo: 'Estudar', visitar: 'Visitar', indeciso: 'Ainda não sabe' }[answers.goal])
   add('Passaporte', passportLabel[answers.passport])
   const state = stateName[answers.state]
   add('Onde mora', [answers.city, state].filter(Boolean).join(', '))
@@ -2899,7 +3162,18 @@ export function intakeFacts(answers = {}) {
   add('Documento com o nome', nameDocLabel[answers.nameDoc])
   add('Nascimento', dateLabel(answers.birth))
   add('Sexo no documento', sexLabel[answers.sex])
-  add('Como vai se sustentar', sustainLabel[answers.sustain])
+  add('Como vai se sustentar', answers.goal === 'estudo' ? '' : sustainLabel[answers.sustain])
+  add('O que quer estudar', studyLevelLabel(answers.studyLevel))
+  add('Aceite da instituição', { sim: 'Já tem', nao: 'Ainda não' }[answers.studyAccepted])
+  add('Curso ou área', answers.studyAreaKnown === 'nao' ? 'Ainda não sabe' : String(answers.studyArea || '').trim())
+  add(
+    'ENEM',
+    answers.enem === 'sim'
+      ? [answers.enemYear, answers.enemM ? `Matemática ${answers.enemM}` : '', answers.enemR ? `Redação ${answers.enemR}` : '']
+          .filter(Boolean)
+          .join(' · ')
+      : { nao: 'Não fez', 'nao-sei': 'Não lembra a nota' }[answers.enem],
+  )
   add(
     answers.sustain === 'emprego' ? 'Área de emprego' : 'Profissão',
     answers.jobKnown === 'nao' ? 'Ainda não sabe' : String(answers.job || '').trim(),
@@ -2924,7 +3198,7 @@ export function intakeFacts(answers = {}) {
   )
   add('Passagem aérea', { sim: 'Já comprou', nao: 'Ainda não' }[answers.ticket])
   add(
-    answers.ticket === 'sim' ? 'Data da ida' : 'Quando quer se mudar',
+    answers.ticket === 'sim' ? 'Data da ida' : answers.goal === 'estudo' ? 'Quando quer começar' : 'Quando quer se mudar',
     answers.when === 'data' || answers.ticket === 'sim'
       ? dateLabel(answers.moveDate) || 'Data específica'
       : whenLabel[answers.when],

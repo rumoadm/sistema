@@ -1,0 +1,68 @@
+.study-compare {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 22px;
+}
+
+.study-compare h2,
+.study-compare h3,
+.study-card h3,
+.study-pay h3 {
+  margin: 0;
+}
+
+.study-compare-list {
+  display: grid;
+  gap: 12px;
+}
+
+.study-card,
+.study-pay {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.study-card.on {
+  border-color: var(--accent);
+}
+
+.study-card p,
+.study-pay p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.study-city {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.study-fit.ok {
+  color: var(--ink);
+}
+
+.study-fit.no {
+  color: var(--danger);
+}
+
+.study-fit.wait {
+  color: var(--muted);
+}
+
+.study-card-actions,
+.study-pay-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 860px) {
+  .study-compare-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}

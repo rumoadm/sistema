@@ -415,13 +415,13 @@ function whenLabel(answers = {}) {
   if (!answers?.when) return ''
   if (answers.when === 'data') {
     const date = dateLabel(answers.moveDate)
-    return date ? `Mudança em ${date}` : 'Data específica'
+    return date ? `${answers.goal === 'estudo' ? 'Começo' : 'Mudança'} em ${date}` : 'Data específica'
   }
   return (
     {
-      '6m': 'Mudança em até 6 meses',
-      '12m': 'Mudança em 6 a 12 meses',
-      '2a': 'Mudança em 1 a 2 anos',
+      '6m': answers.goal === 'estudo' ? 'Começo em até 6 meses' : 'Mudança em até 6 meses',
+      '12m': answers.goal === 'estudo' ? 'Começo em 6 a 12 meses' : 'Mudança em 6 a 12 meses',
+      '2a': answers.goal === 'estudo' ? 'Começo em 1 a 2 anos' : 'Mudança em 1 a 2 anos',
       'sem-data': 'Ainda sem data',
     }[answers.when] || ''
   )
