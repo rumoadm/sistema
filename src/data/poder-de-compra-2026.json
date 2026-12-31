@@ -19,6 +19,7 @@
       "nome": "Gasolina",
       "versao": "1 litro · preço médio de referência",
       "categoria": "Dia a dia",
+      "foto": "produtos/gasolina.webp",
       "destaque": "T",
       "precoCentavos": {
         "BR": 649,
@@ -44,6 +45,7 @@
       "nome": "Good Girl",
       "versao": "Carolina Herrera · Eau de Parfum · 30 ml",
       "categoria": "Perfumes",
+      "foto": "produtos/good.webp",
       "destaque": "F",
       "precoCentavos": {
         "BR": 56100,
@@ -67,6 +69,7 @@
       "nome": "Sauvage",
       "versao": "Dior · Eau de Toilette · 60 ml",
       "categoria": "Perfumes",
+      "foto": "produtos/sauvage.webp",
       "destaque": "M",
       "precoCentavos": {
         "BR": 78800,
@@ -88,6 +91,7 @@
       "nome": "The Ordinary",
       "versao": "Niacinamida 10% + zinco 1% · 30 ml",
       "categoria": "Cuidados pessoais",
+      "foto": "produtos/serum.webp",
       "destaque": "F",
       "precoCentavos": {
         "BR": 6800,
@@ -130,6 +134,7 @@
       "nome": "Nike Air Force 1 ’07",
       "versao": "Feminino · branco · DD8959-100",
       "categoria": "Tênis",
+      "foto": "produtos/nike-f.webp",
       "destaque": "F",
       "precoCentavos": {
         "BR": 79999,
@@ -154,6 +159,7 @@
       "nome": "Nike Air Force 1 ’07",
       "versao": "Masculino · branco · CW2288-111",
       "categoria": "Tênis",
+      "foto": "produtos/nike-m.webp",
       "destaque": "M",
       "precoCentavos": {
         "BR": 79999,
@@ -178,6 +184,7 @@
       "nome": "AirPods 5",
       "versao": "Versão básica · sem estojo de recarga sem fio",
       "categoria": "Tecnologia",
+      "foto": "produtos/air.webp",
       "destaque": "T",
       "precoCentavos": {
         "BR": 149900,
@@ -225,6 +232,7 @@
       "nome": "La Vie Est Belle",
       "versao": "Lancôme · Eau de Parfum · 30 ml",
       "categoria": "Perfumes",
+      "foto": "produtos/vie.webp",
       "destaque": "F",
       "precoCentavos": {
         "BR": 57200,
@@ -246,6 +254,7 @@
       "nome": "iPhone 18 Pro",
       "versao": "Prateado · 256 GB",
       "categoria": "Tecnologia",
+      "foto": "produtos/iphone.webp",
       "destaque": "T",
       "precoCentavos": {
         "BR": 1299900,

@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
+import '../dashboard/dashboard.css'
 
 function asList(value) {
   if (!value) return []
   return Array.isArray(value) ? value.filter(Boolean) : [value]
 }
 
-export function PetHelpDialog({ task, onClose, onDone }) {
+export function PetHelpDialog({ task, onClose, onDone, inline = false }) {
   const ref = useRef(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
+    if (inline) return undefined
     const dialog = ref.current
-    if (!dialog) return
+    if (!dialog) return undefined
     dialog.showModal()
     function onCancel(event) {
       event.preventDefault()
@@ -23,7 +25,7 @@ export function PetHelpDialog({ task, onClose, onDone }) {
       dialog.removeEventListener('cancel', onCancel)
       if (dialog.open) dialog.close()
     }
-  }, [onClose])
+  }, [inline, onClose])
 
   async function markDone() {
     setBusy(true)
@@ -43,15 +45,8 @@ export function PetHelpDialog({ task, onClose, onDone }) {
 
   if (!task) return null
 
-  return (
-    <dialog
-      className="dash-dialog dash-dialog-help"
-      ref={ref}
-      aria-labelledby="pet-help-title"
-      onClick={(event) => {
-        if (event.target === ref.current) onClose?.()
-      }}
-    >
+  const panel = (
+    <>
       <button type="button" className="dash-dialog-close" onClick={() => onClose?.()} aria-label="Fechar">
         <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">
           <path d="M2 2l8 8M10 2 2 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -153,9 +148,30 @@ export function PetHelpDialog({ task, onClose, onDone }) {
               : task.doneLabel || 'Concluir tarefa'}
         </button>
         <button type="button" className="btn ghost" onClick={() => onClose?.()}>
-          Voltar à tarefa
+          {inline ? 'Fechar' : 'Voltar à tarefa'}
         </button>
       </div>
+    </>
+  )
+
+  if (inline) {
+    return (
+      <section className="dash-help-box" id={`ajuda-${task.checkId}`} aria-labelledby="pet-help-title">
+        {panel}
+      </section>
+    )
+  }
+
+  return (
+    <dialog
+      className="dash-dialog dash-dialog-help"
+      ref={ref}
+      aria-labelledby="pet-help-title"
+      onClick={(event) => {
+        if (event.target === ref.current) onClose?.()
+      }}
+    >
+      {panel}
     </dialog>
   )
 }

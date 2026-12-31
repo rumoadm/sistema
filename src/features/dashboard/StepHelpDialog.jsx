@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { stepHelp } from '../action/plan'
 import { FlightTicketPrompt } from '../plan/FlightDateForm'
 import '../plan/plan.css'
+import './dashboard.css'
 
 function youtubeId(url) {
   const match = String(url || '').match(/(?:youtu\.be\/|v=|embed\/)([A-Za-z0-9_-]{6,})/)
@@ -202,6 +203,7 @@ export function StepHelpDialog({
   stageId,
   stageTitle,
   showStageLink = false,
+  inline = false,
   onClose,
   onDone,
   onPatchAnswers,
@@ -238,8 +240,9 @@ export function StepHelpDialog({
   }, [help?.needsDeliveryDate, savedDeliveryDate])
 
   useEffect(() => {
+    if (inline) return undefined
     const dialog = ref.current
-    if (!dialog) return
+    if (!dialog) return undefined
     dialog.showModal()
     function onCancel(event) {
       event.preventDefault()
@@ -250,7 +253,7 @@ export function StepHelpDialog({
       dialog.removeEventListener('cancel', onCancel)
       if (dialog.open) dialog.close()
     }
-  }, [])
+  }, [inline])
 
   async function markDone() {
     setBusy(true)
@@ -302,15 +305,8 @@ export function StepHelpDialog({
     setBusy(false)
   }
 
-  return (
-    <dialog
-      className="dash-dialog dash-dialog-help"
-      ref={ref}
-      aria-labelledby="step-help-title"
-      onClick={(event) => {
-        if (event.target === ref.current) closeRef.current?.()
-      }}
-    >
+  const panel = (
+    <>
       <button type="button" className="dash-dialog-close" onClick={() => closeRef.current?.()} aria-label="Fechar">
         <svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">
           <path d="M2 2l8 8M10 2 2 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -335,7 +331,6 @@ export function StepHelpDialog({
             onAction={runPrimaryAction}
           />
         ))}
-        {help?.linkKind && primary ? <p className="dash-help-link-kind">{help.linkKind}</p> : null}
       </div>
 
       {savedDeliveryDate && !showDeliveryDate ? (
@@ -550,9 +545,30 @@ export function StepHelpDialog({
           </Link>
         ) : null}
         <button type="button" className="btn ghost" onClick={() => closeRef.current?.()}>
-          Voltar à tarefa
+          {inline ? 'Fechar' : 'Voltar à tarefa'}
         </button>
       </div>
+    </>
+  )
+
+  if (inline) {
+    return (
+      <section className="dash-help-box" id={`ajuda-${step.id}`} aria-labelledby="step-help-title">
+        {panel}
+      </section>
+    )
+  }
+
+  return (
+    <dialog
+      className="dash-dialog dash-dialog-help"
+      ref={ref}
+      aria-labelledby="step-help-title"
+      onClick={(event) => {
+        if (event.target === ref.current) closeRef.current?.()
+      }}
+    >
+      {panel}
     </dialog>
   )
 }

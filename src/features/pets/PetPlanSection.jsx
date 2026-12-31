@@ -2,13 +2,19 @@ import { useMemo, useState } from 'react'
 import { patchIntakeAnswers, togglePetCheck } from '../../lib/session'
 import {
   buildPetsPlan,
-  emptyPet,
+  isPetFormComplete,
+  isPetFormReady,
   isPetPlanActive,
   isPetSimulation,
   petDisplayName,
   PONTOS_ENTRADA_PET,
+  QUICK_PET_FORM_ON,
+  quickPetForm,
 } from './petPlan'
+import { IconAdvance, IconAlert, IconChevron, IconClock, IconFlag, IconPet, IconPlane, IconPlus } from '../../components/Icons'
 import { PetHelpDialog } from './PetHelpDialog'
+import { HelpReveal } from '../dashboard/HelpReveal'
+import '../dashboard/dashboard.css'
 import './pets.css'
 
 function Field({ label, children }) {
@@ -20,15 +26,66 @@ function Field({ label, children }) {
   )
 }
 
-export function PetPlanSection({ answers, checks = {} }) {
+const PET_GROUPS = [
+  { id: 'saude', title: 'Saúde', icon: IconPlus, ids: ['carteira', 'chip', 'vacina', 'exame', 'prazo'] },
+  { id: 'viagem', title: 'Viagem', icon: IconPlane, ids: ['aviao', 'cvi', 'aviso'] },
+  { id: 'chegada', title: 'Chegada', icon: IconFlag, ids: ['chegada', 'siac'] },
+]
+
+function speciesLabel(pet) {
+  if (pet.species === 'cao') return 'Cachorro'
+  if (pet.species === 'gato') return 'Gato'
+  if (pet.species === 'outro') return String(pet.speciesOther || '').trim() || 'Outro animal'
+  return 'Pet'
+}
+
+function PetIdCard({ pet, busy, onEdit }) {
+  return (
+    <article className="pet-id" aria-label={`Carteira de ${petDisplayName(pet)}`}>
+      <div className="pet-id-mark" aria-hidden="true">
+        <IconPet />
+      </div>
+      <div className="pet-id-copy">
+        <p className="pet-id-kicker">Carteira do pet</p>
+        <h2>{petDisplayName(pet)}</h2>
+        <dl>
+          <div>
+            <dt>Espécie</dt>
+            <dd>{speciesLabel(pet)}</dd>
+          </div>
+          <div>
+            <dt>Idade</dt>
+            <dd>{pet.birthOrAge}</dd>
+          </div>
+          <div>
+            <dt>Peso</dt>
+            <dd>{pet.weightKg} kg</dd>
+          </div>
+        </dl>
+      </div>
+      <button type="button" className="btn ghost" disabled={busy} onClick={onEdit}>
+        Editar
+      </button>
+    </article>
+  )
+}
+
+function Choice({ value, disabled, onChange, unknownLabel = 'Não sei' }) {
+  return (
+    <select value={value || ''} disabled={disabled} onChange={onChange}>
+      <option value="">Escolha</option>
+      <option value="sim">Sim</option>
+      <option value="nao">Não</option>
+      <option value="nao-sei">{unknownLabel}</option>
+    </select>
+  )
+}
+
+export function PetPlanSection({ answers, checks = {}, petId = '' }) {
   const [help, setHelp] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [openGroup, setOpenGroup] = useState(null)
   const plan = useMemo(() => buildPetsPlan(answers, checks), [answers, checks])
-
-  if (!isPetPlanActive(answers)) return null
-
-  const simulation = isPetSimulation(answers)
-  const pets = Array.isArray(answers.pets) ? answers.pets.filter((pet) => !pet.archived) : []
 
   async function savePets(nextPets) {
     setBusy(true)
@@ -37,65 +94,57 @@ export function PetPlanSection({ answers, checks = {} }) {
     return result
   }
 
-  async function updatePet(petId, patch) {
+  async function updatePet(id, patch) {
     const all = Array.isArray(answers.pets) ? answers.pets : []
-    const next = all.map((pet) => (pet.id === petId ? { ...pet, ...patch } : pet))
+    const next = all.map((pet) => {
+      if (pet.id !== id) return pet
+      const merged = { ...pet, ...patch }
+      if (!isPetFormComplete(merged)) merged.formReady = false
+      return merged
+    })
     return savePets(next)
   }
 
-  async function addPet() {
-    const all = Array.isArray(answers.pets) ? answers.pets : []
-    return savePets([...all, emptyPet({ name: '', archived: false })])
-  }
+  if (!isPetPlanActive(answers)) return null
 
-  if (!plan.pets.length) {
-    return (
-      <section className="pet-plan" aria-label="Viagem com meu pet">
-        <div className="pet-plan-head">
-          <h2>Viagem com meu pet</h2>
-          <p>
-            Algumas etapas precisam começar meses antes do voo. Vamos descobrir por onde começar,
-            mesmo se você ainda não comprou a passagem.
-          </p>
-          <button type="button" className="btn" disabled={busy} onClick={addPet}>
-            Montar o plano do meu pet
-          </button>
-        </div>
-      </section>
-    )
-  }
+  const simulation = isPetSimulation(answers)
+  const blocks = plan.pets.filter((block) => !petId || block.pet.id === petId)
+
+  if (!blocks.length) return null
+
+  const anyReady = blocks.some((block) => isPetFormReady(block.pet))
 
   return (
-    <section className="pet-plan" aria-label={plan.sectionTitle}>
-      <div className="pet-plan-head">
-        <h2>{plan.sectionTitle}</h2>
-        {simulation ? (
-          <p className="pet-sim-note">
-            Simulação: você ainda não decidiu se o pet vai. As tarefas aparecem para estudar o
-            caminho, sem serem obrigatórias.
-          </p>
-        ) : (
-          <p>
-            Corre em paralelo ao passaporte e à procura de trabalho. Não espere o visto do tutor
-            para começar.
-          </p>
-        )}
-        {plan.atualizadoEm ? <p className="pet-updated">Atualizado em {plan.atualizadoEm}</p> : null}
-      </div>
+    <>
+      {blocks
+        .filter((block) => isPetFormReady(block.pet))
+        .map((block) => (
+          <PetIdCard
+            key={`id-${block.pet.id}`}
+            pet={block.pet}
+            busy={busy}
+            onEdit={() => updatePet(block.pet.id, { formReady: false })}
+          />
+        ))}
 
-      {plan.pets.map((block) => {
+    <section className="pet-plan" aria-label="Viagem com meu pet">
+      {!anyReady || simulation ? (
+        <div className="pet-plan-head">
+          {anyReady ? null : <h2>Ficha do pet</h2>}
+          {simulation ? <p className="pet-sim-note">Simulação. As tarefas não são obrigatórias.</p> : null}
+        </div>
+      ) : null}
+
+      {blocks.map((block) => {
         const pet = block.pet
+        const ready = isPetFormReady(pet)
+        const complete = isPetFormComplete(pet)
         return (
-          <article key={pet.id} className="pet-card">
+          <article key={pet.id} className={ready ? 'pet-card is-plan' : 'pet-card'}>
+            {!ready ? (
+              <>
             <header className="pet-card-head">
-              <h3>Viagem com {petDisplayName(pet)}</h3>
-              {block.next ? (
-                <p className="pet-next-line">
-                  Próxima ação: <strong>{block.next.title}</strong>
-                </p>
-              ) : (
-                <p className="pet-next-line">Nenhuma tarefa aberta nesta ficha.</p>
-              )}
+              <h3>Ficha de {petDisplayName(pet)}</h3>
             </header>
 
             <div className="pet-fields">
@@ -146,26 +195,18 @@ export function PetPlanSection({ answers, checks = {} }) {
                 />
               </Field>
               <Field label="Tem focinho curto e achatado?">
-                <select
-                  value={pet.shortSnout || ''}
+                <Choice
+                  value={pet.shortSnout}
                   disabled={busy}
                   onChange={(event) => updatePet(pet.id, { shortSnout: event.target.value })}
-                >
-                  <option value="">Não sei</option>
-                  <option value="sim">Sim</option>
-                  <option value="nao">Não</option>
-                </select>
+                />
               </Field>
               <Field label="É cão de assistência?">
-                <select
-                  value={pet.assistance || ''}
+                <Choice
+                  value={pet.assistance}
                   disabled={busy}
                   onChange={(event) => updatePet(pet.id, { assistance: event.target.value })}
-                >
-                  <option value="">Não sei</option>
-                  <option value="sim">Sim</option>
-                  <option value="nao">Não</option>
-                </select>
+                />
               </Field>
               <Field label="Peso do pet (kg)">
                 <input
@@ -186,65 +227,60 @@ export function PetPlanSection({ answers, checks = {} }) {
                 />
               </Field>
               <Field label="Já tem microchip?">
-                <select
-                  value={pet.chip || ''}
+                <Choice
+                  value={pet.chip}
                   disabled={busy}
                   onChange={(event) => updatePet(pet.id, { chip: event.target.value })}
-                >
-                  <option value="">Não sei</option>
-                  <option value="sim">Sim</option>
-                  <option value="nao">Não</option>
-                </select>
+                />
               </Field>
               <Field label="Já tomou a vacina contra a raiva?">
-                <select
-                  value={pet.rabies || ''}
+                <Choice
+                  value={pet.rabies}
                   disabled={busy}
                   onChange={(event) => updatePet(pet.id, { rabies: event.target.value })}
-                >
-                  <option value="">Não sei</option>
-                  <option value="sim">Sim</option>
-                  <option value="nao">Não</option>
-                </select>
-              </Field>
-              <Field label="Data da vacina (AAAA-MM-DD)">
-                <input
-                  type="date"
-                  value={pet.rabiesDate || ''}
-                  disabled={busy}
-                  onChange={(event) => updatePet(pet.id, { rabiesDate: event.target.value })}
                 />
               </Field>
-              <Field label="Foi a primeira dose ou reforço?">
-                <select
-                  value={pet.rabiesDose || ''}
-                  disabled={busy}
-                  onChange={(event) => updatePet(pet.id, { rabiesDose: event.target.value })}
-                >
-                  <option value="">Não sei</option>
-                  <option value="primeira">Primeira dose</option>
-                  <option value="reforco">Reforço no prazo</option>
-                </select>
-              </Field>
+              {pet.rabies === 'sim' ? (
+                <>
+                  <Field label="Data da vacina (AAAA-MM-DD)">
+                    <input
+                      type="date"
+                      value={pet.rabiesDate || ''}
+                      disabled={busy}
+                      onChange={(event) => updatePet(pet.id, { rabiesDate: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Foi a primeira dose ou reforço?">
+                    <select
+                      value={pet.rabiesDose || ''}
+                      disabled={busy}
+                      onChange={(event) => updatePet(pet.id, { rabiesDose: event.target.value })}
+                    >
+                      <option value="">Escolha</option>
+                      <option value="primeira">Primeira dose</option>
+                      <option value="reforco">Reforço no prazo</option>
+                      <option value="nao-sei">Não sei</option>
+                    </select>
+                  </Field>
+                </>
+              ) : null}
               <Field label="Já fez o exame de sangue (sorologia)?">
-                <select
-                  value={pet.titer || ''}
+                <Choice
+                  value={pet.titer}
                   disabled={busy}
                   onChange={(event) => updatePet(pet.id, { titer: event.target.value })}
-                >
-                  <option value="">Não sei</option>
-                  <option value="sim">Sim</option>
-                  <option value="nao">Não</option>
-                </select>
-              </Field>
-              <Field label="Data da coleta do sangue">
-                <input
-                  type="date"
-                  value={pet.titerCollectDate || ''}
-                  disabled={busy}
-                  onChange={(event) => updatePet(pet.id, { titerCollectDate: event.target.value })}
                 />
               </Field>
+              {pet.titer === 'sim' ? (
+                <Field label="Data da coleta do sangue">
+                  <input
+                    type="date"
+                    value={pet.titerCollectDate || ''}
+                    disabled={busy}
+                    onChange={(event) => updatePet(pet.id, { titerCollectDate: event.target.value })}
+                  />
+                </Field>
+              ) : null}
               <Field label="Aeroporto de chegada na UE">
                 <select
                   value={pet.flightArrivalAirport || 'lisboa'}
@@ -268,60 +304,172 @@ export function PetPlanSection({ answers, checks = {} }) {
                     updatePet(pet.id, { flightSeatConfirmed: event.target.value })
                   }
                 >
-                  <option value="">Ainda não</option>
+                  <option value="">Escolha</option>
                   <option value="sim">Sim</option>
                   <option value="nao">Não</option>
+                  <option value="ainda">Ainda não</option>
                 </select>
               </Field>
             </div>
 
-            {block.timeline?.insufficient ? (
-              <p className="pet-alert" role="status">
-                Mesmo começando hoje, o prazo do exame de {petDisplayName(pet)} pode ir além da data
-                escolhida. Veja outras datas antes de comprar ou remarcar. Não sugerimos simplesmente
-                despachar o pet semanas depois do dono.
-              </p>
-            ) : null}
-
-            <ol className="pet-tasks">
-              {block.tasks.map((task) => (
-                <li key={task.checkId}>
+              <div className="pet-continue">
+                <p className="pet-form-lock">Preencha a ficha para ver o que fazer.</p>
+                <div className="pet-continue-actions">
                   <button
                     type="button"
-                    className={['pet-task', task.done ? 'is-done' : ''].filter(Boolean).join(' ')}
-                    onClick={() => setHelp(task)}
+                    className="btn"
+                    disabled={busy || !complete}
+                    onClick={() => updatePet(pet.id, { formReady: true })}
                   >
-                    <span className="pet-task-mark" aria-hidden="true">
-                      {task.done ? '✓' : ''}
-                    </span>
-                    <span className="pet-task-copy">
-                      <strong>{task.title}</strong>
-                      <span>{task.detail}</span>
-                    </span>
-                    <span className="pet-task-go">Ajuda</span>
+                    Continuar
                   </button>
-                </li>
-              ))}
-            </ol>
+                  {QUICK_PET_FORM_ON ? (
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={busy}
+                      onClick={() => updatePet(pet.id, quickPetForm(pet))}
+                    >
+                      Preencher rápido
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              </>
+            ) : (
+              <>
+                {block.timeline?.insufficient ? (
+                  <p className="pet-alert" role="status">
+                    Mesmo começando hoje, o prazo do exame de {petDisplayName(pet)} pode ir além da data
+                    escolhida. Veja outras datas antes de comprar ou remarcar.
+                  </p>
+                ) : null}
+
+                <div className="pet-do">
+                  <div className="pet-do-head">
+                    <h3>O que fazer</h3>
+                    <strong>
+                      {block.tasks.filter((task) => task.done).length} de {block.tasks.length}
+                    </strong>
+                  </div>
+
+                  <div className="pet-groups">
+                    {PET_GROUPS.map((group) => {
+                      const items = block.tasks.filter((task) => group.ids.includes(task.id))
+                      if (!items.length) return null
+                      const done = items.filter((task) => task.done).length
+                      const next = items.find((task) => task.agora) || items.find((task) => !task.done)
+                      const agoraCount = items.filter((task) => task.agora).length
+                      const defaultGroup = PET_GROUPS.find((item) => item.ids.includes(block.next?.id))?.id || ''
+                      const expanded = (openGroup === null ? defaultGroup : openGroup) === group.id
+                      const Icon = group.icon
+                      return (
+                        <section key={group.id} className={expanded ? 'pet-group is-open' : 'pet-group'}>
+                          <button
+                            type="button"
+                            className={done === items.length ? 'acao-area is-done' : 'acao-area'}
+                            aria-expanded={expanded}
+                            onClick={() => setOpenGroup(expanded ? '' : group.id)}
+                          >
+                            <span className="acao-area-icon" aria-hidden="true">
+                              <Icon />
+                            </span>
+                            <span className="acao-area-copy">
+                              <span>{group.title}</span>
+                              <small>{next ? (next.esperar ? `Espere ${next.waitUntil}` : next.title) : 'Em dia'}</small>
+                            </span>
+                            <span className="acao-area-meta">
+                              <em className={agoraCount ? 'acao-agora-count' : 'acao-agora-count is-empty'}>
+                                {agoraCount ? (
+                                  <>
+                                    <IconAlert />
+                                    {agoraCount}
+                                  </>
+                                ) : null}
+                              </em>
+                              <strong>
+                                {done}/{items.length}
+                              </strong>
+                            </span>
+                            <IconChevron />
+                          </button>
+                          {expanded ? (
+                            <ol className="pet-tasks">
+                              {items.map((task) => (
+                                <li key={task.checkId}>
+                                  <button
+                                    type="button"
+                                    className={[
+                                      'pet-task',
+                                      task.done ? 'is-done' : '',
+                                      task.agora ? 'is-next' : '',
+                                      task.esperar ? 'is-wait' : '',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' ')}
+                                    aria-expanded={help?.checkId === task.checkId}
+                                    onClick={() => setHelp((current) => (current?.checkId === task.checkId ? null : task))}
+                                  >
+                                    <span className="pet-task-mark" aria-hidden="true">
+                                      {task.done ? '✓' : ''}
+                                    </span>
+                                    <span className="pet-task-copy">
+                                      <strong>{task.title}</strong>
+                                      {task.esperar ? <span>Espere {task.waitUntil}</span> : null}
+                                    </span>
+                                    <span className="pet-task-side">
+                                      {task.agora ? (
+                                        <em className="acao-agora-count">
+                                          <IconAlert />
+                                          Fazer agora
+                                        </em>
+                                      ) : null}
+                                      {task.adiantar ? (
+                                        <em className="acao-tone-icon" aria-label="Adiantar">
+                                          <IconAdvance />
+                                        </em>
+                                      ) : null}
+                                      {task.esperar ? (
+                                        <em className="acao-tone-icon">
+                                          <IconClock />
+                                          Espere
+                                        </em>
+                                      ) : null}
+                                      {task.esperar ? null : (
+                                        <span className="pet-task-go">{help?.checkId === task.checkId ? 'Fechar' : 'Ajuda'}</span>
+                                      )}
+                                    </span>
+                                  </button>
+                                  <HelpReveal open={help?.checkId === task.checkId}>
+                                    {help?.checkId === task.checkId ? (
+                                      <PetHelpDialog
+                                        key={task.checkId}
+                                        inline
+                                        task={task}
+                                        onClose={() => setHelp(null)}
+                                        onDone={async () => {
+                                          await togglePetCheck(task.checkId, Boolean(task.done))
+                                          setHelp(null)
+                                        }}
+                                      />
+                                    ) : null}
+                                  </HelpReveal>
+                                </li>
+                              ))}
+                            </ol>
+                          ) : null}
+                        </section>
+                      )
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
           </article>
         )
       })}
 
-      <button type="button" className="btn ghost" disabled={busy} onClick={addPet}>
-        Adicionar outro pet
-      </button>
-
-      {help ? (
-        <PetHelpDialog
-          key={help.checkId}
-          task={help}
-          onClose={() => setHelp(null)}
-          onDone={async () => {
-            await togglePetCheck(help.checkId, Boolean(help.done))
-            setHelp(null)
-          }}
-        />
-      ) : null}
     </section>
+    </>
   )
 }

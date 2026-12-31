@@ -406,9 +406,7 @@ p {
   .tabbar-more span {
     display: block;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
     font-size: 12px;
   }
 

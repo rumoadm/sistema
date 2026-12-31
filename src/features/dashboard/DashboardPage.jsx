@@ -4,9 +4,9 @@ import { useSession } from '../../app/useSession.jsx'
 import { countryOf, pathOf } from '../../data/countries'
 import { cidadePtById } from '../../data/cidades-pt'
 import { Flag } from '../../components/Flag'
-import { IconBriefcase, IconChevron, IconClock, IconCompass, IconExternal, IconGear, IconPlane } from '../../components/Icons'
+import { IconBriefcase, IconChevron, IconClock, IconCompass, IconExternal, IconGear, IconPet, IconPlane } from '../../components/Icons'
 import { greeting, reviewedOn } from '../../lib/format'
-import { patchIntakeAnswers, planStats, saveIntake, startActionPlan, toggleActionStep } from '../../lib/session'
+import { planStats, saveIntake, startActionPlan } from '../../lib/session'
 import {
   actionProgress,
   buildPlan,
@@ -21,7 +21,6 @@ import '../plan/plan.css'
 import { maskFinanceNote, readFinanceHidden, subscribeFinanceHidden } from '../../lib/financePrivacy'
 import { FinanceCard } from './FinanceCard'
 import { petNextHomeCard } from '../pets/petPlan'
-import { StepHelpDialog } from './StepHelpDialog'
 import '../pets/pets.css'
 import './dashboard.css'
 
@@ -40,7 +39,6 @@ export function DashboardPage() {
   const user = useSession()
   const [now] = useState(stampNow)
   const [clockNow, setClockNow] = useState(stampNow)
-  const [helpOpen, setHelpOpen] = useState(0)
   const [financeHidden, setFinanceHidden] = useState(readFinanceHidden)
   const countryCode = user.plan?.countryCode || user.intake?.countryCode
   const country = countryOf(countryCode)
@@ -88,19 +86,6 @@ export function DashboardPage() {
   const nextStage = nextId ? stages.find((stage) => stage.steps.some((step) => step.id === nextId)) : null
   const focusStage =
     nextStage || stages.find((stage) => stage.steps.some((step) => !step.done)) || stages[0] || null
-  const hasParallel = Boolean(
-    next && stages.some((stage) => stage.steps.some((step) => !step.done && step.id !== next.id)),
-  )
-  const parallelStage =
-    (nextStage &&
-      stages.find(
-        (stage) => stage.id !== nextStage.id && stage.steps.some((step) => !step.done),
-      )) ||
-    stages.find((stage) => stage.steps.some((step) => !step.done && step.id !== nextId)) ||
-    null
-  const parallelHref = parallelStage
-    ? `/acao?modo=paralelo&etapa=${encodeURIComponent(parallelStage.id)}`
-    : '/acao?modo=paralelo'
 
   useEffect(() => {
     document.title = 'Plano · Rumo'
@@ -189,7 +174,20 @@ export function DashboardPage() {
           </div>
           <div className="dash-next-actions">
             {next ? (
-              <button type="button" className="btn" onClick={() => setHelpOpen((n) => n + 1)}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  if (next.id === 'pet') {
+                    navigate('/pet')
+                    return
+                  }
+                  const params = new URLSearchParams()
+                  if (nextStage?.id) params.set('etapa', nextStage.id)
+                  if (next.id) params.set('tarefa', next.id)
+                  navigate(params.toString() ? `/acao?${params}` : '/acao')
+                }}
+              >
                 Ajuda com esse processo
                 <IconChevron />
               </button>
@@ -199,33 +197,12 @@ export function DashboardPage() {
                 <IconChevron />
               </Link>
             )}
-            {hasParallel ? (
-              <Link className="btn ghost" to={parallelHref}>
-                O que fazer em paralelo
-                <IconChevron />
-              </Link>
-            ) : null}
+            <Link className="btn ghost" to="/acao">
+              Ver plano completo
+              <IconChevron />
+            </Link>
           </div>
         </article>
-
-        {helpOpen && next ? (
-          <StepHelpDialog
-            key={helpOpen}
-            step={next}
-            answers={user.intake?.answers || {}}
-            country={country}
-            destinationCity={destinationCity}
-            finance={user.finance}
-            stageId={nextStage?.id}
-            stageTitle={nextStage?.title}
-            onClose={() => setHelpOpen(0)}
-            onDone={async () => {
-              await toggleActionStep(next.id, Boolean(next.done))
-              setHelpOpen(0)
-            }}
-            onPatchAnswers={patchIntakeAnswers}
-          />
-        ) : null}
 
         <Link className="dash-dest" to={`/paises/${country.code}/sobre`}>
           {country.cover ? (
@@ -273,12 +250,15 @@ export function DashboardPage() {
         if (!petCard) return null
         return (
           <section className="pet-home-card" aria-label={`Próxima ação com ${petCard.petName}`}>
-            <p className="eyebrow">Viagem com {petCard.petName}</p>
+            <p className="eyebrow pet-home-kicker">
+              <IconPet />
+              Viagem com {petCard.petName}
+            </p>
             <h2>{petCard.title}</h2>
-            <p>{petCard.why}</p>
-            <p>{petCard.prazo}</p>
-            <p>{petCard.bloqueio}</p>
-            <Link className="btn" to="/acao#pet">
+            {petCard.why ? <p>{petCard.why}</p> : null}
+            {petCard.prazo ? <p>{petCard.prazo}</p> : null}
+            {petCard.bloqueio ? <p>{petCard.bloqueio}</p> : null}
+            <Link className="btn" to="/pet">
               Abrir o plano do pet
               <IconChevron />
             </Link>
@@ -312,7 +292,7 @@ export function DashboardPage() {
               )}
             </p>
           </div>
-          <Link className="btn" to={focusStage ? `/acao?etapa=${encodeURIComponent(focusStage.id)}` : '/acao'}>
+          <Link className="btn" to="/acao">
             Ver plano completo
             <IconChevron />
           </Link>

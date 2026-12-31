@@ -441,7 +441,7 @@ function ProductHead({ produto }) {
 
   return (
     <div className="pc-card-top">
-      <img className="pc-photo" src={foto} alt="" />
+      <img className="pc-photo" src={foto} alt={produto.nome} />
       <div>
         <span className="pc-cat-tag">{produto.categoria}</span>
         <h4 className="pc-product">{produto.nome}</h4>

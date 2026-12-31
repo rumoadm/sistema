@@ -11,6 +11,8 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { CountriesPage } from '../features/countries/CountriesPage'
 import { ActionPlanPage } from '../features/dashboard/ActionPlanPage'
+import { PetPlanPage } from '../features/pets/PetPlanPage'
+import { PetDetailPage } from '../features/pets/PetDetailPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ReservaPage } from '../features/dashboard/ReservaPage'
 import { LandingPage } from '../features/landing/LandingPage'
@@ -118,6 +120,8 @@ export default function App() {
           <Route path="/plano" element={<DashboardPage />} />
           <Route path="/reserva" element={<ReservaPage />} />
           <Route path="/acao" element={<ActionPlanPage />} />
+          <Route path="/pet" element={<PetPlanPage />} />
+          <Route path="/pet/:petId" element={<PetDetailPage />} />
           <Route path="/plano/tarefas" element={<ActionPlanRedirect />} />
           <Route path="/ajuda" element={<HelpPage />} />
           <Route path="/ajuda/cidade" element={<CityGuidePage />} />

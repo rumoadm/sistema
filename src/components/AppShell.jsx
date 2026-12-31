@@ -25,9 +25,9 @@ import { ThemeToggle } from './ThemeToggle'
 import { TrialGateDialog } from './TrialGateDialog'
 
 const baseLinks = [
-  { to: '/plano', label: 'Plano', icon: IconHome, end: true },
+  { to: '/plano', label: 'Resumo', icon: IconHome, end: true },
+  { to: '/acao', label: 'Plano de ação', icon: IconPlan },
   { to: '/reserva', label: 'Reserva', icon: IconCifrao },
-  { to: '/acao', label: 'Ação', icon: IconPlan },
   { to: '/ajuda', label: 'Ajuda', icon: IconCompass },
   { to: '/paises', label: 'Destino', icon: IconFlag },
   { to: '/trabalho', label: 'Trabalho', icon: IconBriefcase },
@@ -36,8 +36,8 @@ const baseLinks = [
 ]
 
 const tabLinks = [
-  { to: '/plano', label: 'Plano', icon: IconHome, end: true },
-  { to: '/acao', label: 'Ação', icon: IconPlan },
+  { to: '/plano', label: 'Resumo', icon: IconHome, end: true },
+  { to: '/acao', label: 'Plano de ação', icon: IconPlan },
   { to: '/reserva', label: 'Reserva', icon: IconCifrao },
   { to: '/paises', label: 'Destino', icon: IconFlag },
 ]
@@ -56,6 +56,14 @@ function isMorePath(pathname) {
     || pathname === '/creditos-fotos'
 }
 
+function navClass(to, pathname) {
+  return ({ isActive }) => {
+    if (isActive) return 'active'
+    if (to === '/acao' && (pathname === '/pet' || pathname.startsWith('/pet/'))) return 'active'
+    return undefined
+  }
+}
+
 export function AppShell({ user, children }) {
   const [admin, setAdmin] = useState(false)
   const [adminReady, setAdminReady] = useState(false)
@@ -67,7 +75,8 @@ export function AppShell({ user, children }) {
   const hasPlan = Boolean(user?.plan?.countryCode)
   const hasIntake = user?.intake?.status === 'done' && Boolean(user?.intake?.countryCode)
   const onboarding = !hasPlan && !hasIntake
-  const entitled = admin || billing.record?.status === 'authorized'
+  const testUnlock = import.meta.env.DEV
+  const entitled = admin || billing.record?.status === 'authorized' || (testUnlock && accessMode === 'paid')
   const gateOn = BILLING_ON
     ? adminReady && billing.ready && shouldGateUser(user) && !entitled
     : accessMode === 'locked' && shouldGateUser(user)
@@ -144,7 +153,7 @@ export function AppShell({ user, children }) {
           <div className="side-brand">
             <Logo />
             <div className="side-toggles" data-access-exempt="true">
-              {BILLING_ON ? null : <AccessToggle />}
+              {BILLING_ON && !testUnlock ? null : <AccessToggle />}
               <ThemeToggle />
             </div>
           </div>
@@ -152,7 +161,7 @@ export function AppShell({ user, children }) {
             {links.map((link) => {
               const Icon = link.icon
               return (
-                <NavLink key={link.to} to={link.to} end={link.end}>
+                <NavLink key={link.to} to={link.to} end={link.end} className={navClass(link.to, location.pathname)}>
                   <Icon />
                   {link.label}
                 </NavLink>
@@ -175,7 +184,7 @@ export function AppShell({ user, children }) {
             <button type="button" onClick={logout}>
               Sair
             </button>
-            {BILLING_ON ? null : <AccessToggle />}
+            {BILLING_ON && !testUnlock ? null : <AccessToggle />}
             <ThemeToggle />
           </div>
         </header>
@@ -187,7 +196,7 @@ export function AppShell({ user, children }) {
             {tabLinks.map((link) => {
               const Icon = link.icon
               return (
-                <NavLink key={link.to} to={link.to} end={link.end}>
+                <NavLink key={link.to} to={link.to} end={link.end} className={navClass(link.to, location.pathname)}>
                   <Icon />
                   <span>{link.label}</span>
                 </NavLink>

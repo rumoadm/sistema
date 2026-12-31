@@ -4,7 +4,7 @@ import { useSession } from '../../app/useSession.jsx'
 import { countryOf } from '../../data/countries'
 import { IconChevron, IconCompass } from '../../components/Icons'
 import { buildPlan, isIntakeReady, nextActionStep, withActionChecks } from '../action/plan'
-import { buildPetsPlan } from '../pets/petPlan'
+import { buildPetsPlan, isPetFormReady } from '../pets/petPlan'
 import { HelpCards } from './HelpCards'
 import './help.css'
 
@@ -37,8 +37,9 @@ export function HelpPage() {
 
   const petSubtitle = useMemo(() => {
     if (!showPetLink) return ''
+    const pendingForm = !petPlan.pets.length || petPlan.pets.some((block) => !isPetFormReady(block.pet))
     const name = petPlan.next?.petName || petPlan.pets[0]?.pet?.name || ''
-    const nextTitle = petPlan.next?.title || ''
+    const nextTitle = pendingForm ? 'preencher a ficha' : petPlan.next?.title || ''
     const parts = []
     if (name) parts.push(name)
     if (nextTitle) parts.push(`próximo: ${nextTitle}`)
@@ -63,6 +64,8 @@ export function HelpPage() {
         <h1>Ajuda</h1>
         <p className="lead">Escolha o que deseja conferir antes de viajar.</p>
       </header>
+
+      <HelpCards country={country} />
 
       {nextTask ? (
         <p className="help-continue">
@@ -94,7 +97,7 @@ export function HelpPage() {
         </li>
         {showPetLink ? (
           <li>
-            <Link className="help-quick-link" to="/acao?etapa=familia#pet">
+            <Link className="help-quick-link" to="/pet">
               Viajar com meu pet
               {petSubtitle ? <span className="help-quick-meta">{petSubtitle}</span> : null}
               <IconChevron />
@@ -102,8 +105,6 @@ export function HelpPage() {
           </li>
         ) : null}
       </ul>
-
-      <HelpCards country={country} />
     </div>
   )
 }

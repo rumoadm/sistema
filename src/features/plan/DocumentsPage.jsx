@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { countryOf, pathOf } from '../../data/countries'
@@ -7,6 +7,7 @@ import { DOC_STATUS } from '../../lib/format'
 import { cycleActionDocument, cycleDocument, patchIntakeAnswers, planStats, startActionPlan, toggleActionStep } from '../../lib/session'
 import { actionDocumentList, buildPlan, isIntakeReady, planStages, withActionChecks } from '../action/plan'
 import { StepHelpDialog } from '../dashboard/StepHelpDialog'
+import { HelpReveal } from '../dashboard/HelpReveal'
 import './plan.css'
 
 function stampNow() {
@@ -18,7 +19,6 @@ export function DocumentsPage() {
   const [now] = useState(stampNow)
   const [openId, setOpenId] = useState(null)
   const [help, setHelp] = useState(null)
-  const scrollRef = useRef(0)
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const path = pathOf(user.plan)
   const answers = user.intake?.answers || {}
@@ -42,9 +42,13 @@ export function DocumentsPage() {
 
   function openHelp(document) {
     if (!action) return
+    if (openId === document.id) {
+      setOpenId(null)
+      setHelp(null)
+      return
+    }
     const step = action.steps.find((item) => item.id === document.id)
     if (!step) return
-    scrollRef.current = window.scrollY
     const stages = planStages(action, answers)
     const stage = stages.find((item) => item.steps.some((row) => row.id === document.id))
     setOpenId(document.id)
@@ -56,10 +60,8 @@ export function DocumentsPage() {
   }
 
   function closeHelp() {
+    setOpenId(null)
     setHelp(null)
-    window.requestAnimationFrame(() => {
-      window.scrollTo({ top: scrollRef.current, behavior: 'instant' in window.ScrollOptions ? 'instant' : 'auto' })
-    })
   }
 
   if (!country) {
@@ -138,6 +140,27 @@ export function DocumentsPage() {
                   {hasHelp && expanded && document.note ? (
                     <p className="plan-item-detail">{document.note}</p>
                   ) : null}
+                  <HelpReveal open={Boolean(help && help.step.id === document.id && country)}>
+                    {help && help.step.id === document.id && country ? (
+                      <StepHelpDialog
+                        key={help.step.id}
+                        inline
+                        step={help.step}
+                        answers={answers}
+                        country={country}
+                        destinationCity={destinationCity}
+                        finance={user.finance}
+                        stageId={help.stageId}
+                        stageTitle={help.stageTitle}
+                        onClose={closeHelp}
+                        onDone={async () => {
+                          await toggleActionStep(help.step.id, Boolean(help.step.done))
+                          closeHelp()
+                        }}
+                        onPatchAnswers={patchIntakeAnswers}
+                      />
+                    ) : null}
+                  </HelpReveal>
                 </li>
               )
             })}
@@ -177,26 +200,6 @@ export function DocumentsPage() {
       ) : null}
 
       <p className="notice">O Rumo organiza a papelada. Confira sempre a fonte oficial do seu caminho.</p>
-
-      {help && country ? (
-        <StepHelpDialog
-          key={help.step.id}
-          step={help.step}
-          answers={answers}
-          country={country}
-          destinationCity={destinationCity}
-          finance={user.finance}
-          stageId={help.stageId}
-          stageTitle={help.stageTitle}
-          showStageLink={Boolean(help.stageId)}
-          onClose={closeHelp}
-          onDone={async () => {
-            await toggleActionStep(help.step.id, Boolean(help.step.done))
-            closeHelp()
-          }}
-          onPatchAnswers={patchIntakeAnswers}
-        />
-      ) : null}
     </div>
   )
 }

@@ -400,10 +400,10 @@ export function ActionForm({ user, country, onShowPaths }) {
         <div className="af-fields">
           <p className="lead">
             {answers.petTake === 'ainda'
-              ? 'No plano de ação, a seção “Viagem com meu pet” aparece como simulação, sem atrasar o restante do plano.'
-              : 'No plano de ação, toque em “Montar o plano do meu pet” para criar a ficha e ver as tarefas em paralelo ao passaporte.'}
+              ? 'O plano do pet aparece como simulação, sem atrasar o restante do plano.'
+              : 'Toque em “Montar o plano do meu pet” para criar a ficha e ver as tarefas em paralelo ao passaporte.'}
           </p>
-          <Link className="btn" to="/acao#pet">
+          <Link className="btn" to="/pet">
             Montar o plano do meu pet
           </Link>
         </div>

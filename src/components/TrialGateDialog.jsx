@@ -36,7 +36,7 @@ export function TrialGateDialog({ open, email, onClose }) {
   if (!open) return null
 
   async function start() {
-    if (!BILLING_ON) {
+    if (!BILLING_ON || import.meta.env.DEV) {
       setAccessMode('paid')
       closeRef.current()
       return
@@ -94,9 +94,9 @@ export function TrialGateDialog({ open, email, onClose }) {
           </button>
         </div>
         <p className="trial-gate-note">
-          {BILLING_ON
+          {BILLING_ON && !import.meta.env.DEV
             ? `O cartão fica no Mercado Pago. Use o e-mail ${email || 'da sua conta'} no pagamento. A primeira cobrança acontece só depois do teste.`
-            : 'A cobrança ainda não está ligada neste ambiente. O botão só simula o teste.'}
+            : 'Neste computador o botão só libera o teste, sem cobrança.'}
         </p>
       </div>
     </dialog>

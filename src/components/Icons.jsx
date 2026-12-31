@@ -165,6 +165,16 @@ export function IconCalendar() {
   )
 }
 
+export function IconAdvance() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M4.5 12h11" strokeLinecap="round" />
+      <path d="m12 7.5 4.5 4.5L12 16.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M19.5 6.5v11" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export function IconClock() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -189,6 +199,36 @@ export function IconMore() {
       <circle cx="6" cy="12" r="1.6" fill="currentColor" stroke="none" />
       <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
       <circle cx="18" cy="12" r="1.6" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+export function IconPet() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <ellipse cx="12" cy="15.4" rx="4.1" ry="3.3" />
+      <circle cx="6.4" cy="10.2" r="1.7" />
+      <circle cx="9.6" cy="6.8" r="1.7" />
+      <circle cx="14.4" cy="6.8" r="1.7" />
+      <circle cx="17.6" cy="10.2" r="1.7" />
+    </svg>
+  )
+}
+
+export function IconAlert() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 4.2 21 19.5H3L12 4.2z" strokeLinejoin="round" />
+      <path d="M12 9.5v4.2" strokeLinecap="round" />
+      <circle cx="12" cy="16.4" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+export function IconPlus() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
     </svg>
   )
 }

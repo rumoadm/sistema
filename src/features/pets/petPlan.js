@@ -84,6 +84,7 @@ export function emptyPet(partial = {}) {
     flightArrivalLocal: '',
     flightSeatConfirmed: '',
     cviStatus: '',
+    formReady: false,
     archived: false,
     ...partial,
   }
@@ -97,6 +98,68 @@ export function petsFromAnswers(answers = {}) {
 export function petDisplayName(pet) {
   const name = String(pet?.name || '').trim()
   return name || 'meu pet'
+}
+
+function filled(value) {
+  return String(value || '').trim() !== ''
+}
+
+function positiveNumber(value) {
+  const number = Number(String(value || '').replace(',', '.'))
+  return Number.isFinite(number) && number > 0
+}
+
+function zeroOrPositive(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return false
+  const number = Number(raw.replace(',', '.'))
+  return Number.isFinite(number) && number >= 0
+}
+
+export function isPetFormComplete(pet) {
+  if (!pet) return false
+  if (!['cao', 'gato', 'outro'].includes(pet.species)) return false
+  if (pet.species === 'outro' && !filled(pet.speciesOther)) return false
+  if (!filled(pet.birthOrAge)) return false
+  if (!filled(pet.shortSnout) || !filled(pet.assistance)) return false
+  if (!positiveNumber(pet.weightKg) || !zeroOrPositive(pet.crateWeightKg)) return false
+  if (!filled(pet.chip) || !filled(pet.rabies) || !filled(pet.titer)) return false
+  if (pet.rabies === 'sim' && (!filled(pet.rabiesDate) || !filled(pet.rabiesDose))) return false
+  if (pet.titer === 'sim' && !filled(pet.titerCollectDate)) return false
+  if (!filled(pet.flightArrivalAirport)) return false
+  if (!['sim', 'nao', 'ainda'].includes(pet.flightSeatConfirmed)) return false
+  return true
+}
+
+export function isPetFormReady(pet) {
+  return Boolean(pet?.formReady) && isPetFormComplete(pet)
+}
+
+/** Só no servidor local, para testar o plano sem preencher a ficha. */
+export const QUICK_PET_FORM_ON = import.meta.env.DEV
+
+export function quickPetForm(pet = {}) {
+  return {
+    ...pet,
+    name: pet.name || 'Luna',
+    species: 'cao',
+    speciesOther: '',
+    birthOrAge: '3 anos',
+    breed: pet.breed || 'SRD',
+    shortSnout: 'nao',
+    assistance: 'nao',
+    weightKg: '12',
+    crateWeightKg: '4',
+    chip: 'sim',
+    rabies: 'sim',
+    rabiesDate: '2025-06-01',
+    rabiesDose: 'reforco',
+    titer: 'sim',
+    titerCollectDate: '2025-07-15',
+    flightArrivalAirport: pet.flightArrivalAirport || 'lisboa',
+    flightSeatConfirmed: 'ainda',
+    formReady: true,
+  }
 }
 
 export function isPetPlanActive(answers = {}) {
@@ -467,11 +530,49 @@ function taskDefs(pet, answers, timeline) {
   })
 }
 
+function petWaitUntil(task, pet, timeline, tasks, now) {
+  const done = (id) => tasks.some((row) => row.id === id && row.done)
+  const has = (id) => tasks.some((row) => row.id === id)
+  if (task.id === 'exame') {
+    if (pet.rabies !== 'sim') return 'a vacina contra a raiva'
+    const vaccine = parseIso(pet.rabiesDate)
+    if (!vaccine) return 'a data da vacina'
+    if (pet.rabiesDose === 'primeira') {
+      const earliest = addDays(vaccine, parametroPet('diasAposVacinaAteColeta')?.valor ?? 30)
+      if (now < earliest) return labelDate(earliest)
+    }
+    return ''
+  }
+  if (task.id === 'prazo') {
+    if (!timeline.canCalculate) return timeline.missing[0] || 'a data da coleta'
+    return ''
+  }
+  if (task.id === 'cvi') {
+    if (!timeline.canCalculate) return 'o exame de sangue'
+    if (timeline.earliestCertUe && now < timeline.earliestCertUe) return labelDate(timeline.earliestCertUe)
+    if (!timeline.trip) return 'a data da viagem'
+    const openAt = addDays(timeline.trip, -10)
+    if (now < openAt) return labelDate(openAt)
+    return ''
+  }
+  if (task.id === 'aviso') {
+    if (pet.flightSeatConfirmed !== 'sim') return 'a confirmação do voo'
+    if (has('cvi') && !done('cvi')) return 'o certificado'
+    return ''
+  }
+  if (task.id === 'chegada') {
+    if (has('aviso') && !done('aviso')) return 'o aviso ao aeroporto'
+    return ''
+  }
+  if (task.id === 'siac') return done('chegada') ? '' : 'a chegada em Portugal'
+  return ''
+}
+
 export function buildPetTasks(pet, answers = {}, checks = {}, now = new Date()) {
   const timeline = petTimeline(pet, now)
   const simulation = isPetSimulation(answers)
   const defs = taskDefs(pet, answers, timeline)
-  return defs.map((task) => {
+  const tasks = defs.map((task) => {
     const checkId = `${pet.id}:${task.id}`
     return {
       ...task,
@@ -481,8 +582,51 @@ export function buildPetTasks(pet, answers = {}, checks = {}, now = new Date()) 
       done: Boolean(checks[checkId]),
       mandatory: simulation ? false : Boolean(task.mandatory),
       stageTitle: `Viagem com ${petDisplayName(pet)}`,
+      agora: false,
+      adiantar: false,
+      esperar: false,
+      waitUntil: '',
     }
   })
+
+  let hasNow = false
+  for (const task of tasks) {
+    if (task.done) continue
+    const waitUntil = petWaitUntil(task, pet, timeline, tasks, now)
+    if (waitUntil) {
+      task.esperar = true
+      task.waitUntil = waitUntil
+      continue
+    }
+    if (!hasNow) {
+      task.agora = true
+      hasNow = true
+      continue
+    }
+    task.adiantar = true
+  }
+  return tasks
+}
+
+export function petTaskProgress(answers = {}, checks = {}, now = new Date()) {
+  const plan = buildPetsPlan(answers, checks, now)
+  if (!plan.active) return { done: 0, total: 0, agora: 0, complete: false, pendingForm: false, next: null }
+  const blocks = plan.pets.length
+    ? plan.pets
+    : [{ pet: emptyPet(), tasks: buildPetTasks(emptyPet(), answers, checks, now) }]
+  const tasks = blocks.flatMap((block) => block.tasks)
+  const done = tasks.filter((task) => task.done).length
+  const total = tasks.length
+  const pendingForm = !plan.pets.length || plan.pets.some((block) => !isPetFormReady(block.pet))
+  const agora = pendingForm ? 1 : tasks.filter((task) => task.agora).length
+  return {
+    done,
+    total,
+    agora,
+    complete: total > 0 && done === total && !pendingForm,
+    pendingForm,
+    next: plan.next,
+  }
 }
 
 export function buildPetsPlan(answers = {}, checks = {}, now = new Date()) {
@@ -493,7 +637,7 @@ export function buildPetsPlan(answers = {}, checks = {}, now = new Date()) {
 
   const petBlocks = pets.map((pet) => {
     const tasks = buildPetTasks(pet, answers, checks, now)
-    const next = tasks.find((task) => !task.done) || null
+    const next = tasks.find((task) => task.agora) || null
     const timeline = petTimeline(pet, now)
     return {
       pet,
@@ -521,12 +665,25 @@ export function buildPetsPlan(answers = {}, checks = {}, now = new Date()) {
 export function petNextHomeCard(answers = {}, checks = {}, now = new Date()) {
   const plan = buildPetsPlan(answers, checks, now)
   if (!plan.active) return null
+  const pendingForm = !plan.pets.length || plan.pets.some((block) => !isPetFormReady(block.pet))
+  if (pendingForm) {
+    const pet = plan.pets.find((block) => !isPetFormReady(block.pet))?.pet
+    return {
+      title: 'Preencher a ficha do pet',
+      why: '',
+      prazo: '',
+      bloqueio: '',
+      petName: pet ? petDisplayName(pet) : 'meu pet',
+      task: null,
+      simulation: plan.simulation,
+    }
+  }
   if (!plan.next) {
     return {
       title: 'Montar o plano do meu pet',
-      why: 'Algumas etapas precisam começar meses antes do voo. Vamos descobrir por onde começar, mesmo sem passagem comprada.',
-      prazo: 'Ainda não há ficha do animal para calcular prazos.',
-      bloqueio: 'Falta criar a ficha do pet no plano de ação.',
+      why: '',
+      prazo: '',
+      bloqueio: '',
       petName: 'meu pet',
       task: null,
       simulation: plan.simulation,

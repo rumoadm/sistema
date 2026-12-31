@@ -252,10 +252,73 @@
   background: var(--card);
   box-shadow: var(--shadow);
   padding: 12px 14px;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
+}
+
+.docs-list:has(> .plan-item.is-open) > .plan-item:not(.is-open) {
+  background: var(--pendente-bg);
+  border-color: var(--line);
+  box-shadow: none;
+  opacity: 0.62;
+}
+
+.docs-list:has(> .plan-item.is-open) > .plan-item:not(.is-open) .plan-item-title,
+.docs-list:has(> .plan-item.is-open) > .plan-item:not(.is-open) .plan-item-hint,
+.docs-list:has(> .plan-item.is-open) > .plan-item:not(.is-open) .plan-item-detail {
+  color: var(--muted);
+}
+
+.docs-list {
+  overflow-anchor: none;
+}
+
+.plan-item.is-open {
+  position: relative;
+  z-index: 1;
+  border-color: color-mix(in srgb, var(--atlantico) 55%, var(--line));
+  background: var(--card);
+  box-shadow: var(--shadow-lift);
+}
+
+.plan-item.is-open .plan-item-row {
+  margin: -12px -14px 0;
+  padding: 12px 14px;
+  border-radius: 15px 15px 0 0;
+  background: var(--atlantico);
+}
+
+.plan-item.is-open .plan-item-title,
+.plan-item.is-open .plan-item-hint,
+.plan-item.is-open .doc-status-hint {
+  color: var(--areia);
+}
+
+.plan-item.is-open .plan-item-detail {
+  margin: 0;
+  padding: 0 14px 12px;
+  color: var(--ink);
 }
 
 .plan-item.is-done .plan-item-title {
   color: var(--muted);
+}
+
+.plan-item:has(.dash-help-reveal) {
+  overflow: visible;
+}
+
+.plan-item .dash-help-box {
+  margin: 12px -14px -12px;
+  padding: 14px 14px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 15px 15px;
+  background: var(--card);
 }
 
 .plan-item-row {

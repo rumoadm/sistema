@@ -332,7 +332,7 @@ function closingSteps(country, answers, goal) {
         id: 'petSim',
         kind: 'pet-intro',
         title: 'Você pode simular o plano do pet',
-        hint: 'Nenhuma tarefa fica obrigatória enquanto a resposta for “Ainda não sei”. No plano de ação, abra a seção Viagem com meu pet para estudar o caminho.',
+        hint: 'Nenhuma tarefa fica obrigatória enquanto a resposta for “Ainda não sei”. Abra o plano do pet para estudar o caminho.',
       })
     }
   }
@@ -1149,7 +1149,7 @@ export function buildPlan(country, answers, now, options = {}) {
       id: 'pet',
       title: petName ? `Seguir o plano de viagem com ${petName}` : 'Seguir o plano de viagem com meu pet',
       detail:
-        'A seção Viagem com o pet corre em paralelo ao passaporte e à procura de trabalho. Não espere a aprovação do visto do tutor para começar.',
+        'O plano do pet corre em paralelo ao passaporte e à procura de trabalho. Não espere a aprovação do visto do tutor para começar.',
       done: false,
     })
   }
@@ -2471,11 +2471,11 @@ export function stepHelp(step, answers = {}, country = null, context = {}) {
         'O tutor é a pessoa responsável pelo animal. A viagem do pet tem etapas próprias — microchip, vacina, exame de sangue, certificado oficial e aviso ao aeroporto — que podem começar meses antes do voo.',
       whyHere:
         answers.petTake === 'ainda'
-          ? 'Você ainda não decidiu se o pet vai. Use a seção “Viagem com meu pet” como simulação, sem tarefas obrigatórias.'
+          ? 'Você ainda não decidiu se o pet vai. Use o plano do pet como simulação, sem tarefas obrigatórias.'
           : 'A preparação do pet corre em paralelo ao passaporte e à procura de trabalho. Não espere o visto do tutor para começar.',
       example:
-        'Abra a seção “Viagem com meu pet” no plano de ação. Lá você monta a ficha, vê a linha do tempo e as tarefas uma a uma.',
-      primaryAction: { label: 'Abrir o plano do pet', url: '/acao#pet', internal: true },
+        'Abra o plano do pet. Lá você monta a ficha, vê a linha do tempo e as tarefas uma a uma.',
+      primaryAction: { label: 'Abrir o plano do pet', url: '/pet', internal: true },
       doneLabel: answers.petTake === 'ainda' ? 'Decidi e atualizei a resposta' : 'Estou acompanhando o plano do pet',
       tip: 'Nunca declaramos embarque garantido. Confirme vaga na companhia e regras oficiais.',
     }),
