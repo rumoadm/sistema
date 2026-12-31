@@ -1,0 +1,322 @@
+.pais-painel {
+  display: grid;
+  gap: 16px;
+}
+
+.pais-painel-abertura {
+  margin: 0;
+  max-width: none;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.pais-painel-aviso {
+  margin: 0;
+  max-width: none;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pais-contatos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--box);
+}
+
+.pais-contato {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+
+.pais-contato + .pais-contato {
+  border-left: 1px solid var(--line);
+}
+
+.pais-painel-bloco {
+  display: grid;
+  gap: 10px;
+}
+
+.pais-painel h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.pais-card-grade {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.pais-info-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.pais-info-card.is-destaque {
+  background: var(--box);
+}
+
+.pais-info-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.pais-info-titulo svg {
+  flex: none;
+  color: var(--ink);
+}
+
+.pais-info-card > strong,
+.pais-info-pares strong {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.pais-info-card > strong {
+  overflow-wrap: break-word;
+}
+
+.pais-info-pares strong {
+  font-size: 18px;
+  overflow-wrap: break-word;
+}
+
+.pais-info-pares span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pais-info-pares > .is-primeiro strong {
+  color: var(--accent);
+}
+
+.pais-info-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 2px 0 0;
+}
+
+.pais-info-links a {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.pais-info-card .pt-actions .btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.pais-info-apoio {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.pais-info-card > .pais-info-apoio + strong {
+  margin-top: -2px;
+}
+
+.pais-info-card > strong + .pais-info-apoio {
+  margin-top: -2px;
+}
+
+.pais-info-pares {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pais-info-pares > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pais-info-pares .flag {
+  width: 28px;
+  height: 19px;
+  border-radius: 3px;
+}
+
+.pais-info-card .pt-actions {
+  margin-top: 4px;
+}
+
+.pais-painel .pt-sources p {
+  margin: 0;
+  max-width: none;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pais-carrossel {
+  display: grid;
+  gap: 12px;
+}
+
+.pais-carrossel-linha {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pais-carrossel-trilho {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.pais-carrossel-trilho::-webkit-scrollbar {
+  display: none;
+}
+
+.pais-carrossel-trilho:focus-visible {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 2px;
+}
+
+.pais-carrossel-item {
+  flex: 0 0 calc((100% - 10px) / 1.18);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.pais-carrossel-item .pais-info-card {
+  height: 100%;
+}
+
+.pais-carrossel-seta {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.pais-carrossel-seta:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pais-carrossel-seta:focus-visible {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 2px;
+}
+
+.pais-carrossel-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pais-carrossel-pontos button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+}
+
+.pais-carrossel-pontos button.is-ativo {
+  background: var(--accent);
+}
+
+.pais-carrossel-pontos button:focus-visible {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 720px) {
+  .pais-card-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pais-carrossel-item {
+    flex-basis: calc((100% - 20px) / 2.22);
+  }
+}
+
+@media (min-width: 801px) {
+  .pais-card-grade {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pais-carrossel-linha {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .pais-carrossel-seta {
+    display: grid;
+    align-self: center;
+  }
+
+  .pais-carrossel-item {
+    flex-basis: calc((100% - 30px) / 3.28);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pais-carrossel-trilho {
+    scroll-behavior: auto;
+  }
+}

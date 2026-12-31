@@ -4,7 +4,7 @@ import { choosePath, saveIntake, startActionPlan } from '../../lib/session'
 import { track } from '../../lib/track'
 import { statesForCity } from './cityState'
 import { ENEM_AREAS, STUDY_PATH_ON } from '../../data/portugal/estudo'
-import { buildPlan, haveOptions, isMoveDate, pathIdFor, states, stepReady, stepsFor } from './plan'
+import { buildPlan, haveOptions, isMoveDate, PARTY_WHO_OPTIONS, partyCodeOf, partyHas, partyWhoOf, pathIdFor, states, stepReady, stepsFor } from './plan'
 import { QuickPlanShortcut } from './QuickPlanShortcut'
 import { StartPlanDialog } from './StartPlanDialog'
 import './action.css'
@@ -235,21 +235,16 @@ export function ActionForm({ user, country, onShowPaths }) {
       if (partial.petTake === 'sim' && Array.isArray(next.pets)) {
         next.pets = next.pets.map((pet) => ({ ...pet, archived: false }))
       }
-      if (partial.party === 'so') {
-        delete next.kids
-        delete next.partnerPassport
-        delete next.partnerName
-        delete next.kidsPassport
-        delete next.kidsName
-      }
-      if (partial.party === 'conjuge') {
-        delete next.kids
-        delete next.kidsPassport
-        delete next.kidsName
-      }
-      if (partial.party === 'filhos') {
-        delete next.partnerPassport
-        delete next.partnerName
+      if (Array.isArray(partial.partyWho)) {
+        if (!partial.partyWho.includes('conjuge')) {
+          delete next.partnerPassport
+          delete next.partnerName
+        }
+        if (!partial.partyWho.includes('filhos')) {
+          delete next.kids
+          delete next.kidsPassport
+          delete next.kidsName
+        }
       }
       return next
     })
@@ -308,6 +303,10 @@ export function ActionForm({ user, country, onShowPaths }) {
 
   function next() {
     if (!stepReady(step, answers, now)) return
+    if (step.kind === 'party') {
+      const partyWho = partyWhoOf(answers)
+      patch({ partyWho, party: partyCodeOf(partyWho) })
+    }
     if (safeIndex >= steps.length - 1) {
       finish()
       return
@@ -525,16 +524,16 @@ export function ActionForm({ user, country, onShowPaths }) {
         <div className="af-fields">
           <Choice
             name="party"
-            value={answers.party || ''}
-            options={[
-              { id: 'so', label: 'Só eu' },
-              { id: 'conjuge', label: 'Com cônjuge ou companheiro(a)' },
-              { id: 'filhos', label: 'Com filhos' },
-              { id: 'ambos', label: 'Com cônjuge e filhos' },
-            ]}
-            onChange={(value) => patch({ party: value })}
+            multiple
+            value={partyWhoOf(answers)}
+            options={PARTY_WHO_OPTIONS}
+            onChange={(id) => {
+              const current = partyWhoOf(answers)
+              const partyWho = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+              patch({ partyWho, party: partyCodeOf(partyWho) })
+            }}
           />
-          {answers.party === 'filhos' || answers.party === 'ambos' ? (
+          {partyHas(answers, 'filhos') ? (
             <label className="field">
               <span>Quantos filhos vão?</span>
               <input
@@ -560,7 +559,13 @@ export function ActionForm({ user, country, onShowPaths }) {
         </button>
         {step.kind === 'hold' ? null : (
           <button type="button" className="btn" disabled={!ready || busy} onClick={next}>
-            {busy ? 'Salvando…' : safeIndex >= steps.length - 1 ? 'Ver meu plano' : 'Continuar'}
+            {busy
+              ? 'Salvando…'
+              : step.kind === 'party' && partyWhoOf(answers).length === 0
+                ? 'Somente eu'
+                : safeIndex >= steps.length - 1
+                  ? 'Ver meu plano'
+                  : 'Continuar'}
           </button>
         )}
       </div>

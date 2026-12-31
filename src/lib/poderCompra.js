@@ -3,9 +3,9 @@ import { salarioFontePt, salarioMinimoPtCentimos, salarioPortugal } from './port
 
 const PREFS_PREFIX = 'rumo.poderCompra.prefs.'
 
-const ORDEM_F = ['good', 'serum', 'nike-f', 'air', 'lego', 'spotify', 'vie', 'iphone', 'gasolina', 'sauvage', 'spider', 'nike-m', 'gt']
-const ORDEM_M = ['sauvage', 'spider', 'nike-m', 'air', 'lego', 'spotify', 'gt', 'iphone', 'gasolina', 'good', 'serum', 'nike-f', 'vie']
-const ORDEM_MISTA = ['good', 'sauvage', 'spotify', 'serum', 'spider', 'nike-f', 'lego', 'air', 'gt', 'vie', 'nike-m', 'iphone', 'gasolina']
+const ORDEM_F = ['good', 'serum', 'nike-f', 'air', 'vie', 'iphone', 'gasolina', 'sauvage', 'spider', 'nike-m', 'gt']
+const ORDEM_M = ['sauvage', 'spider', 'nike-m', 'air', 'gt', 'iphone', 'gasolina', 'good', 'serum', 'nike-f', 'vie']
+const ORDEM_MISTA = ['good', 'sauvage', 'serum', 'spider', 'nike-f', 'air', 'gt', 'vie', 'nike-m', 'iphone', 'gasolina']
 
 export function poderCompraDados() {
   return dados
@@ -114,7 +114,8 @@ export function estadoProduto(produto) {
 }
 
 export function categoriasDisponiveis() {
-  return [...new Set(dados.produtos.map((p) => p.categoria))].sort((a, b) => a.localeCompare(b, 'pt'))
+  const cats = [...new Set(dados.produtos.map((p) => p.categoria))].sort((a, b) => a.localeCompare(b, 'pt'))
+  return cats.includes('Tecnologia') ? ['Tecnologia', ...cats.filter((cat) => cat !== 'Tecnologia')] : cats
 }
 
 export function perfilSugestao(sex) {

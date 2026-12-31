@@ -16,7 +16,7 @@ export const portugal = {
     sections: [
       {
         id: 'gente',
-        title: 'População e comunidade',
+        title: 'População',
         kicker: 'Quem vive em Portugal',
         value: '11,4 milhões',
         label: 'de habitantes',
@@ -166,8 +166,8 @@ export const portugal = {
         title: 'Segurança',
         kicker: 'Índice Global da Paz',
         /** vida-em-portugal.json · VidaPortugalDetails — popup com BR × PT */
-        value: '7º maior em paz',
-        label: 'Compare a posição com o Brasil',
+        value: '7º maior',
+        label: 'Brasil: 124º',
         sources: [],
       },
       {
@@ -175,8 +175,7 @@ export const portugal = {
         title: 'Salário',
         kicker: 'Portugal continental',
         /** Resumo e detalhe em PortugalCardDetails · dados: portugal-cards.json */
-        value: '€920 por mês',
-        label: 'Mínimo antes dos descontos em Portugal continental · 2026',
+        value: '€920',
         sources: [],
       },
       {
@@ -184,7 +183,6 @@ export const portugal = {
         title: 'Idioma',
         kicker: 'A língua do dia a dia',
         value: 'Português',
-        label: 'pesa no dia a dia do trabalho',
         text: 'Em algumas empresas de tecnologia, o inglês é a língua de trabalho.',
         sources: [
           {
@@ -196,31 +194,81 @@ export const portugal = {
       {
         id: 'casa',
         title: 'Moradia e custo de vida',
-        kicker: 'Quanto custa um teto',
-        value: '€450–€950',
-        label: 'quarto compartilhado em Lisboa',
-        text: 'Um apartamento de um quarto aparece entre €850 e €1.700. Água, luz e internet em geral ficam de fora.',
-        sources: [
-          {
-            label: 'EURES',
-            url: 'https://eures.europa.eu/living-and-working/living-and-working-conditions-europe/living-and-working-conditions-portugal_pt',
+        painel: {
+          carrosselBlocos: true,
+          blocos: [
+            {
+              titulo: 'Aluguel',
+              cards: [
+                {
+                  id: 'quarto',
+                  titulo: 'Quarto',
+                  valor: '€450',
+                  acima: 'a partir de',
+                  apoio: 'em casa compartilhada, Lisboa',
+                },
+                {
+                  id: 'apartamento',
+                  titulo: 'Apartamento',
+                  valor: '€850',
+                  acima: 'a partir de',
+                },
+              ],
+            },
+            {
+              titulo: 'Contas do mês para 2 pessoas',
+              cards: [
+                { id: 'luz', titulo: 'Luz', valor: '€39', acima: 'a partir de' },
+                { id: 'gas', titulo: 'Gás encanado', valor: '€18', acima: 'a partir de' },
+                { id: 'agua', titulo: 'Água', valor: '€35', apoio: 'inclui esgoto e lixo' },
+                { id: 'internet', titulo: 'Internet', valor: '€60–€80', apoio: 'com TV e 2 celulares' },
+                { id: 'supermercado', titulo: 'Supermercado', valor: '€400–€550', apoio: 'para o casal' },
+                { id: 'transporte', titulo: 'Transporte', valor: '€60–€80', apoio: '2 passes em Lisboa' },
+              ],
+            },
+          ],
+          destaque: {
+            id: 'total',
+            titulo: 'Total sem aluguel',
+            valor: '€610–€865 por mês',
           },
-        ],
+          nota: 'Médias estimadas para um casal. Variam conforme a cidade e o consumo. No inverno, luz e gás juntos podem chegar a €120.',
+          fontes: [
+            {
+              label: 'EURES',
+              url: 'https://eures.europa.eu/living-and-working/living-and-working-conditions-europe/living-and-working-conditions-portugal_pt',
+            },
+          ],
+        },
+        sources: [],
       },
       {
         id: 'oficio',
         title: 'Trabalho',
-        kicker: 'Trabalho formal, em 2021',
-        bars: [
-          { label: 'Serviços pessoais, proteção, segurança e vendas', share: '26,1%', value: 26.1 },
-          { label: 'Trabalhadores não qualificados', share: '24,9%', value: 24.9 },
-        ],
-        sources: [
-          {
-            label: 'Observatório das Migrações, 2023',
-            url: 'https://static.poder360.com.br/2024/08/OM-Portugal-2023.pdf',
+        painel: {
+          carrosselBlocos: true,
+          blocos: [
+            {
+              titulo: 'Onde os imigrantes mais trabalham',
+              cards: [
+                { id: 'limpeza', titulo: 'Limpeza, segurança e apoio', valor: '20%' },
+                { id: 'hoteis', titulo: 'Hotéis e restaurantes', valor: '18%' },
+                { id: 'agricultura', titulo: 'Agricultura e pesca', valor: '15%' },
+                { id: 'construcao', titulo: 'Construção', valor: '14%' },
+                { id: 'comercio', titulo: 'Comércio', valor: '10%' },
+                { id: 'industria', titulo: 'Indústria', valor: '7%' },
+              ],
+            },
+          ],
+          destaque: {
+            id: 'salario',
+            titulo: 'Salário mínimo em 2027',
+            valor: '€970 brutos por mês',
           },
-        ],
+          nota: 'Trabalhadores estrangeiros de todas as nacionalidades. Os números variam conforme a fonte. Dados divulgados em março de 2026. Salário mínimo de Portugal continental.',
+          fontes: [],
+        },
+        sources: [],
       },
       {
         id: 'compra',
@@ -244,22 +292,129 @@ export const portugal = {
         kicker: 'Emergência e cuidados',
         value: 'Onde buscar ajuda?',
         label: 'Emergência, consulta e remédios',
+        painel: {
+          carrosselBlocos: true,
+          atualizadoEm: '2026-12-31',
+          abertura: 'Em Portugal se vive mais, e a medicina tem nota bem maior que a do Brasil.',
+          blocos: [
+            {
+              titulo: 'Portugal x Brasil',
+              cards: [
+                {
+                  id: 'medicina',
+                  titulo: 'Qualidade da medicina',
+                  pares: [
+                    { pais: 'PT', nome: 'Portugal', valor: '84' },
+                    { pais: 'BR', nome: 'Brasil', valor: '53' },
+                  ],
+                  apoio: 'nota de 0 a 100',
+                },
+                {
+                  id: 'vida',
+                  titulo: 'Expectativa de vida',
+                  pares: [
+                    { pais: 'PT', nome: 'Portugal', valor: '82,7 anos' },
+                    { pais: 'BR', nome: 'Brasil', valor: '76,9 anos' },
+                  ],
+                  apoio: 'quase 6 anos a mais',
+                },
+                {
+                  id: 'bebes',
+                  titulo: 'Mortes de bebês',
+                  pares: [
+                    { pais: 'PT', nome: 'Portugal', valor: '2,8' },
+                    { pais: 'BR', nome: 'Brasil', valor: '12' },
+                  ],
+                  apoio: 'a cada mil nascidos; menos é melhor',
+                },
+              ],
+            },
+            {
+              titulo: 'Como funciona lá',
+              cards: [
+                {
+                  id: 'rede',
+                  icone: 'sns',
+                  titulo: 'Rede pública',
+                  valor: 'Gratuita',
+                  apoio: 'consultas, exames e cirurgias no SNS',
+                },
+                {
+                  id: 'hospitais',
+                  titulo: 'Hospitais',
+                  valor: '242',
+                  apoio: '111 são públicos',
+                },
+                {
+                  id: 'cdam',
+                  titulo: 'CDAM (PB4)',
+                  valor: 'Gratuito',
+                  apoio: 'ajuda a usar a rede pública',
+                  links: [
+                    {
+                      label: 'Entender o CDAM',
+                      url: 'https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-do-viajante/cdam/',
+                    },
+                    {
+                      label: 'Cuidados ao chegar',
+                      url: 'https://www.gov.pt/guias/migrantes-cuidados-de-saude-em-portugal',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          contatos: [
+            { id: 'emergencia', texto: '112 · risco de vida', telefone: '112', ligar: 'Ligar' },
+            { id: 'sns24', texto: '808 24 24 24 · SNS 24, orientação 24h', telefone: '808 24 24 24', ligar: 'Ligar' },
+          ],
+          nota: 'Indicadores do país todo, redes pública e privada. O número de utente, sozinho, não garante cobertura.',
+          fontes: [
+            { label: 'gov.pt', url: 'https://www.gov.pt/guias/a-minha-saude' },
+            {
+              label: 'gov.pt',
+              url: 'https://www.gov.pt/guias/migrantes-cuidados-de-saude-em-portugal',
+            },
+            {
+              label: 'gov.br',
+              url: 'https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/saude-do-viajante/cdam/',
+            },
+            { label: 'sns24.gov.pt', url: 'https://www.sns24.gov.pt/pt/servico/receitas/' },
+            {
+              label: 'ers.pt',
+              url: 'https://ers.pt/pt/utentes/perguntas-frequentes/faq/questoes-financeiras/',
+            },
+            {
+              label: 'Lancet Global Health',
+              url: 'https://www.thelancet.com/journals/langlo/article/PIIS2214-109X(22)00429-6/fulltext',
+            },
+            {
+              label: 'OCDE',
+              url: 'https://www.oecd.org/en/publications/health-at-a-glance-2025_15a55280-en/portugal_362f7cea-en.html',
+            },
+            {
+              label: 'INE',
+              url: 'https://www.ine.pt/xportal/xmain?DESTAQUESdest_boui=748442361&DESTAQUESmodo=2&xpgid=ine_destaques&xpid=INE',
+            },
+            {
+              label: 'IBGE',
+              url: 'https://agenciadenoticias.ibge.gov.br/agencia-noticias/2012-agencia-de-noticias/noticias/48760-tabuasmortalidade2026',
+            },
+            {
+              label: 'ERS',
+              url: 'https://ers.pt/pt/utentes/perguntas-frequentes/faq/taxas-moderadoras-do-sns',
+            },
+            { label: 'SNS', url: 'https://www.sns24.gov.pt/' },
+          ],
+        },
         sources: [],
       },
       {
         id: 'transporte',
-        title: 'Transporte',
+        title: 'Transporte público',
         kicker: 'Ônibus e passes',
         value: 'Dá para viver sem carro?',
         label: 'Compare passes e trajetos',
-        sources: [],
-      },
-      {
-        id: 'lazer',
-        title: 'Viagens e lazer',
-        kicker: 'Fim de semana',
-        value: 'Seu próximo fim de semana',
-        label: 'Praia, montanha ou uma viagem à Espanha?',
         sources: [],
       },
       {
@@ -269,6 +424,93 @@ export const portugal = {
         /** Resumo e detalhe em PortugalCardDetails · dados: portugal-cards.json */
         value: 'horas à frente',
         label: 'Lisboa em relação a Brasília agora',
+        painel: {
+          carrossel: true,
+          atualizadoEm: '2026-12-31',
+          blocos: [
+            {
+              cards: [
+                {
+                  id: 'hora',
+                  titulo: 'Que horas são aí?',
+                  valor: '+3h ou +4h',
+                  apoio: 'Portugal está à frente de Brasília; muda com o horário de verão de lá',
+                },
+                {
+                  id: 'cafe',
+                  titulo: 'Café da manhã',
+                  valor: '"Pequeno-almoço"',
+                  apoio: 'e "bica" é um café expresso',
+                },
+                {
+                  id: 'renda',
+                  titulo: 'Aluguel',
+                  valor: '"Renda"',
+                  apoio: 'é assim que aparece nos anúncios',
+                },
+                {
+                  id: 'ferias',
+                  titulo: 'Férias e salário',
+                  valor: '22 dias úteis',
+                  apoio: 'e até 14 salários por ano, com contrato de trabalho',
+                },
+                {
+                  id: 'livraria',
+                  titulo: 'Livraria mais antiga',
+                  valor: '1732',
+                  apoio: 'a Bertrand, em Lisboa, ainda funciona',
+                },
+                {
+                  id: 'bacalhau',
+                  titulo: 'Bacalhau',
+                  valor: '16 kg por ano',
+                  apoio: 'é o que cada pessoa come, em média',
+                },
+                {
+                  id: 'ondas',
+                  titulo: 'Ondas gigantes',
+                  valor: '22,4 metros',
+                  apoio: 'a onda da brasileira Maya Gabeira em Nazaré, em 2020',
+                },
+                {
+                  id: 'cortica',
+                  titulo: 'Cortiça',
+                  valor: 'Metade do mundo',
+                  apoio: 'é a parte produzida em Portugal',
+                },
+              ],
+            },
+          ],
+          fontes: [
+            { label: 'oal.ul.pt', url: 'https://oal.ul.pt/hora-legal/legislacao/' },
+            {
+              label: 'gov.br',
+              url: 'https://www.gov.br/observatorio/pt-br/assuntos/areas-de-atuacao/tempo-e-frequencia/brasil',
+            },
+            {
+              label: 'visitportugal.com',
+              url: 'https://www.visitportugal.com/pt-pt/sobre-portugal/info-util',
+            },
+            { label: 'visitportugal.com', url: 'https://www.visitportugal.com/pt-pt/node/195722' },
+            { label: 'gov.pt', url: 'https://www.gov.pt/guias/arrendar-e-comprar-casa' },
+            {
+              label: 'Guinness',
+              url: 'https://www.guinnessworldrecords.com/world-records/542139-largest-wave-surfed-unlimited-female',
+            },
+            {
+              label: 'Conselho Norueguês dos Produtos do Mar',
+              url: 'https://en.seafood.no/countrypages/portugal/',
+            },
+            {
+              label: 'Google Arts & Culture',
+              url: 'https://artsandculture.google.com/story/8-fun-facts-you-never-knew-about-portugal/RgUBH2cMcrGWKg',
+            },
+            {
+              label: 'Caixa Geral de Depósitos',
+              url: 'https://www.cgd.pt/Site/Saldo-Positivo/trabalho/Pages/subsidio-de-ferias.aspx',
+            },
+          ],
+        },
         sources: [],
       },
     ],

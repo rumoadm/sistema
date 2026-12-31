@@ -33,7 +33,11 @@
         "BR": "ANP, semana de 18 a 24 de outubro de 2026",
         "PT": "DGEG, 27 de outubro de 2026"
       },
-      "atualizadoEm": "2026-10-27"
+      "atualizadoEm": "2026-10-27",
+      "impostoPct": {
+        "BR": 25.6,
+        "PT": 52.9
+      }
     },
     {
       "id": "good",
@@ -52,7 +56,11 @@
         "BR": "https://www.sephora.com.br/good-girl-feminino-eau-de-parfum-30-ml-363327.html",
         "PT": "https://www.sephora.pt/p/good-girl---eau-de-parfum-P2700015.html"
       },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": 77.4,
+        "PT": 18.7
+      }
     },
     {
       "id": "sauvage",
@@ -69,24 +77,11 @@
         "BR": "https://www.sephora.com.br/sauvage-masculino-eau-de-toilette-60-ml-335956.html",
         "PT": "https://www.sephora.pt/p/sauvage---eau-de-toilette-para-homem---notas-condimentadas-e-madeira-%C3%A2mbar-P2266017.html"
       },
-      "atualizadoEm": "2026-12-18"
-    },
-    {
-      "id": "spotify",
-      "nome": "Spotify Premium",
-      "versao": "Individual · 1 mês após o período promocional",
-      "categoria": "Assinaturas",
-      "destaque": "T",
-      "precoCentavos": {
-        "BR": 2390,
-        "PT": 899
-      },
-      "ofertaCentavos": null,
-      "fontes": {
-        "BR": "https://www.spotify.com/br-pt/premium/?mobile=true",
-        "PT": "https://www.spotify.com/pt/premium/"
-      },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": 77.4,
+        "PT": 18.7
+      }
     },
     {
       "id": "serum",
@@ -103,7 +98,11 @@
         "BR": "https://www.sephora.com.br/serum-facial-iluminador-the-ordinary-niacinamide-10-zinc-1-1122143-502450.html",
         "PT": "https://www.sephora.pt/p/niacinamide-10%2525-zinc-1%2525---serum-anti-imperfeicoes-P3921091.html"
       },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": 52.7,
+        "PT": 18.7
+      }
     },
     {
       "id": "spider",
@@ -120,7 +119,11 @@
         "BR": "https://www.playstation.com/pt-br/games/marvels-spider-man-2/",
         "PT": "https://www.playstation.com/pt-pt/games/marvels-spider-man-2/"
       },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": null,
+        "PT": 18.7
+      }
     },
     {
       "id": "nike-f",
@@ -140,7 +143,11 @@
         "BR": "https://www.nike.com.br/tenis-wmns-air-force-1-07-rec-013565.html?cor=51",
         "PT": "https://www.nike.com/pt/t/sapatilhas-air-force-1-07-mulher-hbLYXYJ4/DD8959-100"
       },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": 65.7,
+        "PT": 18.7
+      }
     },
     {
       "id": "nike-m",
@@ -160,24 +167,11 @@
         "BR": "https://www.nike.com.br/tenis-nike-air-force-1-07-masculino-011137.html?cor=51",
         "PT": "https://www.nike.com/pt/t/sapatilhas-nike-air-force-1-07-para-homem-n8juM1H2/CW2288-111"
       },
-      "atualizadoEm": "2026-12-18"
-    },
-    {
-      "id": "lego",
-      "nome": "LEGO Buquê de Rosas",
-      "versao": "Conjunto 10328",
-      "categoria": "Hobbies",
-      "destaque": "T",
-      "precoCentavos": {
-        "BR": 55999,
-        "PT": 5999
-      },
-      "ofertaCentavos": null,
-      "fontes": {
-        "BR": "https://www.lego.com.br/10328-lego-icons-buque-de-rosas/p?idsku=2004248",
-        "PT": "https://www.lego.com/pt-pt/product/bouquet-of-roses-10328"
-      },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": 65.7,
+        "PT": 18.7
+      }
     },
     {
       "id": "air",
@@ -194,7 +188,11 @@
         "BR": "https://www.apple.com/br/shop/buy-airpods/airpods-5",
         "PT": "https://www.apple.com/pt/shop/buy-airpods/airpods-5"
       },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": null,
+        "PT": 18.7
+      }
     },
     {
       "id": "gt",
@@ -216,7 +214,11 @@
         "BR": "https://www.playstation.com/pt-br/games/gran-turismo-7/?emcid=di-1s-438203",
         "PT": "https://www.playstation.com/pt-pt/games/gran-turismo-7/"
       },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": null,
+        "PT": 18.7
+      }
     },
     {
       "id": "vie",
@@ -233,7 +235,11 @@
         "BR": "https://www.sephora.com.br/la-vie-est-belle-feminino-l-eau-de-parfum-30-ml-254230.html",
         "PT": "https://www.sephora.pt/p/la-vie-est-belle---eau-de-parfum-254230.html"
       },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": 77.4,
+        "PT": 18.7
+      }
     },
     {
       "id": "iphone",
@@ -250,7 +256,11 @@
         "BR": "https://www.apple.com/br/shop/buy-iphone/iphone-18-pro",
         "PT": "https://www.apple.com/pt/shop/buy-iphone/iphone-18-pro/ecr%C3%A3-de-6%2C3-polegadas-256gb-prateado"
       },
-      "atualizadoEm": "2026-12-18"
+      "atualizadoEm": "2026-12-18",
+      "impostoPct": {
+        "BR": 62.5,
+        "PT": 18.7
+      }
     }
   ]
 }

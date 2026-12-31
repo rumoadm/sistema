@@ -54,6 +54,7 @@ function fillMissing(step, answers, name) {
   }
   if (step.kind === 'party') {
     next.party = 'so'
+    next.partyWho = []
     return next
   }
   if (step.kind === 'when') {

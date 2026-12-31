@@ -596,6 +596,99 @@ div.fact-toggle {
   line-height: 0.95;
 }
 
+.custos-mes {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--box);
+}
+
+.custos-mes h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.custos-mes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.custos-mes-card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.custos-mes-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.custos-mes-nome svg {
+  flex: none;
+  color: var(--ink);
+}
+
+.custos-mes-card strong {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.custos-mes-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.custos-mes-total strong {
+  flex: 0 0 auto;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .custos-mes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 720px) {
+  .custos-mes-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .fact-extra .br-line,
 .fact-dialog-body .br-line {
   display: flex;
@@ -769,6 +862,42 @@ div.fact-toggle {
 .job-gap {
   display: grid;
   gap: 8px;
+}
+
+.job-chart h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.job-bar-label span:last-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.job-bar-exemplos,
+.job-nota {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.job-nota {
+  margin: 0;
+}
+
+.job-destaque {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--box);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .job-gap {

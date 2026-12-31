@@ -40,6 +40,42 @@ export function tarifaCidade(key) {
   return dados.transporte.cidades[key] || null
 }
 
+export const MEDIA_TARIFA = 'media'
+
+function mediaCentimos(valores) {
+  const lista = valores.filter((n) => Number.isFinite(n))
+  if (!lista.length) return null
+  return Math.round(lista.reduce((soma, n) => soma + n, 0) / lista.length)
+}
+
+/** Média do bilhete simples e dos passes das cidades com tarifa conferida. */
+export function mediaTarifas() {
+  const cidades = Object.entries(dados.transporte.cidades)
+  const bilhetes = cidades.map(([, tarifa]) => Object.values(tarifa.bilhetes)[0])
+  const passesLocais = cidades.map(([, tarifa]) => Object.values(tarifa.mensais)[0])
+  const passesAmplos = cidades
+    .map(([, tarifa]) => Object.values(tarifa.mensais)[1])
+    .filter((n) => Number.isFinite(n))
+
+  return {
+    operador: 'Média das cidades',
+    cidades: cidades.map(([nome]) => nome),
+    bilhetes: {
+      'Bilhete simples': mediaCentimos(bilhetes),
+    },
+    mensais: {
+      'Passe local': mediaCentimos(passesLocais),
+      ...(passesAmplos.length ? { 'Passe mais amplo': mediaCentimos(passesAmplos) } : {}),
+    },
+    url: null,
+  }
+}
+
+export function tarifaConsulta(key) {
+  if (key === MEDIA_TARIFA) return mediaTarifas()
+  return tarifaCidade(key)
+}
+
 export function transporteAnoAtual(now = new Date()) {
   return Number(dados.transporte.ano) >= now.getFullYear()
 }
@@ -62,14 +98,6 @@ export function bragaCoroasCompativeis(bilheteLabel, passeLabel) {
   return b === p
 }
 
-export function celtaPorAno(ano) {
-  return dados.lazer.celta.find((row) => Number(row.ano) === Number(ano)) || null
-}
-
-export function anosCelta() {
-  return dados.lazer.celta.map((row) => row.ano)
-}
-
 export function telHref(numero) {
   const digits = String(numero || '').replace(/\D/g, '')
   return digits ? `tel:${digits}` : null
@@ -78,8 +106,8 @@ export function telHref(numero) {
 export function faceSeguranca() {
   const { indicePaz } = dados.seguranca
   return {
-    value: `${indicePaz.PT}º maior em paz`,
-    label: 'Compare a posição com o Brasil',
+    value: `${indicePaz.PT}º maior`,
+    label: `Brasil: ${indicePaz.BR}º`,
   }
 }
 
@@ -101,12 +129,5 @@ export function faceTransporte(cityId) {
   return {
     value: 'Dá para viver sem carro?',
     label: 'Compare passes e trajetos',
-  }
-}
-
-export function faceLazer() {
-  return {
-    value: 'Seu próximo fim de semana',
-    label: 'Praia, montanha ou uma viagem à Espanha?',
   }
 }

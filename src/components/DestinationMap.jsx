@@ -5,7 +5,7 @@ import './destination-map.css'
 /**
  * Mapa embutido com rótulos em português (sem chave de API).
  * variant: world | region | city
- * O iframe só monta quando a faixa entra na tela, para a página abrir mais leve.
+ * No mapa-múndi, a foto aparece na hora e o iframe carrega por baixo.
  */
 export function DestinationMap({
   countryCode,
@@ -17,13 +17,18 @@ export function DestinationMap({
   className = '',
 }) {
   const frameRef = useRef(null)
+  const eager = variant === 'world'
   const [ready, setReady] = useState(false)
+  const [loadedSrc, setLoadedSrc] = useState(null)
+  const [failedPreview, setFailedPreview] = useState(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
 
   let lat = latProp
   let lon = lonProp
   let place
   let zoom = 12
   let mapVariant = variant
+  let preview = null
 
   if (cityId) {
     const city = geoCidadePt(cityId)
@@ -40,12 +45,41 @@ export function DestinationMap({
       lon = country.lon
       place = country.label
       zoom = mapVariant === 'world' ? 4 : 7
+      if (mapVariant === 'world' && country.previewMundo) {
+        preview = `${import.meta.env.BASE_URL}${country.previewMundo}`
+      }
     }
   }
 
+  const src = lat != null && lon != null ? mapEmbedSrc({ lat, lon, variant: mapVariant, place }) : null
+  const mapLoaded = loadedSrc === src
+  const fotoOk = failedPreview !== preview
+  const sized = size.w > 0 && size.h > 0
+  const showFrame = sized && (eager || ready)
+
   useEffect(() => {
     const node = frameRef.current
-    if (!node || ready) return undefined
+    if (!node) return undefined
+
+    const update = () => {
+      const w = Math.round(node.clientWidth)
+      const h = Math.round(node.clientHeight)
+      setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+    }
+
+    update()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
+    observer?.observe(node)
+    window.addEventListener('resize', update)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+
+  useEffect(() => {
+    const node = frameRef.current
+    if (!node || ready || eager) return undefined
 
     if (typeof IntersectionObserver === 'undefined') {
       setReady(true)
@@ -62,27 +96,42 @@ export function DestinationMap({
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [ready])
+  }, [ready, eager])
 
   if (lat == null || lon == null) return null
 
-  const src = mapEmbedSrc({ lat, lon, variant: mapVariant, place })
   const browse = osmBrowseUrl({ lat, lon, zoom })
   const label = title || 'Mapa do destino'
   const compact = className.split(/\s+/).includes('is-compact')
+  const mostrarFoto = Boolean(preview && fotoOk && !mapLoaded)
+  const preloading = Boolean(preview && fotoOk && !mapLoaded)
 
   return (
     <figure className={`destino-map ${className}`.trim()}>
       <div className="destino-map-frame" ref={frameRef}>
-        {ready ? (
+        {mostrarFoto ? (
+          <img
+            className="destino-map-foto"
+            src={preview}
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+            onError={() => setFailedPreview(preview)}
+          />
+        ) : null}
+        {showFrame ? (
           <iframe
+            className={preloading ? 'is-preloading' : undefined}
             title={label}
             src={src}
-            loading="lazy"
+            width={size.w}
+            height={size.h}
+            loading={preview ? 'eager' : 'lazy'}
             referrerPolicy="no-referrer-when-downgrade"
             sandbox="allow-scripts allow-same-origin allow-popups"
+            onLoad={() => setLoadedSrc(src)}
           />
-        ) : (
+        ) : mostrarFoto ? null : (
           <div className="destino-map-skel" aria-hidden="true">
             <span>Mapa</span>
           </div>

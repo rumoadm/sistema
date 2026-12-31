@@ -194,27 +194,6 @@
   letter-spacing: 0.02em;
 }
 
-.pt-lazer-item {
-  display: grid;
-  gap: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.pt-lazer-item:first-of-type {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.pt-lazer-item h4 {
-  margin: 0;
-}
-
-.pt-lazer-item a {
-  color: var(--accent);
-  font-weight: 650;
-}
-
 .pt-rank-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAccessGate } from '../app/useAccessGate'
+import { useBilling } from '../app/useBilling'
 import { isAdmin } from '../features/admin/data'
 import { shouldGateUser } from '../lib/accessGate'
+import { BILLING_ON, refreshBilling } from '../lib/billing'
 import { firstName } from '../lib/format'
 import { logout } from '../lib/session'
 import { AccessToggle } from './AccessToggle'
@@ -56,20 +58,27 @@ function isMorePath(pathname) {
 
 export function AppShell({ user, children }) {
   const [admin, setAdmin] = useState(false)
+  const [adminReady, setAdminReady] = useState(false)
   const [trialOpen, setTrialOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const accessMode = useAccessGate()
+  const billing = useBilling(user.id)
   const location = useLocation()
   const hasPlan = Boolean(user?.plan?.countryCode)
   const hasIntake = user?.intake?.status === 'done' && Boolean(user?.intake?.countryCode)
   const onboarding = !hasPlan && !hasIntake
-  const gateOn = accessMode === 'locked' && shouldGateUser(user)
+  const entitled = admin || billing.record?.status === 'authorized'
+  const gateOn = BILLING_ON
+    ? adminReady && billing.ready && shouldGateUser(user) && !entitled
+    : accessMode === 'locked' && shouldGateUser(user)
   const moreActive = isMorePath(location.pathname)
 
   useEffect(() => {
     let live = true
     isAdmin(user.id).then((allowed) => {
-      if (live) setAdmin(allowed)
+      if (!live) return
+      setAdmin(allowed)
+      setAdminReady(true)
     })
     return () => {
       live = false
@@ -77,8 +86,16 @@ export function AppShell({ user, children }) {
   }, [user.id])
 
   useEffect(() => {
-    if (accessMode === 'paid') setTrialOpen(false)
-  }, [accessMode])
+    if (BILLING_ON ? entitled : accessMode === 'paid') setTrialOpen(false)
+  }, [accessMode, entitled])
+
+  useEffect(() => {
+    if (!BILLING_ON) return undefined
+    const params = new URLSearchParams(location.search)
+    if (params.get('assinatura') !== 'retorno') return undefined
+    refreshBilling().catch(() => {})
+    return undefined
+  }, [location.search])
 
   useEffect(() => {
     setMoreOpen(false)
@@ -127,7 +144,7 @@ export function AppShell({ user, children }) {
           <div className="side-brand">
             <Logo />
             <div className="side-toggles" data-access-exempt="true">
-              <AccessToggle />
+              {BILLING_ON ? null : <AccessToggle />}
               <ThemeToggle />
             </div>
           </div>
@@ -158,7 +175,7 @@ export function AppShell({ user, children }) {
             <button type="button" onClick={logout}>
               Sair
             </button>
-            <AccessToggle />
+            {BILLING_ON ? null : <AccessToggle />}
             <ThemeToggle />
           </div>
         </header>
@@ -221,7 +238,7 @@ export function AppShell({ user, children }) {
           </div>
         </div>
       ) : null}
-      <TrialGateDialog open={trialOpen} onClose={() => setTrialOpen(false)} />
+      <TrialGateDialog open={trialOpen} email={user.email} onClose={() => setTrialOpen(false)} />
     </div>
   )
 }

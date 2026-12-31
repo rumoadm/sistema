@@ -25,11 +25,11 @@ import {
 } from './PortugalCardDetails'
 import {
   faceVidaCard,
-  LazerDetail,
   SaudeDetail,
   SegurancaDetail,
   TransporteDetail,
 } from './VidaPortugalDetails'
+import { PaisPainel } from './PaisInfoCards'
 import './countries.css'
 
 export function CountriesPage() {
@@ -309,16 +309,6 @@ function CountryPortrait({ country }) {
   const cityId = user?.plan?.destinationCityId || ''
   const moveDate = user?.intake?.answers?.moveDate || user?.plan?.answers?.moveDate || ''
 
-  function openCompra() {
-    setPopupId(null)
-    setOpenId('compra')
-  }
-
-  function openTransporte() {
-    setPopupId(null)
-    setOpenId('transporte')
-  }
-
   return (
     <div className="page countries">
       <p className="dest-switch">
@@ -380,8 +370,6 @@ function CountryPortrait({ country }) {
                         }
                       : null
                   }
-                  onOpenCompra={isPt ? openCompra : null}
-                  onOpenTransporte={isPt ? openTransporte : null}
                 />
               </Fragment>
             )
@@ -390,12 +378,7 @@ function CountryPortrait({ country }) {
       </section>
       {popup ? (
         <FactDialog key={popup.id} title={popup.title} onClose={() => setPopupId(null)}>
-          <FactExtra
-            item={popup}
-            place={null}
-            onOpenCompra={isPt ? openCompra : null}
-            onOpenTransporte={isPt ? openTransporte : null}
-          />
+          <FactExtra item={popup} place={null} />
         </FactDialog>
       ) : null}
 
@@ -420,8 +403,6 @@ function FactCard({
   liveFace = false,
   cityId = '',
   moveDate = '',
-  onOpenCompra,
-  onOpenTransporte,
 }) {
   const panelId = useId()
   const [now, setNow] = useState(() => new Date())
@@ -448,7 +429,7 @@ function FactCard({
     : null
   let face = live || cardFace(item, place)
   if (live && item.id === 'renda' && financeHidden) {
-    face = { ...face, value: '€ •••• por mês' }
+    face = { ...face, value: '€ ••••' }
   }
   const quiet = titleOnly(item)
   const summary = (
@@ -501,12 +482,7 @@ function FactCard({
       {!quiet && item.prices ? <PriceCompare kicker={item.kicker} prices={item.prices} /> : null}
       {!popup && open ? (
         <div className="fact-extra" id={panelId}>
-          <FactExtra
-            item={item}
-            place={place}
-            onOpenCompra={onOpenCompra}
-            onOpenTransporte={onOpenTransporte}
-          />
+          <FactExtra item={item} place={place} />
         </div>
       ) : null}
     </article>
@@ -558,7 +534,14 @@ function FactDialog({ title, onClose, children }) {
   )
 }
 
-function FactExtra({ item, place, onOpenCompra, onOpenTransporte }) {
+function FactExtra({ item, place }) {
+  return <FactExtraBody item={item} place={place} />
+}
+
+function FactExtraBody({ item, place }) {
+  if (item.id === 'saude') return <SaudeDetail item={item} />
+  if (item.id === 'chegada') return <CuriosidadesDetail item={item} />
+  if (item.painel) return <PaisPainel painel={item.painel} />
   if (item.places?.length && place) {
     return (
       <>
@@ -576,13 +559,10 @@ function FactExtra({ item, place, onOpenCompra, onOpenTransporte }) {
     )
   }
   if (item.id === 'clima') return <ClimaDetail />
-  if (item.id === 'renda') return <SalarioDetail onOpenCompra={onOpenCompra} />
-  if (item.id === 'chegada') return <CuriosidadesDetail />
+  if (item.id === 'renda') return <SalarioDetail />
   if (item.id === 'compra') return <PoderCompraPanel />
-  if (item.id === 'seguranca') return <SegurancaDetail onOpenTransporte={onOpenTransporte} />
-  if (item.id === 'saude') return <SaudeDetail />
+  if (item.id === 'seguranca') return <SegurancaDetail />
   if (item.id === 'transporte') return <TransporteDetail />
-  if (item.id === 'lazer') return <LazerDetail />
   if (item.prices?.length) return <PriceCompare kicker={item.kicker} prices={item.prices} />
   if (item.bars?.length) return <JobBars kicker={item.kicker} bars={item.bars} note={item.barsNote} />
   if (titleOnly(item)) {
@@ -630,8 +610,7 @@ function hasDetail(item) {
     item.id === 'compra' ||
     item.id === 'seguranca' ||
     item.id === 'saude' ||
-    item.id === 'transporte' ||
-    item.id === 'lazer'
+    item.id === 'transporte'
   ) {
     return true
   }
@@ -646,7 +625,6 @@ function titleOnly(item) {
     item.id === 'clima' ||
     item.id === 'saude' ||
     item.id === 'transporte' ||
-    item.id === 'lazer' ||
     item.id === 'chegada'
   )
 }
@@ -891,14 +869,6 @@ function TopicIcon({ id }) {
       <svg {...common}>
         <rect x="5" y="4" width="14" height="12" rx="2" />
         <path d="M5 10h14M8 19v-3M16 19v-3M8 7.5h.01M16 7.5h.01" strokeLinecap="round" />
-      </svg>
-    )
-  }
-  if (id === 'lazer') {
-    return (
-      <svg {...common}>
-        <path d="M4 19 12 4l8 15H4z" strokeLinejoin="round" />
-        <circle cx="12" cy="13" r="2.2" />
       </svg>
     )
   }

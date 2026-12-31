@@ -141,32 +141,20 @@ function personalSteps(country, answers) {
     ]),
   ]
 
-  if (answers.civil === 'casado' || answers.civil === 'divorciado' || answers.civil === 'viuvo') {
+  if (answers.civil === 'casado') {
+    steps.push(...nameChangeSteps(answers, 'O seu nome mudou depois do casamento?'))
+  }
+
+  if (country.code === 'PT' && answers.civil) {
+    steps.push(...partySteps(answers))
+  }
+
+  if (answers.civil === 'divorciado' || answers.civil === 'viuvo') {
     const nameChangeTitle = {
-      casado: 'O seu nome mudou depois do casamento?',
       divorciado: 'O seu nome mudou depois do divórcio?',
       viuvo: 'O seu nome mudou depois de ficar viúvo(a)?',
     }[answers.civil]
-    steps.push(
-      choice('nameChange', nameChangeTitle, 'Se mudou, o plano confere se o documento já está no nome atual.', [
-        { id: 'sim', label: 'Sim, o nome mudou' },
-        { id: 'nao', label: 'Não, o nome não mudou' },
-      ]),
-    )
-    if (answers.nameChange === 'sim') {
-      const docWord = answers.passport === 'nao' ? 'documento de identidade' : 'passaporte'
-      steps.push(
-        choice(
-          'nameDoc',
-          `O ${docWord} já está com o seu nome alterado?`,
-          `Se ficou no nome antigo, atualizar o ${docWord} vem antes de traduzir qualquer papel.`,
-          [
-            { id: 'antigo', label: `Ainda está no nome antigo` },
-            { id: 'atual', label: `Já está no nome atual` },
-          ],
-        ),
-      )
-    }
+    steps.push(...nameChangeSteps(answers, nameChangeTitle))
   }
 
   steps.push(
@@ -177,6 +165,93 @@ function personalSteps(country, answers) {
       hint: 'A idade e o sexo do documento definem a quitação militar na lista do passaporte.',
     },
   )
+
+  return steps
+}
+
+function nameChangeSteps(answers, title) {
+  const steps = [
+    choice('nameChange', title, 'Se mudou, o plano confere se o documento já está no nome atual.', [
+      { id: 'sim', label: 'Sim, o nome mudou' },
+      { id: 'nao', label: 'Não, o nome não mudou' },
+    ]),
+  ]
+  if (answers.nameChange === 'sim') {
+    const docWord = answers.passport === 'nao' ? 'documento de identidade' : 'passaporte'
+    steps.push(
+      choice(
+        'nameDoc',
+        `O ${docWord} já está com o seu nome alterado?`,
+        `Se ficou no nome antigo, atualizar o ${docWord} vem antes de traduzir qualquer papel.`,
+        [
+          { id: 'antigo', label: `Ainda está no nome antigo` },
+          { id: 'atual', label: `Já está no nome atual` },
+        ],
+      ),
+    )
+  }
+  return steps
+}
+
+function partySteps(answers) {
+  const steps = [
+    {
+      id: 'party',
+      kind: 'party',
+      title: 'Quem vai com você?',
+      hint: 'Marque se alguma dessas pessoas vai com você. Filho que não viaja com os dois pais precisa de autorização.',
+    },
+  ]
+
+  if (partyHas(answers, 'conjuge')) {
+    steps.push(
+      choice(
+        'partnerPassport',
+        'Quem vai com você tem passaporte brasileiro?',
+        'Marido, esposa ou companheiro(a) precisa do próprio passaporte. Sem ele, esse passo entra no plano.',
+        [
+          { id: 'nao', label: 'Não tem' },
+          { id: 'curto', label: 'Tem, e vence em menos de 1 ano' },
+          { id: 'valido', label: 'Tem, válido por mais de 1 ano' },
+        ],
+      ),
+      choice(
+        'partnerName',
+        'O nome no documento de quem vai junto está correto?',
+        'Tem que bater com a certidão de casamento ou união. Se mudou de nome e o passaporte ficou antigo, atualize antes.',
+        [
+          { id: 'ok', label: 'Sim, está igual e correto' },
+          { id: 'diferente', label: 'Não, está diferente ou desatualizado' },
+          { id: 'nao-sei', label: 'Ainda não conferi' },
+        ],
+      ),
+    )
+  }
+
+  if (partyHas(answers, 'filhos')) {
+    steps.push(
+      choice(
+        'kidsPassport',
+        'Os filhos que vão já têm passaporte?',
+        'Cada filho precisa do próprio. Se algum não tem, o plano inclui emitir.',
+        [
+          { id: 'todos', label: 'Todos já têm' },
+          { id: 'alguns', label: 'Alguns têm, outros não' },
+          { id: 'nenhum', label: 'Nenhum tem ainda' },
+        ],
+      ),
+      choice(
+        'kidsName',
+        'O nome no documento de cada filho está correto?',
+        'Tem que ser igual ao da certidão de nascimento. Divergência trava emissão e pedido.',
+        [
+          { id: 'ok', label: 'Sim, está correto' },
+          { id: 'diferente', label: 'Há divergência em algum' },
+          { id: 'nao-sei', label: 'Ainda não conferi' },
+        ],
+      ),
+    )
+  }
 
   return steps
 }
@@ -252,14 +327,6 @@ function closingSteps(country, answers, goal) {
         ],
       ),
     )
-    if (answers.petTake === 'sim') {
-      steps.push({
-        id: 'petCount',
-        kind: 'pet-intro',
-        title: 'Algumas etapas precisam começar meses antes do voo',
-        hint: 'Vamos descobrir por onde começar, mesmo se você ainda não comprou a passagem. No plano de ação você monta a ficha de cada animal.',
-      })
-    }
     if (answers.petTake === 'ainda') {
       steps.push({
         id: 'petSim',
@@ -271,63 +338,6 @@ function closingSteps(country, answers, goal) {
   }
 
   if (country.code === 'PT') {
-    steps.push({
-      id: 'party',
-      kind: 'party',
-      title: 'Quem vai com você?',
-      hint: 'Cada pessoa ganha passaporte no plano. Filho que não viaja com os dois pais precisa de autorização.',
-    })
-
-    if (answers.party === 'conjuge' || answers.party === 'ambos') {
-      steps.push(
-        choice(
-          'partnerPassport',
-          'Quem vai com você tem passaporte brasileiro?',
-          'Marido, esposa ou companheiro(a) precisa do próprio passaporte. Sem ele, esse passo entra no plano.',
-          [
-            { id: 'nao', label: 'Não tem' },
-            { id: 'curto', label: 'Tem, e vence em menos de 1 ano' },
-            { id: 'valido', label: 'Tem, válido por mais de 1 ano' },
-          ],
-        ),
-        choice(
-          'partnerName',
-          'O nome no documento de quem vai junto está correto?',
-          'Tem que bater com a certidão de casamento ou união. Se mudou de nome e o passaporte ficou antigo, atualize antes.',
-          [
-            { id: 'ok', label: 'Sim, está igual e correto' },
-            { id: 'diferente', label: 'Não, está diferente ou desatualizado' },
-            { id: 'nao-sei', label: 'Ainda não conferi' },
-          ],
-        ),
-      )
-    }
-
-    if (answers.party === 'filhos' || answers.party === 'ambos') {
-      steps.push(
-        choice(
-          'kidsPassport',
-          'Os filhos que vão já têm passaporte?',
-          'Cada filho precisa do próprio. Se algum não tem, o plano inclui emitir.',
-          [
-            { id: 'todos', label: 'Todos já têm' },
-            { id: 'alguns', label: 'Alguns têm, outros não' },
-            { id: 'nenhum', label: 'Nenhum tem ainda' },
-          ],
-        ),
-        choice(
-          'kidsName',
-          'O nome no documento de cada filho está correto?',
-          'Tem que ser igual ao da certidão de nascimento. Divergência trava emissão e pedido.',
-          [
-            { id: 'ok', label: 'Sim, está correto' },
-            { id: 'diferente', label: 'Há divergência em algum' },
-            { id: 'nao-sei', label: 'Ainda não conferi' },
-          ],
-        ),
-      )
-    }
-
     steps.push(
       choice(
         'cdam',
@@ -696,6 +706,46 @@ export function stepsFor(country, answers) {
   return steps
 }
 
+export const PARTY_WHO_OPTIONS = [
+  { id: 'conjuge', label: 'Cônjuge' },
+  { id: 'filhos', label: 'Filhos' },
+  { id: 'pai', label: 'Pai' },
+  { id: 'mae', label: 'Mãe' },
+]
+
+const PARTY_WHO_IDS = PARTY_WHO_OPTIONS.map((row) => row.id)
+
+/** Quem vai junto. Planos antigos só têm `party`; a lista nova fica em `partyWho`. */
+export function partyWhoOf(answers) {
+  if (Array.isArray(answers?.partyWho)) {
+    return PARTY_WHO_IDS.filter((id) => answers.partyWho.includes(id))
+  }
+  if (answers?.party === 'conjuge') return ['conjuge']
+  if (answers?.party === 'filhos') return ['filhos']
+  if (answers?.party === 'ambos') return ['conjuge', 'filhos']
+  return []
+}
+
+export function partyHas(answers, id) {
+  return partyWhoOf(answers).includes(id)
+}
+
+export function partyCodeOf(who) {
+  const spouse = who.includes('conjuge')
+  const kids = who.includes('filhos')
+  if (spouse && kids) return 'ambos'
+  if (spouse) return 'conjuge'
+  if (kids) return 'filhos'
+  if (who.length) return 'familia'
+  return 'so'
+}
+
+export function partyAnswerLabel(answers) {
+  const who = partyWhoOf(answers)
+  if (!who.length) return answers?.party || Array.isArray(answers?.partyWho) ? 'Só eu' : ''
+  return who.map((id) => PARTY_WHO_OPTIONS.find((row) => row.id === id)?.label).filter(Boolean).join(', ')
+}
+
 export function ageAt(iso, now) {
   if (!iso) return null
   const born = new Date(`${iso}T12:00:00`)
@@ -746,12 +796,9 @@ export function stepReady(step, answers, now) {
     return Array.isArray(answers[step.field]) && answers[step.field].length > 0
   }
   if (step.kind === 'party') {
-    if (!answers.party) return false
-    if (answers.party === 'filhos' || answers.party === 'ambos') {
-      const kids = Number(answers.kids)
-      return kids >= 1 && kids <= 8
-    }
-    return true
+    if (!partyHas(answers, 'filhos')) return true
+    const kids = Number(answers.kids)
+    return kids >= 1 && kids <= 8
   }
   return false
 }
@@ -1041,7 +1088,7 @@ export function buildPlan(country, answers, now, options = {}) {
       })
     }
 
-    if (answers.party === 'conjuge' || answers.party === 'ambos') {
+    if (partyHas(answers, 'conjuge')) {
       const partnerReady = answers.partnerPassport === 'valido' && answers.partnerName === 'ok'
       steps.push({
         id: 'conjuge',
@@ -1059,7 +1106,7 @@ export function buildPlan(country, answers, now, options = {}) {
         done: partnerReady,
       })
     }
-    if (answers.party === 'filhos' || answers.party === 'ambos') {
+    if (partyHas(answers, 'filhos')) {
       const kids = Number(answers.kids)
       const kidsReady = answers.kidsPassport === 'todos' && answers.kidsName === 'ok'
       const kidsLabel = kids === 1 ? 'do filho' : kids > 1 ? `dos ${kids} filhos` : 'dos filhos'
@@ -3106,12 +3153,6 @@ const whenLabel = {
   data: 'Data específica',
   'sem-data': 'Ainda sem data',
 }
-const partyLabel = {
-  so: 'Só a pessoa',
-  conjuge: 'Com cônjuge ou companheiro(a)',
-  filhos: 'Com filhos',
-  ambos: 'Com cônjuge e filhos',
-}
 const cdamLabel = { tenho: 'Já tem', nao: 'Ainda não', 'nao-sei': 'Não sabe o que é' }
 const descentLabel = {
   pais: 'Pai ou mãe',
@@ -3204,7 +3245,7 @@ export function intakeFacts(answers = {}) {
       : whenLabel[answers.when],
   )
   if (Array.isArray(answers.have) && answers.have.length && !answers.have.includes('nada')) {
-    const portugal = Boolean(answers.cdam || answers.descent || answers.party || answers.have.includes('antecedentes'))
+    const portugal = Boolean(answers.cdam || answers.descent || answers.party || answers.partyWho || answers.have.includes('antecedentes'))
     const owned = haveOptions({ code: portugal ? 'PT' : '' }, answers)
       .filter((item) => answers.have.includes(item.id) && item.id !== 'nada')
       .map((item) => item.label)
@@ -3212,7 +3253,7 @@ export function intakeFacts(answers = {}) {
   } else if (answers.have?.includes('nada')) {
     add('Já tem em mãos', 'Nada disso')
   }
-  add('Quem vai', partyLabel[answers.party])
+  add('Quem vai', partyAnswerLabel(answers))
   if (answers.kids) add('Filhos', String(answers.kids))
   add(
     'Passaporte de quem vai junto',

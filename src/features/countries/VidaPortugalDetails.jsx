@@ -1,25 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Flag } from '../../components/Flag'
 import { useSession } from '../../app/useSession.jsx'
 import { cidadePtById } from '../../data/cidades-pt'
-import { formatEuroCentimos } from '../../lib/portugalCards'
 import {
-  anosCelta,
-  bragaCoroasCompativeis,
-  celtaPorAno,
-  faceLazer,
   faceSeguranca,
   faceSaude,
   faceTransporte,
   formatCentimosEuro,
   fraseVariacao,
-  tarifaCidade,
+  MEDIA_TARIFA,
   tarifaCidadeKey,
-  telHref,
-  totalBilhetes,
+  tarifaConsulta,
   transporteAnoAtual,
   vidaPortugal,
 } from '../../lib/vidaPortugal'
+import { PaisPainel } from './PaisInfoCards'
 import './portugal-card-details.css'
 
 const dados = vidaPortugal()
@@ -44,11 +39,7 @@ function Fontes({ links, atualizadoEm }) {
   )
 }
 
-export function SegurancaDetail({ onOpenTransporte }) {
-  const user = useSession()
-  const answers = user?.intake?.answers || user?.plan?.answers || {}
-  const comFilhos = answers.party === 'filhos' || answers.party === 'ambos'
-  const comPet = answers.pet === 'sim' && (answers.petTake === 'sim' || answers.petTake === 'ainda')
+export function SegurancaDetail() {
   const { indicePaz, registros, fontes } = dados.seguranca
   const { emergencia } = dados.contatosPT
   const geral = fraseVariacao(registros.geralPct)
@@ -80,23 +71,6 @@ export function SegurancaDetail({ onOpenTransporte }) {
       </section>
 
       <section className="pt-block">
-        <h4>Antes de fechar um aluguel</h4>
-        <p>
-          Veja o caminho de volta à noite: ônibus, parada e iluminação. Desconfie de depósito
-          imediato para “segurar a vaga”.
-        </p>
-        {comFilhos ? <p className="pt-muted">Faça também o trajeto da escola.</p> : null}
-        {comPet ? <p className="pt-muted">Confira o passeio noturno com o pet.</p> : null}
-        {onOpenTransporte ? (
-          <div className="pt-actions">
-            <button type="button" className="btn ghost" onClick={onOpenTransporte}>
-              Ver transporte
-            </button>
-          </div>
-        ) : null}
-      </section>
-
-      <section className="pt-block">
         <h4>Emergência</h4>
         <p>
           Ligue <strong className="pt-phone">{emergencia}</strong> — polícia, bombeiros ou
@@ -109,75 +83,8 @@ export function SegurancaDetail({ onOpenTransporte }) {
   )
 }
 
-export function SaudeDetail() {
-  const user = useSession()
-  const answers = user?.intake?.answers || user?.plan?.answers || {}
-  const cdam = answers.cdam
-  const { emergencia, sns24 } = dados.contatosPT
-  const telEmergencia = telHref(emergencia)
-  const telSns = telHref(sns24)
-
-  const cdamLabel =
-    cdam === 'tenho'
-      ? 'Conferir meu certificado'
-      : cdam === 'nao'
-        ? 'Ver como pedir no Brasil'
-        : 'Entender o CDAM'
-
-  return (
-    <div className="pt-detail">
-      <section className="pt-block">
-        <h4>Para quem ligo?</h4>
-        <p>
-          Risco de vida: <strong className="pt-phone">{emergencia}</strong> (grátis).
-        </p>
-        <p>
-          Orientação 24h: Serviço Nacional de Saúde 24 no{' '}
-          <strong className="pt-phone">{sns24}</strong>.
-        </p>
-        <div className="pt-actions">
-          {telEmergencia ? (
-            <a className="btn" href={telEmergencia}>
-              Ligar emergência
-            </a>
-          ) : null}
-          {telSns ? (
-            <a className="btn ghost" href={telSns}>
-              Ligar SNS 24
-            </a>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="pt-block">
-        <h4>Utente e CDAM</h4>
-        <p>
-          O número de utente identifica você na rede pública — sozinho, não garante cobertura. O
-          CDAM (PB4) ajuda no atendimento público; não torna tudo gratuito.
-        </p>
-        <div className="pt-actions">
-          <a
-            className="btn ghost"
-            href={dados.saude.fontes[2]}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {cdamLabel}
-          </a>
-          <a
-            className="btn ghost"
-            href={dados.saude.fontes[1]}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Cuidados ao chegar
-          </a>
-        </div>
-      </section>
-
-      <Fontes links={dados.saude.fontes} atualizadoEm={dados.atualizadoEm} />
-    </div>
-  )
+export function SaudeDetail({ item }) {
+  return <PaisPainel painel={item?.painel} />
 }
 
 export function TransporteDetail() {
@@ -186,51 +93,24 @@ export function TransporteDetail() {
   const planKey = tarifaCidadeKey(planCity?.id || planCity?.nome)
   const anoOk = transporteAnoAtual()
 
-  const [consultaKey, setConsultaKey] = useState(planKey || '')
-  const [dias, setDias] = useState('20')
-  const [porDia, setPorDia] = useState('2')
-  const [bilheteKey, setBilheteKey] = useState('')
-  const [passeKey, setPasseKey] = useState('')
-  const [mesmoCaminho, setMesmoCaminho] = useState(false)
-
-  useEffect(() => {
-    if (planKey) setConsultaKey(planKey)
-  }, [planKey])
+  const [consultaKey, setConsultaKey] = useState(MEDIA_TARIFA)
 
   const ativa = consultaKey
-  const tarifa = ativa ? tarifaCidade(ativa) : null
+  const tarifa = useMemo(() => (ativa ? tarifaConsulta(ativa) : null), [ativa])
+  const media = ativa === MEDIA_TARIFA
   const bilhetes = tarifa ? Object.entries(tarifa.bilhetes) : []
   const passes = tarifa ? Object.entries(tarifa.mensais) : []
-
-  useEffect(() => {
-    if (!tarifa) return
-    const bKeys = Object.keys(tarifa.bilhetes)
-    const pKeys = Object.keys(tarifa.mensais)
-    setBilheteKey((cur) => (bKeys.includes(cur) ? cur : bKeys[0] || ''))
-    setPasseKey((cur) => (pKeys.includes(cur) ? cur : pKeys[0] || ''))
-    setMesmoCaminho(false)
-  }, [ativa, tarifa])
-
-  const diasN = Number(dias)
-  const porDiaN = Number(porDia)
-  const bilheteCent = tarifa?.bilhetes?.[bilheteKey]
-  const passeCent = tarifa?.mensais?.[passeKey]
-  const totalAvulso =
-    Number.isFinite(diasN) && Number.isFinite(porDiaN)
-      ? totalBilhetes(diasN, porDiaN, bilheteCent)
-      : null
-  const bragaOk = ativa !== 'Braga' || bragaCoroasCompativeis(bilheteKey, passeKey)
 
   return (
     <div className="pt-detail">
       {!anoOk ? (
         <p className="pt-banner">
-          Tarifas de {dados.transporte.ano} (histórico). Calculadora suspensa até nova revisão.
+          Tarifas de {dados.transporte.ano} (histórico). Comparação atual suspensa até nova revisão.
         </p>
       ) : null}
 
       <section className="pt-block">
-        <h4>Tarifas por cidade</h4>
+        <h4>Transporte público</h4>
         <p className="pt-muted">
           Autocarro = ônibus · comboio = trem. Confira no mapa o tempo até a parada e o último
           horário de volta.
@@ -242,7 +122,7 @@ export function TransporteDetail() {
             value={consultaKey}
             onChange={(e) => setConsultaKey(e.target.value)}
           >
-            <option value="">Escolha</option>
+            <option value={MEDIA_TARIFA}>Média das cidades</option>
             {Object.keys(dados.transporte.cidades).map((nome) => (
               <option key={nome} value={nome}>
                 {nome}
@@ -251,16 +131,19 @@ export function TransporteDetail() {
           </select>
         </div>
 
-        {planCity && !planKey && !ativa ? (
+        {planCity && !planKey ? (
           <p className="pt-callout">
-            Ainda não temos a tarifa de {planCity.nome}. Veja exemplos de outras cidades.
+            Ainda não temos a tarifa de {planCity.nome}. A média usa as cidades com tarifa
+            conferida.
           </p>
         ) : null}
 
         {tarifa ? (
           <>
             <p className="pt-muted">
-              {tarifa.operador} · {dados.transporte.ano}
+              {media
+                ? `Média de ${tarifa.cidades.join(', ')} · ${dados.transporte.ano}`
+                : `${tarifa.operador} · ${dados.transporte.ano}`}
               {ativa === 'Porto' && tarifa.zonas ? (
                 <>
                   {' '}
@@ -271,6 +154,12 @@ export function TransporteDetail() {
                 </>
               ) : null}
             </p>
+            {media ? (
+              <p className="pt-muted">
+                O bilhete médio usa o bilhete simples de cada cidade. O passe local é o municipal
+                ou de 1 coroa. O passe mais amplo é o metropolitano ou de 2 coroas.
+              </p>
+            ) : null}
             <ul className="pt-stats">
               {bilhetes.map(([nome, cent]) => (
                 <li key={nome}>
@@ -285,95 +174,19 @@ export function TransporteDetail() {
                 </li>
               ))}
             </ul>
-            <div className="pt-actions">
-              <a className="btn ghost" href={tarifa.url} target="_blank" rel="noopener noreferrer">
-                Ver tarifas
-              </a>
-            </div>
-            {planCity && !planKey ? (
+            {tarifa.url ? (
+              <div className="pt-actions">
+                <a className="btn ghost" href={tarifa.url} target="_blank" rel="noopener noreferrer">
+                  Ver tarifas
+                </a>
+              </div>
+            ) : null}
+            {planCity && !planKey && !media ? (
               <p className="pt-muted">Exemplo em {ativa} — não é a tarifa de {planCity.nome}.</p>
             ) : null}
           </>
         ) : null}
       </section>
-
-      {tarifa && anoOk ? (
-        <section className="pt-block">
-          <h4>Bilhete ou passe?</h4>
-          <div className="pt-row-fields">
-            <div className="pt-field">
-              <label htmlFor="tr-dias">Dias por mês</label>
-              <input
-                id="tr-dias"
-                inputMode="numeric"
-                value={dias}
-                onChange={(e) => setDias(e.target.value)}
-              />
-            </div>
-            <div className="pt-field">
-              <label htmlFor="tr-por-dia">Bilhetes por dia</label>
-              <input
-                id="tr-por-dia"
-                inputMode="numeric"
-                value={porDia}
-                onChange={(e) => setPorDia(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="pt-row-fields">
-            <div className="pt-field">
-              <label htmlFor="tr-bilhete">Bilhete</label>
-              <select
-                id="tr-bilhete"
-                value={bilheteKey}
-                onChange={(e) => setBilheteKey(e.target.value)}
-              >
-                {bilhetes.map(([nome]) => (
-                  <option key={nome} value={nome}>
-                    {nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="pt-field">
-              <label htmlFor="tr-mensal">Passe</label>
-              <select
-                id="tr-mensal"
-                value={passeKey}
-                onChange={(e) => setPasseKey(e.target.value)}
-              >
-                {passes.map(([nome]) => (
-                  <option key={nome} value={nome}>
-                    {nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          {!bragaOk ? (
-            <p className="pt-callout">Em Braga, use o mesmo número de coroas nos dois.</p>
-          ) : null}
-          <label className="pt-cat">
-            <input
-              type="checkbox"
-              checked={mesmoCaminho}
-              onChange={(e) => setMesmoCaminho(e.target.checked)}
-            />
-            <span>Os dois cobrem o mesmo caminho</span>
-          </label>
-          <p className="pt-result">
-            Bilhetes: {totalAvulso != null ? formatCentimosEuro(totalAvulso) : '—'}
-            {passeCent != null ? ` · Passe: ${formatCentimosEuro(passeCent)}` : ''}
-            {mesmoCaminho && bragaOk && totalAvulso != null && passeCent != null
-              ? totalAvulso === passeCent
-                ? ' · Empate'
-                : totalAvulso > passeCent
-                  ? ` · Passe economiza ${formatCentimosEuro(totalAvulso - passeCent)}`
-                  : ` · Bilhetes economizam ${formatCentimosEuro(passeCent - totalAvulso)}`
-              : ''}
-          </p>
-        </section>
-      ) : null}
 
       <Fontes
         links={
@@ -387,178 +200,10 @@ export function TransporteDetail() {
   )
 }
 
-const LAZER_ITENS = [
-  {
-    id: 'lisboa',
-    regioes: ['Lisboa', 'Setúbal'],
-    title: 'Lisboa',
-    body: () => (
-      <>
-        Praia em Carcavelos — confira o horário de volta.{' '}
-        <a href={dados.lazer.carcavelos} target="_blank" rel="noopener noreferrer">
-          Abrir
-        </a>
-      </>
-    ),
-  },
-  {
-    id: 'sintra',
-    regioes: ['Lisboa'],
-    title: 'Sintra',
-    body: ({ pena }) => (
-      <>
-        Palácio da Pena: {formatEuroCentimos(pena.adulto)} (adulto {pena.idades[0]}–
-        {pena.idades[1]} anos).{' '}
-        <a href={pena.url} target="_blank" rel="noopener noreferrer">
-          Confirmar preço
-        </a>
-      </>
-    ),
-  },
-  {
-    id: 'braga',
-    regioes: ['Braga'],
-    title: 'Braga',
-    body: () => (
-      <>
-        Bom Jesus do Monte — confira acesso se escadas forem um problema.{' '}
-        <a href={dados.lazer.bomJesus} target="_blank" rel="noopener noreferrer">
-          Abrir
-        </a>
-      </>
-    ),
-  },
-  {
-    id: 'serra',
-    regioes: ['Viseu', 'Guarda', 'Castelo Branco'],
-    title: 'Serra da Estrela',
-    body: () => (
-      <>
-        Pode nevar, mas depende do dia. Veja previsão e estradas.{' '}
-        <a href={dados.lazer.serra} target="_blank" rel="noopener noreferrer">
-          Abrir
-        </a>
-      </>
-    ),
-  },
-  {
-    id: 'porto',
-    regioes: ['Porto', 'Aveiro', 'Braga'],
-    title: 'Porto → Vigo',
-    body: null,
-  },
-]
-
-export function LazerDetail() {
-  const user = useSession()
-  const answers = user?.intake?.answers || user?.plan?.answers || {}
-  const planCity = cidadePtById(user?.plan?.destinationCityId)
-  const anoCorrente = new Date().getFullYear()
-  const [anoPasseio, setAnoPasseio] = useState(anoCorrente)
-  const celta = celtaPorAno(anoPasseio)
-  const anosOpcao = useMemo(() => {
-    const set = new Set([anoCorrente, ...anosCelta(), anoCorrente + 2])
-    return [...set].sort((a, b) => a - b)
-  }, [anoCorrente])
-  const comFilhos = answers.party === 'filhos' || answers.party === 'ambos'
-  const comPet = answers.pet === 'sim' && answers.petTake === 'sim'
-
-  const ordenados = useMemo(() => {
-    const nome = planCity?.nome || ''
-    return [...LAZER_ITENS].sort((a, b) => {
-      const aPri = a.regioes.some((r) => nome.includes(r) || r === nome) ? 0 : 1
-      const bPri = b.regioes.some((r) => nome.includes(r) || r === nome) ? 0 : 1
-      return aPri - bPri
-    })
-  }, [planCity])
-
-  return (
-    <div className="pt-detail">
-      <section className="pt-block">
-        <h4>Ideias de fim de semana</h4>
-        <div className="pt-field">
-          <label htmlFor="lz-ano">Ano da tarifa do Celta</label>
-          <select
-            id="lz-ano"
-            value={anoPasseio}
-            onChange={(e) => setAnoPasseio(Number(e.target.value))}
-          >
-            {anosOpcao.map((ano) => (
-              <option key={ano} value={ano}>
-                {anosCelta().includes(ano) ? ano : `${ano} · consultar`}
-              </option>
-            ))}
-          </select>
-        </div>
-        {anoPasseio > anoCorrente && celta ? (
-          <p className="pt-banner">Tarifa publicada para {anoPasseio}</p>
-        ) : null}
-
-        {ordenados.map((item) => (
-          <div key={item.id} className="pt-lazer-item">
-            <h4>{item.title}</h4>
-            {item.id === 'porto' ? (
-              <CeltaBlock ano={anoPasseio} celta={celta} comFilhos={comFilhos} comPet={comPet} />
-            ) : (
-              <p>{item.body({ pena: dados.lazer.pena })}</p>
-            )}
-          </div>
-        ))}
-      </section>
-
-      <Fontes
-        links={[
-          dados.lazer.carcavelos,
-          dados.lazer.pena.url,
-          dados.lazer.bomJesus,
-          dados.lazer.serra,
-          ...(celta ? [celta.url] : dados.lazer.celta.map((c) => c.url)),
-        ]}
-        atualizadoEm={dados.atualizadoEm}
-      />
-    </div>
-  )
-}
-
-function CeltaBlock({ ano, celta, comFilhos, comPet }) {
-  if (!celta) {
-    return (
-      <p>
-        Trem Celta (Porto–Vigo). Sem preço automático para {ano}.{' '}
-        <a
-          href={dados.lazer.celta[dados.lazer.celta.length - 1]?.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Consultar
-        </a>
-      </p>
-    )
-  }
-
-  return (
-    <>
-      <p>
-        Trem Celta: {formatCentimosEuro(celta.ida)} ida · {formatCentimosEuro(celta.idaVolta)} ida e
-        volta ({celta.ano}). Fora comida e hospedagem.
-      </p>
-      {(comFilhos || comPet) && (
-        <p className="pt-muted">Com família ou pet, confira as regras no operador.</p>
-      )}
-      <div className="pt-actions">
-        <a className="btn ghost" href={celta.url} target="_blank" rel="noopener noreferrer">
-          Consultar o Celta
-        </a>
-      </div>
-    </>
-  )
-}
-
 export function faceVidaCard(itemId, { cityId } = {}) {
   if (itemId === 'seguranca') return faceSeguranca()
   if (itemId === 'saude') return faceSaude()
   if (itemId === 'transporte') return faceTransporte(cityId)
-  if (itemId === 'lazer') return faceLazer()
   return null
 }
 

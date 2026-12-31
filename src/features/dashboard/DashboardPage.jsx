@@ -177,24 +177,6 @@ export function DashboardPage() {
 
       {action?.alert ? <p className="dash-alert">{action.alert}</p> : null}
 
-      {(() => {
-        const petCard = petNextHomeCard(user.intake?.answers || {}, user.plan?.petChecks || {}, now)
-        if (!petCard) return null
-        return (
-          <section className="pet-home-card" aria-label={`Próxima ação com ${petCard.petName}`}>
-            <p className="eyebrow">Viagem com {petCard.petName}</p>
-            <h2>{petCard.title}</h2>
-            <p>{petCard.why}</p>
-            <p>{petCard.prazo}</p>
-            <p>{petCard.bloqueio}</p>
-            <Link className="btn" to="/acao#pet">
-              Abrir o plano do pet
-              <IconChevron />
-            </Link>
-          </section>
-        )
-      })()}
-
       <section className="dash-top" aria-label="Resumo">
         <article className="dash-next">
           <div className="dash-next-main">
@@ -285,6 +267,24 @@ export function DashboardPage() {
       </section>
 
       <FinanceCard finance={user.finance} />
+
+      {(() => {
+        const petCard = petNextHomeCard(user.intake?.answers || {}, user.plan?.petChecks || {}, now)
+        if (!petCard) return null
+        return (
+          <section className="pet-home-card" aria-label={`Próxima ação com ${petCard.petName}`}>
+            <p className="eyebrow">Viagem com {petCard.petName}</p>
+            <h2>{petCard.title}</h2>
+            <p>{petCard.why}</p>
+            <p>{petCard.prazo}</p>
+            <p>{petCard.bloqueio}</p>
+            <Link className="btn" to="/acao#pet">
+              Abrir o plano do pet
+              <IconChevron />
+            </Link>
+          </section>
+        )
+      })()}
 
       {stages.length ? (
         <section className="dash-action-summary" aria-label="Resumo do plano de ação">

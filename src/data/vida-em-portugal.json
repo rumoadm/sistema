@@ -74,32 +74,5 @@
         "url": "https://tub.pt/templates/frontoffice/commerce/pdf/tarifario_2026.pdf"
       }
     }
-  },
-  "lazer": {
-    "celta": [
-      {
-        "ano": 2026,
-        "ida": 1675,
-        "idaVolta": 2680,
-        "url": "https://cp.pt/info/documents/d/cp/precos-celta-porto-vigo"
-      },
-      {
-        "ano": 2027,
-        "ida": 1755,
-        "idaVolta": 2810,
-        "url": "https://www.cp.pt/info/documents/20117/1040237/precos-celta-porto-vigo.pdf/f7c68016-1a50-aed4-f1be-886290249f26?download=true&t=1797585177835&version=1.0#page=1"
-      }
-    ],
-    "pena": {
-      "adulto": 2000,
-      "idades": [
-        18,
-        64
-      ],
-      "url": "https://www.parquesdesintra.pt/pt/planear-a-visita/horarios-e-precos/"
-    },
-    "carcavelos": "https://www.visitportugal.com/pt-pt/content/praia-de-carcavelos",
-    "bomJesus": "https://www.visitportugal.com/pt-pt/node/137245/1000",
-    "serra": "https://www.visitportugal.com/pt-pt/node/195126"
   }
 }

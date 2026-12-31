@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { countries, countryOf } from '../../data/countries'
-import { loadUsers } from './data'
+import { billingLabel } from '../../lib/billing'
+import { billingByUser, loadBilling, loadUsers } from './data'
 import { toMillis } from './metrics'
 import { useLoad } from './hooks'
 import { LoadState } from './parts'
@@ -11,18 +12,21 @@ import { planStage } from './stage'
 const PAGE = 20
 
 export function PeoplePage() {
-  const state = useLoad('users', loadUsers)
+  const state = useLoad('users', async () => {
+    const [users, billing] = await Promise.all([loadUsers(), loadBilling()])
+    return { users, billing: billingByUser(billing) }
+  })
 
   return (
     <div className="page admin-page">
       <p className="eyebrow">Painel administrativo</p>
       <h1>Pessoas</h1>
-      <LoadState state={state}>{(users) => <People users={users} />}</LoadState>
+      <LoadState state={state}>{(data) => <People users={data.users} billing={data.billing} />}</LoadState>
     </div>
   )
 }
 
-function People({ users }) {
+function People({ users, billing }) {
   const [search, setSearch] = useState('')
   const [country, setCountry] = useState('')
   const [stage, setStage] = useState('')
@@ -83,8 +87,8 @@ function People({ users }) {
       </section>
 
       <p className="admin-note">
-        {rows.length} {rows.length === 1 ? 'pessoa' : 'pessoas'}. A assinatura aparece como “Sem cobrança” enquanto o
-        Rumo não tiver pagamento integrado.
+        {rows.length} {rows.length === 1 ? 'pessoa' : 'pessoas'}. A assinatura mostra a situação gravada pelo Mercado
+        Pago.
       </p>
 
       <div className="table-wrap">
@@ -113,7 +117,7 @@ function People({ users }) {
                 </td>
                 <td data-label="Etapa do plano">{user.stage.label}</td>
                 <td data-label="Assinatura">
-                  <span className="tag">Sem cobrança</span>
+                  <span className="tag">{billingLabel(billing[user.id]?.status)}</span>
                 </td>
               </tr>
             ))}

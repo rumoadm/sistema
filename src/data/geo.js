@@ -21,6 +21,8 @@ export const GEO_PAISES = {
     worldBbox: [-50, 15, 25, 62],
     /** Vista do país. */
     regionBbox: [-9.7, 36.8, -6.1, 42.2],
+    /** Foto do mapa-múndi, mostrada enquanto o mapa interativo carrega. */
+    previewMundo: 'mapas/portugal-mundo.webp',
   },
 }
 

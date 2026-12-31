@@ -65,31 +65,35 @@ function daysUntil(iso, now = new Date()) {
   return Math.round((target - today) / (1000 * 60 * 60 * 24))
 }
 
+function partyWho(answers) {
+  if (Array.isArray(answers.partyWho)) return answers.partyWho
+  if (answers.party === 'conjuge') return ['conjuge']
+  if (answers.party === 'filhos') return ['filhos']
+  if (answers.party === 'ambos') return ['conjuge', 'filhos']
+  return []
+}
+
 function partyLabel(answers) {
-  const map = {
-    sozinho: 'só você',
-    conjuge: 'você e cônjuge/companheiro(a)',
-    filhos: 'você e filhos',
-    ambos: 'você, cônjuge e filhos',
+  const who = partyWho(answers)
+  if (!who.length) {
+    if (answers.party === 'so' || answers.party === 'sozinho' || Array.isArray(answers.partyWho)) return 'só você'
+    return ''
   }
-  return map[answers.party] || ''
+  const labels = { conjuge: 'cônjuge', filhos: 'filhos', pai: 'pai', mae: 'mãe' }
+  return `você e ${who.map((id) => labels[id]).filter(Boolean).join(', ')}`
 }
 
 /** Nº de viajantes a partir do formulário (filhos = answers.kids). */
 function partyTravelerCount(answers) {
+  const who = partyWho(answers)
   const kids = Math.max(0, Number(answers.kids) || 0)
-  switch (answers.party) {
-    case 'sozinho':
-      return 1
-    case 'conjuge':
-      return 2
-    case 'filhos':
-      return 1 + (kids || 1)
-    case 'ambos':
-      return 2 + (kids || 1)
-    default:
-      return 2
-  }
+  if (!who.length && !answers.party && !Array.isArray(answers.partyWho)) return 2
+  let count = 1
+  if (who.includes('conjuge')) count += 1
+  if (who.includes('filhos')) count += kids || 1
+  if (who.includes('pai')) count += 1
+  if (who.includes('mae')) count += 1
+  return count
 }
 
 function showFareCents(value, hidden) {

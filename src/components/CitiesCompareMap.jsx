@@ -9,6 +9,7 @@ import './destination-map.css'
 export function CitiesCompareMap({ cities = [], title = 'Distância entre as cidades' }) {
   const frameRef = useRef(null)
   const [ready, setReady] = useState(false)
+  const [size, setSize] = useState({ w: 0, h: 0 })
 
   const points = useMemo(
     () =>
@@ -29,6 +30,26 @@ export function CitiesCompareMap({ cities = [], title = 'Distância entre as cid
   useEffect(() => {
     setReady(false)
   }, [src])
+
+  useEffect(() => {
+    const node = frameRef.current
+    if (!node) return undefined
+
+    const update = () => {
+      const w = Math.round(node.clientWidth)
+      const h = Math.round(node.clientHeight)
+      setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+    }
+
+    update()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
+    observer?.observe(node)
+    window.addEventListener('resize', update)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [])
 
   useEffect(() => {
     const node = frameRef.current
@@ -56,10 +77,12 @@ export function CitiesCompareMap({ cities = [], title = 'Distância entre as cid
   return (
     <figure className="destino-map is-compare">
       <div className="destino-map-frame" ref={frameRef}>
-        {ready ? (
+        {ready && size.w > 0 && size.h > 0 ? (
           <iframe
             title={title}
             src={src}
+            width={size.w}
+            height={size.h}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
             sandbox="allow-scripts allow-same-origin allow-popups"

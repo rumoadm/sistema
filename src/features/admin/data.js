@@ -18,6 +18,18 @@ export async function loadUsers() {
   return rows(await getDocs(collection(db, 'users')))
 }
 
+export async function loadBilling() {
+  try {
+    return rows(await getDocs(collection(db, 'billing')))
+  } catch {
+    return []
+  }
+}
+
+export function billingByUser(records) {
+  return Object.fromEntries(records.map((item) => [item.id, item]))
+}
+
 export async function loadEvents(start, end) {
   const range = query(
     collection(db, 'events'),
@@ -33,11 +45,16 @@ export async function loadCoverage() {
 }
 
 export async function loadPerson(uid) {
-  const [user, events] = await Promise.all([
+  const [user, events, billing] = await Promise.all([
     getDoc(doc(db, 'users', uid)),
     getDocs(query(collection(db, 'events'), where('uid', '==', uid))),
+    getDoc(doc(db, 'billing', uid)).catch(() => null),
   ])
-  return { user: user.exists() ? { id: user.id, ...user.data() } : null, events: rows(events) }
+  return {
+    user: user.exists() ? { id: user.id, ...user.data() } : null,
+    events: rows(events),
+    billing: billing?.exists() ? { id: billing.id, ...billing.data() } : null,
+  }
 }
 
 export function errorText(error) {

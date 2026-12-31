@@ -1,25 +1,26 @@
 import { useState } from 'react'
 import { countries } from '../../data/countries'
-import { loadCoverage, loadEvents, loadUsers } from './data'
+import { loadBilling, loadCoverage, loadEvents, loadUsers } from './data'
 import { activePlans, delta, destinations, funnel, personResolver, signups, signupsByDay, visits } from './metrics'
 import { percent, useLoad, usePeriod } from './hooks'
 import { Bars, Coverage, Delta, LoadState, PeriodFilter, Stat } from './parts'
 import { addDays, formatDate, formatDateTime, todayBR } from './period'
 
 const codes = countries.map((country) => country.code)
-const NO_BILLING = 'Indisponível: o Rumo ainda não tem cobrança integrada.'
+const NO_REVENUE = 'Ainda sem histórico de cobranças confirmadas.'
 
 export function OverviewPage() {
   const period = usePeriod()
   const { range } = period
   const state = useLoad(`${range.start.getTime()}|${range.end.getTime()}`, async () => {
     const loadedAt = new Date()
-    const [users, events, since] = await Promise.all([
+    const [users, events, since, billing] = await Promise.all([
       loadUsers(),
       loadEvents(range.prevStart, loadedAt),
       loadCoverage(),
+      loadBilling(),
     ])
-    return { users, events, since, loadedAt }
+    return { users, events, since, loadedAt, billing }
   })
 
   return (
@@ -33,7 +34,9 @@ export function OverviewPage() {
 }
 
 function Overview({ data, range }) {
-  const { users, events, since, loadedAt } = data
+  const { users, events, since, loadedAt, billing } = data
+  const active = billing.filter((item) => item.status === 'authorized').length
+  const pending = billing.filter((item) => item.status === 'pending').length
   const now = signups(users, range.start, range.end)
   const before = signups(users, range.prevStart, range.prevEnd)
   const comparable = now.undated === 0
@@ -58,27 +61,27 @@ function Overview({ data, range }) {
           </Stat>
           <Stat
             title="Novos pagantes"
-            unavailable={NO_BILLING}
+            unavailable={NO_REVENUE}
             definition="Pessoas cujo primeiro pagamento foi confirmado pelo provedor no período."
           />
           <Stat
             title="Assinaturas ativas"
-            unavailable={NO_BILLING}
-            definition="Assinaturas ativas ao final do período selecionado."
+            value={active}
+            definition="Assinaturas autorizadas agora, inclusive quem ainda está no teste de 7 dias."
+          />
+          <Stat
+            title="Aguardando pagamento"
+            value={pending}
+            definition="Checkouts abertos que ainda não foram autorizados."
           />
           <Stat
             title="Renovações pagas"
-            unavailable={NO_BILLING}
+            unavailable={NO_REVENUE}
             definition="Cobranças recorrentes confirmadas no período, com o número de assinantes distintos que renovaram."
           />
           <Stat
-            title="Cancelamentos"
-            unavailable={NO_BILLING}
-            definition="Pedidos registrados no período, separando quem ainda tem acesso até o fim do ciclo de quem já perdeu o acesso."
-          />
-          <Stat
             title="Receita recebida"
-            unavailable={NO_BILLING}
+            unavailable={NO_REVENUE}
             definition="Pagamentos confirmados menos reembolsos processados no período, por moeda, sem as taxas do provedor."
           />
         </div>
@@ -97,7 +100,7 @@ function Overview({ data, range }) {
               ligação entre visita e conta vale para cadastros feitos a partir da coleta.
             </p>
           </article>
-          <Funnel steps={funnel(users, events, range.start, range.end)} />
+          <Funnel steps={funnel(users, events, range.start, range.end)} paid={active} />
         </div>
         <p className="admin-note">
           O funil acompanha quem criou conta no período e conta cada pessoa uma vez, na ordem das etapas. Hoje a escolha
@@ -105,10 +108,10 @@ function Overview({ data, range }) {
         </p>
         <article className="panel muted">
           <h3>Cadastro → primeiro pagamento (janela de 7 dias)</h3>
-          <p className="stat-off">{NO_BILLING}</p>
+          <p className="stat-off">{NO_REVENUE}</p>
           <p className="stat-def">
-            Quando houver cobrança, cada grupo de novos cadastros é acompanhado por 7 dias. Grupos com menos de 7 dias
-            aparecem como incompletos.
+            Cada grupo de novos cadastros será acompanhado por 7 dias quando o histórico de cobranças existir. Grupos com
+            menos de 7 dias aparecem como incompletos.
           </p>
         </article>
       </section>
@@ -148,8 +151,9 @@ function DayChart({ rows }) {
   )
 }
 
-function Funnel({ steps }) {
+function Funnel({ steps, paid }) {
   const top = Math.max(1, steps[0].count)
+  const last = steps[steps.length - 1]
   return (
     <ol className="funnel">
       {steps.map((step, index) => {
@@ -167,11 +171,18 @@ function Funnel({ steps }) {
           </li>
         )
       })}
-      <li className="funnel-off">
+      <li>
         <div className="funnel-row">
-          <span className="funnel-label">Pagamento confirmado</span>
-          <span className="funnel-soon">Sem cobrança no produto ainda</span>
+          <span className="funnel-label">Assinatura ativa</span>
+          <span className="funnel-track" aria-hidden="true">
+            <span className="funnel-fill" style={{ width: `${(paid / top) * 100}%` }} />
+          </span>
+          <strong>{paid}</strong>
         </div>
+        <p className="funnel-rate">
+          {percent(paid, last.count)} das contas com plano estão com assinatura ativa agora. O número não segue só o
+          grupo deste período.
+        </p>
       </li>
     </ol>
   )

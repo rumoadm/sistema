@@ -1,14 +1,17 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { BILLING_ON, PLAN_PRICE_LABEL, TRIAL_DAYS, startCheckout } from '../lib/billing'
 import { setAccessMode } from '../lib/accessGate'
 
 /**
- * Paywall de teste: 7 dias grátis.
- * Aparece quando o modo está bloqueado e a pessoa tenta usar o app após o formulário.
+ * Assinatura: 7 dias grátis e depois R$ 19,90 por mês no Mercado Pago.
+ * Sem VITE_BILLING=1, o botão continua só simulando o teste.
  */
-export function TrialGateDialog({ open, onClose }) {
+export function TrialGateDialog({ open, email, onClose }) {
   const ref = useRef(null)
   const titleId = useId()
   const closeRef = useRef(onClose)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     closeRef.current = onClose
@@ -32,6 +35,32 @@ export function TrialGateDialog({ open, onClose }) {
 
   if (!open) return null
 
+  async function start() {
+    if (!BILLING_ON) {
+      setAccessMode('paid')
+      closeRef.current()
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const result = await startCheckout()
+      if (result?.entitled) {
+        closeRef.current()
+        return
+      }
+      if (!result?.checkoutUrl) {
+        setError('O Mercado Pago não abriu o pagamento. Tente de novo.')
+        return
+      }
+      window.location.assign(result.checkoutUrl)
+    } catch (err) {
+      setError(err?.message || 'Não foi possível abrir o pagamento agora.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <dialog
       ref={ref}
@@ -44,22 +73,16 @@ export function TrialGateDialog({ open, onClose }) {
     >
       <div className="trial-gate-card">
         <p className="trial-gate-tag">Assinatura</p>
-        <h2 id={titleId}>Teste 7 dias grátis</h2>
+        <h2 id={titleId}>Teste {TRIAL_DAYS} dias grátis</h2>
         <p>
-          Depois do formulário, o plano fica disponível para explorar. Para usar as ações do
-          dashboard — reserva, tarefas, ajuda e o restante — comece o teste gratuito de 7 dias.
+          Depois do formulário, o plano fica disponível para explorar. Para usar reserva, tarefas,
+          ajuda e o restante, comece o teste. Depois dos {TRIAL_DAYS} dias, a assinatura custa{' '}
+          {PLAN_PRICE_LABEL} por mês no cartão, pelo Mercado Pago.
         </p>
+        {error ? <p className="trial-gate-error">{error}</p> : null}
         <div className="trial-gate-actions">
-          <button
-            type="button"
-            className="btn"
-            data-access-exempt="true"
-            onClick={() => {
-              setAccessMode('paid')
-              closeRef.current()
-            }}
-          >
-            Começar teste grátis
+          <button type="button" className="btn" data-access-exempt="true" disabled={busy} onClick={start}>
+            {busy ? 'Abrindo o Mercado Pago…' : 'Começar teste grátis'}
           </button>
           <button
             type="button"
@@ -71,8 +94,9 @@ export function TrialGateDialog({ open, onClose }) {
           </button>
         </div>
         <p className="trial-gate-note">
-          Botão de cadeado na barra: bloqueado para testar o aviso, aberto para simular quem já
-          pagou ou está no teste.
+          {BILLING_ON
+            ? `O cartão fica no Mercado Pago. Use o e-mail ${email || 'da sua conta'} no pagamento. A primeira cobrança acontece só depois do teste.`
+            : 'A cobrança ainda não está ligada neste ambiente. O botão só simula o teste.'}
         </p>
       </div>
     </dialog>

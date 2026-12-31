@@ -14,16 +14,32 @@
 }
 
 .destino-map-frame iframe,
-.destino-map-skel {
+.destino-map-skel,
+.destino-map-foto {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
 }
 
-.destino-map-frame iframe {
+.destino-map-frame iframe,
+.destino-map-foto {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.destino-map-foto {
+  z-index: 1;
+  object-fit: cover;
+  object-position: center;
+}
+
+.destino-map-frame iframe.is-preloading {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .destino-map-skel {
@@ -81,8 +97,8 @@
 
 @media (max-width: 640px) {
   .destino-map.is-world .destino-map-frame {
-    min-height: 120px;
-    aspect-ratio: 2 / 1;
+    min-height: 220px;
+    aspect-ratio: 4 / 3;
   }
 }
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { intakeFacts } from '../action/plan'
 import { countryOf } from '../../data/countries'
+import { billingLabel } from '../../lib/billing'
 import { requestPasswordReset } from '../../lib/session'
 import { loadPerson } from './data'
 import { toMillis } from './metrics'
@@ -97,7 +98,7 @@ function ResetPassword({ email }) {
 }
 
 function Person({ data }) {
-  const { user, events } = data
+  const { user, events, billing } = data
   if (!user) return <p className="admin-empty">Esta pessoa não foi encontrada.</p>
 
   const created = toMillis(user.createdAt)
@@ -138,8 +139,12 @@ function Person({ data }) {
         </article>
         <article className="stat">
           <h3>Assinatura</h3>
-          <p className="stat-value small">Sem cobrança</p>
-          <p className="stat-def">Cobrança e acesso aparecem aqui quando o pagamento for integrado.</p>
+          <p className="stat-value small">{billingLabel(billing?.status)}</p>
+          <p className="stat-def">
+            {billing?.status === 'authorized'
+              ? 'Acesso liberado. O teste de 7 dias e a mensalidade de R$ 19,90 ficam no Mercado Pago.'
+              : 'O acesso ao produto depende de uma assinatura autorizada.'}
+          </p>
         </article>
       </div>
 

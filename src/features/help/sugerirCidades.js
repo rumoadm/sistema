@@ -41,6 +41,7 @@ export function isIndustryArea(text) {
 }
 
 function withKids(answers) {
+  if (Array.isArray(answers.partyWho)) return answers.partyWho.includes('filhos')
   return answers.party === 'filhos' || answers.party === 'ambos'
 }
 
