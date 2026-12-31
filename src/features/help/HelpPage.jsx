@@ -24,7 +24,7 @@ export function HelpPage() {
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const answers = user.intake?.answers || {}
   const intakeReady = country ? isIntakeReady(user.intake, country.code) : false
-  const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance }) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance, name: user.name }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const nextTask = action ? nextActionStep(action, answers, user.plan?.actionChecks || {}) : null
   const petPlan = buildPetsPlan(answers, user.plan?.petChecks || {}, now)

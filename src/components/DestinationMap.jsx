@@ -22,6 +22,7 @@ export function DestinationMap({
   const [loadedSrc, setLoadedSrc] = useState(null)
   const [failedPreview, setFailedPreview] = useState(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
+  const [stable, setStable] = useState(false)
 
   let lat = latProp
   let lon = lonProp
@@ -55,16 +56,26 @@ export function DestinationMap({
   const mapLoaded = loadedSrc === src
   const fotoOk = failedPreview !== preview
   const sized = size.w > 0 && size.h > 0
-  const showFrame = sized && (eager || ready)
+  const showFrame = sized && stable && (eager || ready)
 
   useEffect(() => {
     const node = frameRef.current
     if (!node) return undefined
 
+    let visto = { w: 0, h: 0 }
+    let timer = 0
     const update = () => {
       const w = Math.round(node.clientWidth)
       const h = Math.round(node.clientHeight)
-      setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+      if (w < 1 || h < 1) return
+      if (w === visto.w && h === visto.h) return
+      visto = { w, h }
+      setStable(false)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        setSize({ w, h })
+        setStable(true)
+      }, 120)
     }
 
     update()
@@ -72,10 +83,15 @@ export function DestinationMap({
     observer?.observe(node)
     window.addEventListener('resize', update)
     return () => {
+      window.clearTimeout(timer)
       observer?.disconnect()
       window.removeEventListener('resize', update)
     }
   }, [])
+
+  useEffect(() => {
+    setLoadedSrc(null)
+  }, [size.w, size.h])
 
   useEffect(() => {
     const node = frameRef.current
@@ -104,7 +120,6 @@ export function DestinationMap({
   const label = title || 'Mapa do destino'
   const compact = className.split(/\s+/).includes('is-compact')
   const mostrarFoto = Boolean(preview && fotoOk && !mapLoaded)
-  const preloading = Boolean(preview && fotoOk && !mapLoaded)
 
   return (
     <figure className={`destino-map ${className}`.trim()}>
@@ -121,7 +136,7 @@ export function DestinationMap({
         ) : null}
         {showFrame ? (
           <iframe
-            className={preloading ? 'is-preloading' : undefined}
+            key={`${size.w}x${size.h}`}
             title={label}
             src={src}
             width={size.w}

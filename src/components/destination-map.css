@@ -35,10 +35,6 @@
   z-index: 1;
   object-fit: cover;
   object-position: center;
-}
-
-.destino-map-frame iframe.is-preloading {
-  opacity: 0;
   pointer-events: none;
 }
 

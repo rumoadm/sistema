@@ -113,6 +113,71 @@
   color: var(--muted);
 }
 
+.help-carrossel {
+  display: grid;
+  gap: 12px;
+}
+
+.help-carrossel-trilho {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.help-carrossel-trilho::-webkit-scrollbar {
+  display: none;
+}
+
+.help-carrossel-trilho:focus-visible {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 2px;
+}
+
+.help-carrossel-item {
+  flex: 0 0 calc(100% - 28px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.help-carrossel-item .help-card {
+  height: 100%;
+}
+
+.help-carrossel-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.help-carrossel-pontos button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+}
+
+.help-carrossel-pontos button.is-ativo {
+  background: var(--accent);
+}
+
+.help-carrossel-pontos button:focus-visible {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-carrossel-trilho {
+    scroll-behavior: auto;
+  }
+}
+
 .help-section {
   margin: 0 0 22px;
 }

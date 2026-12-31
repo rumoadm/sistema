@@ -4,7 +4,7 @@ import { useSession } from '../../app/useSession.jsx'
 import { countryOf, pathOf } from '../../data/countries'
 import { cidadePtById } from '../../data/cidades-pt'
 import { Flag } from '../../components/Flag'
-import { IconBriefcase, IconChevron, IconClock, IconCompass, IconExternal, IconGear, IconPet, IconPlane } from '../../components/Icons'
+import { IconAdvance, IconBriefcase, IconChevron, IconClock, IconCompass, IconExternal, IconGear, IconPet, IconPlane } from '../../components/Icons'
 import { greeting, reviewedOn } from '../../lib/format'
 import { planStats, saveIntake, startActionPlan } from '../../lib/session'
 import {
@@ -16,9 +16,8 @@ import {
 } from '../action/plan'
 import { HelpCards } from '../help/HelpCards'
 import '../help/help.css'
-import { FlightTicketPrompt } from '../plan/FlightDateForm'
+import { FlightDateForm } from '../plan/FlightDateForm'
 import '../plan/plan.css'
-import { maskFinanceNote, readFinanceHidden, subscribeFinanceHidden } from '../../lib/financePrivacy'
 import { FinanceCard } from './FinanceCard'
 import { petNextHomeCard } from '../pets/petPlan'
 import '../pets/pets.css'
@@ -39,7 +38,6 @@ export function DashboardPage() {
   const user = useSession()
   const [now] = useState(stampNow)
   const [clockNow, setClockNow] = useState(stampNow)
-  const [financeHidden, setFinanceHidden] = useState(readFinanceHidden)
   const countryCode = user.plan?.countryCode || user.intake?.countryCode
   const country = countryOf(countryCode)
   const destinationCity = cidadePtById(user.plan?.destinationCityId)
@@ -71,7 +69,7 @@ export function DashboardPage() {
 
   const path = pathOf(user.plan)
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady ? buildPlan(country, user.intake.answers, now, { finance: user.finance }) : null
+  const actionRaw = intakeReady ? buildPlan(country, user.intake.answers, now, { finance: user.finance, name: user.name }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const stages = action ? planStages(action, user.intake?.answers || {}) : []
   const progress = action ? actionProgress(action) : null
@@ -84,14 +82,9 @@ export function DashboardPage() {
   const moveWhen = whenLabel(user.intake?.answers)
   const nextId = next?.id
   const nextStage = nextId ? stages.find((stage) => stage.steps.some((step) => step.id === nextId)) : null
-  const focusStage =
-    nextStage || stages.find((stage) => stage.steps.some((step) => !step.done)) || stages[0] || null
-
   useEffect(() => {
     document.title = 'Plano · Rumo'
   }, [])
-
-  useEffect(() => subscribeFinanceHidden(setFinanceHidden), [])
 
   useEffect(() => {
     if (window.location.hash !== '#reserva') return
@@ -117,7 +110,7 @@ export function DashboardPage() {
           <p className="eyebrow">
             Meu plano <span aria-hidden="true">/</span> {country.name}
           </p>
-          <h1>{greeting(user.intake?.answers?.name || user.name)}!</h1>
+          <h1>{greeting(user.name || user.intake?.answers?.name)}!</h1>
           <Link className="btn ghost dash-adjust" to={`/paises/${country.code}?editar=1`}>
             <IconGear />
             Ajustar respostas
@@ -247,57 +240,39 @@ export function DashboardPage() {
 
       {(() => {
         const petCard = petNextHomeCard(user.intake?.answers || {}, user.plan?.petChecks || {}, now)
-        if (!petCard) return null
+        if (!petCard && !stages.length) return null
         return (
-          <section className="pet-home-card" aria-label={`Próxima ação com ${petCard.petName}`}>
-            <p className="eyebrow pet-home-kicker">
-              <IconPet />
-              Viagem com {petCard.petName}
-            </p>
-            <h2>{petCard.title}</h2>
-            {petCard.why ? <p>{petCard.why}</p> : null}
-            {petCard.prazo ? <p>{petCard.prazo}</p> : null}
-            {petCard.bloqueio ? <p>{petCard.bloqueio}</p> : null}
-            <Link className="btn" to="/pet">
-              Abrir o plano do pet
-              <IconChevron />
-            </Link>
-          </section>
+          <div className={petCard && stages.length ? 'dash-next-row' : undefined}>
+            {petCard ? (
+              <section className="pet-home-card" aria-label={`Viagem com ${petCard.petName}`}>
+                <h2>
+                  <IconPet />
+                  Viagem com {petCard.petName}
+                </h2>
+                <Link className="btn" to="/pet">
+                  Abrir o plano do pet
+                  <IconChevron />
+                </Link>
+              </section>
+            ) : null}
+
+            {stages.length ? (
+              <section className="dash-action-summary" aria-label="Resumo do plano de ação">
+                <div className="dash-action-summary-copy">
+                  <h2>
+                    <IconAdvance />
+                    Adiante o seu plano
+                  </h2>
+                </div>
+                <Link className="btn" to="/acao">
+                  Ver plano completo
+                  <IconChevron />
+                </Link>
+              </section>
+            ) : null}
+          </div>
         )
       })()}
-
-      {stages.length ? (
-        <section className="dash-action-summary" aria-label="Resumo do plano de ação">
-          <div className="dash-action-summary-copy">
-            <p className="eyebrow">Plano de ação</p>
-            <h2>Quer adiantar mais coisas do seu plano?</h2>
-            <p>
-              {doneCount} de {totalCount} tarefas
-              {focusStage ? (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  etapa {focusStage.title.toLowerCase()}
-                </>
-              ) : null}
-              {next ? (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  próximo: {next.title}
-                </>
-              ) : (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  plano em dia por agora
-                </>
-              )}
-            </p>
-          </div>
-          <Link className="btn" to="/acao">
-            Ver plano completo
-            <IconChevron />
-          </Link>
-        </section>
-      ) : null}
 
       <section className="dash-help-hub" aria-label="Ajuda">
         <div className="dash-help-hub-head">
@@ -313,43 +288,10 @@ export function DashboardPage() {
             <IconChevron />
           </Link>
         </div>
-        <HelpCards country={country} className="dash-help-cards" />
+        <HelpCards country={country} className="dash-help-cards" carrosselCelular />
       </section>
 
-      {action?.notes?.length ? (
-        <section className="dash-notes" aria-label="Observações">
-          <h2>Para ter em mente</h2>
-          <ul>
-            {action.notes.map((note) => {
-              const text = maskFinanceNote(note, financeHidden)
-              return <li key={note}>{text}</li>
-            })}
-          </ul>
-        </section>
-      ) : null}
-
-      {intakeReady ? (
-        <section className="dash-flight-card" aria-label="Passagem aérea">
-          <div className="dash-flight-copy">
-            <p className="eyebrow">
-              <IconPlane />
-              Passagem
-            </p>
-            <h2>Já comprou a passagem?</h2>
-            <p>
-              {user.intake?.answers?.ticket === 'sim' && user.intake?.answers?.moveDate
-                ? `Ida em ${dateLabel(user.intake.answers.moveDate)}. Pode alterar se remarcar.`
-                : 'Se sim, informe a data da ida. A contagem regressiva atualiza na hora.'}
-            </p>
-          </div>
-          <FlightTicketPrompt
-            ticket={user.intake?.answers?.ticket || ''}
-            moveDate={user.intake?.answers?.moveDate || ''}
-            compact
-            hideAsk
-          />
-        </section>
-      ) : null}
+      {intakeReady ? <FlightHomeCard answers={user.intake?.answers || {}} /> : null}
 
       <p className="notice">
         O Rumo ajuda você a se organizar. A decisão cabe às autoridades. O plano não garante visto ou
@@ -367,6 +309,55 @@ export function DashboardPage() {
         Trocar o destino zera o plano de ação, o checklist pessoal e os documentos.
       </p>
     </div>
+  )
+}
+
+function FlightHomeCard({ answers }) {
+  const saved = answers?.ticket === 'sim' && Boolean(answers?.moveDate)
+  const [bought, setBought] = useState(saved ? 'sim' : 'nao')
+
+  useEffect(() => {
+    if (saved) setBought('sim')
+  }, [saved])
+
+  const title = saved ? 'Passagem comprada' : bought === 'sim' ? 'Data da ida' : 'Ainda não comprou a passagem'
+
+  return (
+    <section className="dash-flight-card" aria-label="Passagem aérea">
+      <div className="dash-flight-copy">
+        <p className="eyebrow">
+          <IconPlane />
+          Passagem
+        </p>
+        <h2>{title}</h2>
+        {saved ? <p>Ida em {dateLabel(answers.moveDate)}.</p> : null}
+      </div>
+      {saved ? (
+        <FlightDateForm moveDate={answers.moveDate} compact />
+      ) : (
+        <>
+          <div className="flight-ticket-choices" role="group" aria-label="Já comprou a passagem?">
+            <button
+              type="button"
+              className={bought === 'sim' ? 'flight-ticket-choice on' : 'flight-ticket-choice'}
+              aria-pressed={bought === 'sim'}
+              onClick={() => setBought('sim')}
+            >
+              Sim
+            </button>
+            <button
+              type="button"
+              className={bought === 'nao' ? 'flight-ticket-choice on' : 'flight-ticket-choice'}
+              aria-pressed={bought === 'nao'}
+              onClick={() => setBought('nao')}
+            >
+              Não
+            </button>
+          </div>
+          {bought === 'sim' ? <FlightDateForm moveDate="" compact /> : null}
+        </>
+      )}
+    </section>
   )
 }
 

@@ -1319,6 +1319,25 @@ dialog.dash-dialog::backdrop {
   text-decoration: underline;
 }
 
+.dash-next-row {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.dash-next-row .pet-home-card,
+.dash-next-row .dash-action-summary {
+  margin: 0;
+  height: 100%;
+  grid-template-rows: 1fr auto;
+}
+
+.dash-next-row .pet-home-card .btn,
+.dash-next-row .dash-action-summary .btn {
+  width: 100%;
+  justify-content: center;
+}
+
 .dash-action-summary {
   display: grid;
   gap: 16px;
@@ -1328,6 +1347,7 @@ dialog.dash-dialog::backdrop {
   background: var(--card);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
+  align-content: space-between;
 }
 
 .dash-action-summary-copy {
@@ -1341,11 +1361,20 @@ dialog.dash-dialog::backdrop {
 }
 
 .dash-action-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-family: var(--font-title);
   font-size: clamp(22px, 4vw, 28px);
   letter-spacing: -0.03em;
   line-height: 1.15;
+}
+
+.dash-action-summary h2 svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
 }
 
 .dash-action-summary-copy > p {
@@ -1405,6 +1434,10 @@ dialog.dash-dialog::backdrop {
 }
 
 .dash-help-cards {
+  margin: 0;
+}
+
+.dash-help-cards.help-carrossel {
   margin: 0;
 }
 
@@ -1917,6 +1950,21 @@ dialog.dash-dialog::backdrop {
   color: inherit;
   text-align: left;
   font: inherit;
+}
+
+.dash-step-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -1938,12 +1986,14 @@ dialog.dash-dialog::backdrop {
   place-items: center;
   width: 22px;
   height: 22px;
-  margin-top: 2px;
+  margin: 0;
+  padding: 0;
   border-radius: 999px;
   background: var(--surface);
   border: 1.5px solid var(--line);
   color: var(--ink);
   flex: none;
+  cursor: pointer;
 }
 
 .dash-step-mark svg {
@@ -2017,48 +2067,6 @@ dialog.dash-dialog::backdrop {
 .dash-step:hover .dash-step-go {
   border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
   background: color-mix(in srgb, var(--menta) 22%, var(--surface));
-}
-
-.dash-notes {
-  display: grid;
-  gap: 10px;
-  margin-bottom: 22px;
-  padding: 18px 18px 16px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.dash-notes h2 {
-  margin: 0;
-  font-size: 16px;
-}
-
-.dash-notes ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.dash-notes li {
-  position: relative;
-  padding-left: 14px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.dash-notes li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--menta);
 }
 
 .dash .notice {
@@ -2398,6 +2406,16 @@ dialog.dash-dialog::backdrop {
     align-items: end;
     column-gap: 20px;
   }
+
+  .dash-next-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .dash-next-row .dash-action-summary {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
 }
 
 @media (max-width: 719px) {
@@ -2630,7 +2648,7 @@ dialog.dash-dialog::backdrop {
 
 .reserva-ok {
   margin: 0;
-  color: var(--menta);
+  color: var(--ink);
   font-size: 13px;
 }
 

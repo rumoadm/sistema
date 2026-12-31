@@ -1,28 +1,29 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Flag } from '../../components/Flag'
 import { useSession } from '../../app/useSession.jsx'
 import {
   categoriasDisponiveis,
   compararProduto,
   formatDinheiro,
-  formatPercentual,
-  formatSalariosInteiros,
+  formatImposto,
+  formatPesoSalario,
   gravarPrefsPoderCompra,
   ordenarProdutos,
+  percentualImposto,
   perfilSugestao,
   poderCompraDados,
   rotuloAnoExemplo,
   salarioFonte,
   salariosNoPeriodo,
+  temImposto,
 } from '../../lib/poderCompra'
 import './poder-compra.css'
 
 const dados = poderCompraDados()
-const CARDS_NO_PAINEL = 4
 const FOTO_PROVISORIA = `${import.meta.env.BASE_URL}produtos/placeholder.svg`
 const ROTULO_CATEGORIA = {
   'Cuidados pessoais': 'Cuidados',
-  Tecnologia: 'Tech',
+  Tecnologia: 'Eletrônicos',
 }
 const PREFS_TECH = { mode: 'custom', categorias: ['Tecnologia'] }
 
@@ -43,60 +44,54 @@ export function PoderCompraPanel() {
     gravarPrefsPoderCompra(userId, next)
   }
 
-  function toggleCat(cat) {
-    const set = new Set(prefs.categorias)
-    if (set.has(cat)) set.delete(cat)
-    else set.add(cat)
-    const categorias = [...set]
-    savePrefs({ mode: categorias.length ? 'custom' : 'auto', categorias })
+  function escolherCat(cat) {
+    savePrefs({ mode: 'custom', categorias: [cat] })
   }
 
   const perfilOrdem = prefs.mode === 'auto' ? perfilAuto : 'T'
   const cats = categoriasDisponiveis()
-  const categoriasMarcadas = prefs.categorias.filter((cat) => cats.includes(cat))
-  const categoriasFiltro = categoriasMarcadas.length ? categoriasMarcadas : null
+  const categoriaAtiva = prefs.categorias.find((cat) => cats.includes(cat)) || cats[0] || null
+  const categoriasFiltro = categoriaAtiva ? [categoriaAtiva] : null
 
   const lista = useMemo(
     () => ordenarProdutos(dados.produtos, { perfil: perfilOrdem, categorias: categoriasFiltro }),
     [perfilOrdem, categoriasFiltro],
   )
 
-  const visiveis = categoriasFiltro ? lista : lista.slice(0, CARDS_NO_PAINEL)
+  const visiveis = lista
   const periodoOk = salariosNoPeriodo()
 
   return (
     <div className="pc-panel">
       <div className="pc-head">
         <div>
-          <p className="pc-kicker">Comparar Brasil e Portugal</p>
-          <h3 className="pc-title">Quanto do salário mínimo custa?</h3>
+          <h3 className="pc-title">Quanto pesa no bolso?</h3>
+          <p className="pc-sub">Compare o preço com o salário mínimo e veja quanto é imposto.</p>
         </div>
       </div>
 
       {!periodoOk ? <p className="pc-banner">{rotuloAnoExemplo()}</p> : null}
 
-      <div className="pc-cats" role="group" aria-label="Categorias">
+      <div className="pc-cats" role="radiogroup" aria-label="Categorias">
         {cats.map((cat) => (
           <label key={cat} className="pc-cat">
             <input
-              type="checkbox"
-              checked={prefs.categorias.includes(cat)}
-              aria-label={cat}
-              onChange={() => toggleCat(cat)}
+              type="radio"
+              name="pc-categoria"
+              checked={categoriaAtiva === cat}
+              aria-label={ROTULO_CATEGORIA[cat] || cat}
+              onChange={() => escolherCat(cat)}
             />
             <span aria-hidden="true">{ROTULO_CATEGORIA[cat] || cat}</span>
           </label>
         ))}
       </div>
 
-      {visiveis.length > 1 ? (
+      {visiveis.length ? (
         <ProductCarousel produtos={visiveis} />
-      ) : visiveis.length ? (
-        <ProductCompare cmp={compararProduto(visiveis[0])} compact />
       ) : (
         <p className="pc-empty">Nenhum produto nesta categoria.</p>
       )}
-
     </div>
   )
 }
@@ -107,6 +102,7 @@ function ProductCarousel({ produtos }) {
   const [noInicio, setNoInicio] = useState(true)
   const [noFim, setNoFim] = useState(false)
   const chave = produtos.map((produto) => produto.id).join('|')
+  const podeRolar = !(noInicio && noFim)
 
   function atualizar() {
     const trilho = trilhoRef.current
@@ -162,26 +158,33 @@ function ProductCarousel({ produtos }) {
     if (!trilho) return undefined
     trilho.scrollLeft = 0
     atualizar()
+    const quadro = window.requestAnimationFrame(atualizar)
     trilho.addEventListener('scroll', atualizar, { passive: true })
     window.addEventListener('resize', atualizar)
+    const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(atualizar) : null
+    observador?.observe(trilho)
     return () => {
+      window.cancelAnimationFrame(quadro)
       trilho.removeEventListener('scroll', atualizar)
       window.removeEventListener('resize', atualizar)
+      observador?.disconnect()
     }
   }, [chave])
 
   return (
     <div className="pc-carrossel">
-      <div className="pc-carrossel-linha">
-        <button
-          type="button"
-          className="pc-carrossel-seta"
-          aria-label="Produto anterior"
-          disabled={noInicio}
-          onClick={() => passo(-1)}
-        >
-          <SetaProduto dir="ant" />
-        </button>
+      <div className={podeRolar ? 'pc-carrossel-linha' : 'pc-carrossel-linha is-so'}>
+        {podeRolar ? (
+          <button
+            type="button"
+            className="pc-carrossel-seta"
+            aria-label="Produto anterior"
+            disabled={noInicio}
+            onClick={() => passo(-1)}
+          >
+            <SetaProduto dir="ant" />
+          </button>
+        ) : null}
         <div
           className="pc-carrossel-trilho"
           ref={trilhoRef}
@@ -206,28 +209,32 @@ function ProductCarousel({ produtos }) {
             </div>
           ))}
         </div>
-        <button
-          type="button"
-          className="pc-carrossel-seta"
-          aria-label="Próximo produto"
-          disabled={noFim}
-          onClick={() => passo(1)}
-        >
-          <SetaProduto dir="prox" />
-        </button>
-      </div>
-      <div className="pc-carrossel-pontos">
-        {produtos.map((produto, i) => (
+        {podeRolar ? (
           <button
-            key={produto.id}
             type="button"
-            className={i === indice ? 'is-ativo' : undefined}
-            aria-label={`Ir para ${produto.nome}`}
-            aria-current={i === indice ? 'true' : undefined}
-            onClick={() => irPara(i)}
-          />
-        ))}
+            className="pc-carrossel-seta"
+            aria-label="Próximo produto"
+            disabled={noFim}
+            onClick={() => passo(1)}
+          >
+            <SetaProduto dir="prox" />
+          </button>
+        ) : null}
       </div>
+      {podeRolar ? (
+        <div className="pc-carrossel-pontos">
+          {produtos.map((produto, i) => (
+            <button
+              key={produto.id}
+              type="button"
+              className={i === indice ? 'is-ativo' : undefined}
+              aria-label={`Ir para ${produto.nome}`}
+              aria-current={i === indice ? 'true' : undefined}
+              onClick={() => irPara(i)}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -246,8 +253,6 @@ function SetaProduto({ dir }) {
 
 function ProductCompare({ cmp, compact = false }) {
   const { produto, estado } = cmp
-  const [aba, setAba] = useState('salario')
-  const tabId = useId()
 
   if (estado === 'atualizando' || estado === 'salario') {
     return (
@@ -267,44 +272,23 @@ function ProductCompare({ cmp, compact = false }) {
     )
   }
 
-  const { precoBR, precoPT, pctBR, pctPT, escala, salBR, salPT } = cmp
-  const acima = escala > 100
+  const { precoBR, precoPT, pctBR, pctPT, salBR, salPT } = cmp
+  const maior = Math.max(pctBR, pctPT)
+  const mostraImposto = temImposto(produto)
 
   return (
     <article className={`pc-card ${compact ? 'is-compact' : ''}`}>
       <ProductHead produto={produto} />
 
-      <div className="pc-tabs" role="tablist" aria-label={`Comparar ${produto.nome}`}>
-        <button
-          type="button"
-          role="tab"
-          id={`${tabId}-salario`}
-          aria-controls={`${tabId}-painel-salario`}
-          aria-selected={aba === 'salario'}
-          onClick={() => setAba('salario')}
-        >
-          Salário mínimo
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id={`${tabId}-imposto`}
-          aria-controls={`${tabId}-painel-imposto`}
-          aria-selected={aba === 'imposto'}
-          onClick={() => setAba('imposto')}
-        >
-          Imposto
-        </button>
-      </div>
-
-      {aba === 'salario' ? (
-        <div role="tabpanel" id={`${tabId}-painel-salario`} aria-labelledby={`${tabId}-salario`}>
+      <div className="pc-corpo">
+        <section className="pc-bloco" aria-label="Peso no salário mínimo">
+          <h5 className="pc-bloco-titulo">Peso no salário mínimo</h5>
           <CountryRow
             code="BR"
             label="Brasil"
             money={formatDinheiro(precoBR.centavos, 'BR')}
-            pct={formatPercentual(pctBR)}
-            width={(pctBR / escala) * 100}
+            peso={formatPesoSalario(pctBR)}
+            width={maior > 0 ? (pctBR / maior) * 100 : 0}
             oferta={precoBR.oferta}
             condicao={precoBR.condicao}
             barClass="is-br"
@@ -313,105 +297,74 @@ function ProductCompare({ cmp, compact = false }) {
             code="PT"
             label="Portugal"
             money={formatDinheiro(precoPT.centavos, 'PT')}
-            pct={formatPercentual(pctPT)}
-            width={(pctPT / escala) * 100}
+            peso={formatPesoSalario(pctPT)}
+            width={maior > 0 ? (pctPT / maior) * 100 : 0}
             oferta={precoPT.oferta}
             condicao={precoPT.condicao}
             barClass="is-pt"
           />
+        </section>
 
-          <p className="pc-info">
-            {acima ? (
-              <>
-                Esse valor corresponde a {formatSalariosInteiros(pctBR)} salários mínimos brutos
-                inteiros no Brasil e {formatSalariosInteiros(pctPT)} em Portugal, antes de pagar
-                moradia, alimentação e outras contas.
-              </>
-            ) : (
-              <>
-                De cada 100 partes do salário mínimo bruto, essa compra usa {formatPartes(pctBR)} no
-                Brasil e {formatPartes(pctPT)} em Portugal.
-              </>
-            )}
-          </p>
+        {mostraImposto ? (
+          <section className="pc-bloco" aria-label="Imposto no preço">
+            <h5 className="pc-bloco-titulo">Imposto no preço</h5>
+            <TaxRow code="BR" label="Brasil" produto={produto} />
+            <TaxRow code="PT" label="Portugal" produto={produto} />
+          </section>
+        ) : null}
+      </div>
 
-          {escala > 100 ? (
-            <p className="pc-scale" aria-hidden="true">
-              Escala até {formatPercentual(escala)}
-            </p>
-          ) : null}
-
-          <details className="pc-details">
-            <summary>Como calculamos?</summary>
-            <p>
-              Dividimos o preço pelo salário mínimo bruto do próprio país e multiplicamos por 100.
-              Sem converter moeda, frete, parcelamento ou pagamentos extras. Em Portugal, a referência
-              é o continente.
-            </p>
-            <p>
-              Salário Brasil: {formatDinheiro(salBR, 'BR')} ·{' '}
-              <a href={dados.salarios.BR.fonte} target="_blank" rel="noopener noreferrer">
-                fonte
-              </a>
-              <br />
-              Salário Portugal: {formatDinheiro(salPT, 'PT')} ·{' '}
-              <a href={salarioFonte('PT') || dados.salarios.PT.fonte} target="_blank" rel="noopener noreferrer">
-                fonte
-              </a>
-            </p>
-            <p>
-              {produto.nome} · {produto.versao}
-              <br />
-              Brasil:{' '}
-              <a href={produto.fontes.BR} target="_blank" rel="noopener noreferrer">
-                {produto.fontesLabel?.BR || 'loja'}
-              </a>{' '}
-              · {formatDinheiro(produto.precoCentavos.BR, 'BR')}
-              <br />
-              Portugal:{' '}
-              <a href={produto.fontes.PT} target="_blank" rel="noopener noreferrer">
-                {produto.fontesLabel?.PT || 'loja'}
-              </a>{' '}
-              · {formatDinheiro(produto.precoCentavos.PT, 'PT')}
-              <br />
-              Consulta: {formatData(produto.atualizadoEm)}
-            </p>
-          </details>
-        </div>
-      ) : (
-        <TaxPanel produto={produto} tabId={tabId} />
-      )}
-    </article>
-  )
-}
-
-function TaxPanel({ produto, tabId }) {
-  return (
-    <div role="tabpanel" id={`${tabId}-painel-imposto`} aria-labelledby={`${tabId}-imposto`}>
-      <p className="pc-tax-lead">
-        Quanto do preço deste produto é imposto em cada país.
-      </p>
-      <TaxRow code="BR" label="Brasil" produto={produto} />
-      <TaxRow code="PT" label="Portugal" produto={produto} />
       <details className="pc-details">
-        <summary>Fontes e data</summary>
+        <summary>Fontes e cálculo</summary>
         <p>
-          Estimativas de dezembro de 2026. Brasil: Impostômetro (taxa de importados para perfumes,
-          tênis e iPhone) e Petrobras para a gasolina em São Paulo.
-          Portugal: IVA de 23%, que equivale a 18,7% do preço final; na gasolina, inclui os outros
-          impostos. As metodologias são diferentes.
+          Dividimos o preço pelo salário mínimo bruto do próprio país. Sem converter moeda, frete,
+          parcelamento ou pagamentos extras. Em Portugal, a referência é o continente.
         </p>
+        <p>
+          Salário Brasil: {formatDinheiro(salBR, 'BR')} ·{' '}
+          <a href={dados.salarios.BR.fonte} target="_blank" rel="noopener noreferrer">
+            fonte
+          </a>
+          <br />
+          Salário Portugal: {formatDinheiro(salPT, 'PT')} ·{' '}
+          <a href={salarioFonte('PT') || dados.salarios.PT.fonte} target="_blank" rel="noopener noreferrer">
+            fonte
+          </a>
+        </p>
+        <p>
+          {produto.nome} · {produto.versao}
+          <br />
+          Brasil:{' '}
+          <a href={produto.fontes.BR} target="_blank" rel="noopener noreferrer">
+            {produto.fontesLabel?.BR || 'loja'}
+          </a>{' '}
+          · {formatDinheiro(produto.precoCentavos.BR, 'BR')}
+          <br />
+          Portugal:{' '}
+          <a href={produto.fontes.PT} target="_blank" rel="noopener noreferrer">
+            {produto.fontesLabel?.PT || 'loja'}
+          </a>{' '}
+          · {formatDinheiro(produto.precoCentavos.PT, 'PT')}
+          <br />
+          Consulta: {formatData(produto.atualizadoEm)}
+        </p>
+        {mostraImposto ? (
+          <p>
+            Estimativas de dezembro de 2026. Brasil: Impostômetro (taxa de importados para perfumes,
+            tênis e iPhone) e Petrobras para a gasolina em São Paulo. Portugal: IVA de 23%, que
+            equivale a 18,7% do preço final; na gasolina, inclui os outros impostos. As metodologias
+            são diferentes.
+          </p>
+        ) : null}
+        {mostraImposto && dados.notaImpostos ? <p>{dados.notaImpostos}</p> : null}
       </details>
-    </div>
+    </article>
   )
 }
 
 function TaxRow({ code, label, produto }) {
   const pct = percentualImposto(produto, code)
-  const semDado = pct == null
-  const texto = semDado
-    ? 'Sem dado'
-    : `${produto.impostoAte?.[code] ? 'até ' : ''}${formatPercentual(pct)}`
+  const texto = formatImposto(produto, code)
 
   return (
     <div className="pc-row">
@@ -422,14 +375,12 @@ function TaxRow({ code, label, produto }) {
         </span>
         <strong className="pc-pct">{texto}</strong>
       </div>
-      {semDado ? null : (
-        <div className="pc-track" role="img" aria-label={`${label}: ${texto} do preço`}>
-          <div
-            className={`pc-bar ${code === 'PT' ? 'is-pt' : 'is-br'}`}
-            style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-          />
-        </div>
-      )}
+      <div className="pc-track" role="img" aria-label={`${label}: ${texto} do preço`}>
+        <div
+          className={`pc-bar ${code === 'PT' ? 'is-pt' : 'is-br'}`}
+          style={{ width: `${larguraBarra(pct)}%` }}
+        />
+      </div>
     </div>
   )
 }
@@ -441,9 +392,8 @@ function ProductHead({ produto }) {
 
   return (
     <div className="pc-card-top">
-      <img className="pc-photo" src={foto} alt={produto.nome} />
+      <img className="pc-photo" src={foto} alt="" />
       <div>
-        <span className="pc-cat-tag">{produto.categoria}</span>
         <h4 className="pc-product">{produto.nome}</h4>
         <p className="pc-version">{produto.versao}</p>
       </div>
@@ -451,8 +401,8 @@ function ProductHead({ produto }) {
   )
 }
 
-function CountryRow({ code, label, money, pct, width, oferta, condicao, barClass }) {
-  const accessible = `${label}: ${money}, ${pct} do salário mínimo${oferta ? `, oferta${condicao ? ` (${condicao})` : ''}` : ''}`
+function CountryRow({ code, label, money, peso, width, oferta, condicao, barClass }) {
+  const accessible = `${label}: ${money}, ${peso}${oferta ? `, oferta${condicao ? ` (${condicao})` : ''}` : ''}`
 
   return (
     <div className="pc-row">
@@ -464,24 +414,20 @@ function CountryRow({ code, label, money, pct, width, oferta, condicao, barClass
         </span>
         <span className="pc-nums">
           <span>{money}</span>
-          <span className="pc-pct-wrap">
-            <strong className="pc-pct">{pct}</strong>
-            <span className="pc-pct-note">do salário mínimo</span>
-          </span>
+          <strong className="pc-pct">{peso}</strong>
         </span>
       </div>
       <div className="pc-track" role="img" aria-label={accessible}>
-        <div className={`pc-bar ${barClass}`} style={{ width: `${Math.min(100, Math.max(0, width))}%` }} />
+        <div className={`pc-bar ${barClass}`} style={{ width: `${larguraBarra(width)}%` }} />
       </div>
     </div>
   )
 }
 
-function percentualImposto(produto, pais) {
-  const raw = produto?.impostoPct?.[pais]
-  if (raw == null || raw === '') return null
-  const n = Number(raw)
-  return Number.isFinite(n) && n >= 0 ? n : null
+function larguraBarra(valor) {
+  const n = Number(valor)
+  if (!Number.isFinite(n) || n <= 0) return 0
+  return Math.min(100, Math.max(n, 3))
 }
 
 function formatData(iso) {
@@ -489,13 +435,4 @@ function formatData(iso) {
   const [y, m, d] = String(iso).slice(0, 10).split('-')
   if (!y || !m || !d) return iso
   return `${d}/${m}/${y}`
-}
-
-function formatPartes(pct) {
-  if (pct == null || !Number.isFinite(pct) || pct <= 0) return 'menos de 0,01'
-  if (pct < 0.01) return 'menos de 0,01'
-  if (pct < 0.1) {
-    return pct.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  }
-  return pct.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }

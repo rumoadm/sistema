@@ -1,0 +1,218 @@
+.reserva-montagem,
+.reserva-destaque,
+.reserva-cobertura,
+.reserva-historico,
+.reserva-saidas {
+  display: grid;
+  gap: 12px;
+}
+
+.reserva-montagem h2,
+.reserva-cobertura h2,
+.reserva-historico h2,
+.reserva-dialogo h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.reserva-passo-campos,
+.reserva-custos {
+  display: grid;
+  gap: 12px;
+}
+
+.reserva-passo-campos label,
+.reserva-custos label,
+.reserva-dialogo label,
+.reserva-cotacao {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reserva-custos label span,
+.reserva-cotacao small {
+  font-weight: 500;
+}
+
+.reserva-passo-campos input,
+.reserva-custos input,
+.reserva-dialogo input,
+.reserva-dialogo select,
+.reserva-cotacao input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.reserva-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reserva-opcao {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reserva-opcao.on {
+  border-color: var(--accent);
+}
+
+.reserva-passo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.reserva-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reserva-aviso,
+.reserva-saidas {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.reserva-saidas p,
+.reserva-frase,
+.reserva-muted,
+.reserva-saiba p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.reserva-saidas a,
+.reserva-saiba a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.reserva-ja-tem {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(28px, 5vw, 40px);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.reserva-euro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.reserva-cobertura ul,
+.reserva-historico ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reserva-cobertura li,
+.reserva-historico li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.reserva-historico li {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.reserva-cobertura li.is-coberto span:first-child {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.reserva-cotacao {
+  max-width: 280px;
+}
+
+.reserva-saiba {
+  color: var(--muted);
+}
+
+.reserva-saiba summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.reserva-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  align-items: end;
+  padding: 16px;
+  background: color-mix(in srgb, var(--atlantico) 46%, transparent);
+}
+
+.reserva-dialogo {
+  display: grid;
+  gap: 12px;
+  width: min(460px, 100%);
+  margin: 0 auto;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-lift);
+}
+
+.reserva-ok {
+  color: var(--ink);
+}
+
+@media (min-width: 800px) {
+  .reserva-fundo {
+    align-items: center;
+  }
+}
+
+@media (max-width: 799px) {
+  .reserva-historico li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

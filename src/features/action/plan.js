@@ -122,17 +122,6 @@ function personalSteps(country, answers) {
       title: 'Em qual cidade e estado você mora?',
       hint: 'A cidade indica o posto do passaporte, o consulado do seu estado e, mais para frente, a rota de voo.',
     },
-    {
-      id: 'name',
-      kind: 'text',
-      field: 'name',
-      title: 'Qual é o seu nome completo?',
-      hint:
-        answers.passport === 'nao'
-          ? 'Está igual no seu documento de identidade? O plano confere esse nome em todos os papéis.'
-          : 'Está igual no passaporte? O plano confere esse nome em todos os papéis.',
-      label: 'Nome completo',
-    },
     choice('civil', 'Qual é o seu estado civil?', 'A resposta escolhe a certidão que entra no plano.', [
       { id: 'solteiro', label: 'Solteiro(a)' },
       { id: 'casado', label: 'Casado(a)' },
@@ -826,7 +815,7 @@ export function buildPlan(country, answers, now, options = {}) {
   const place = placeOf(answers)
   const portugal = country.code === 'PT'
   const finance = options.finance || null
-  const name = String(answers.name || '').trim()
+  const name = String(answers.name || options.name || '').trim()
   const age = ageAt(answers.birth, now)
   const oldName = answers.nameDoc === 'antigo' || answers.nameChange === 'sim-antigo'
   const cert = certLabel[answers.civil] || 'Certidão'
@@ -846,7 +835,7 @@ export function buildPlan(country, answers, now, options = {}) {
     id: 'nome',
     title: 'Comparar meu nome nos documentos',
     detail: name
-      ? `Seu nome completo é o nome junto com todos os sobrenomes. Vamos conferir se os documentos mostram o mesmo nome que você informou ao Rumo, ${name}, ou se existe uma explicação para a diferença.`
+      ? `Seu nome completo é o nome junto com todos os sobrenomes. Vamos conferir se os documentos mostram o mesmo nome da sua conta, ${name}, ou se existe uma explicação para a diferença.`
       : 'Seu nome completo é o nome junto com todos os sobrenomes. Vamos conferir se os documentos mostram o mesmo nome ou se existe uma explicação para a diferença.',
     done: !oldName && has(answers, 'certidao') && answers.passport === 'valido',
   })
@@ -1590,7 +1579,7 @@ export function stepHelp(step, answers = {}, country = null, context = {}) {
   const finance = context.finance || null
   const place = placeOf(answers)
   const cert = certLabel[answers.civil] || 'certidão recente'
-  const name = String(answers.name || '').trim() || 'o seu nome'
+  const name = String(answers.name || context.name || '').trim()
   const state = stateName[answers.state] || 'seu estado'
   const countryName = country?.name || 'o destino'
   const oldName = answers.nameDoc === 'antigo' || answers.nameChange === 'sim-antigo'
@@ -1684,7 +1673,7 @@ export function stepHelp(step, answers = {}, country = null, context = {}) {
           'Emissão é o dia em que ele foi feito. Validade indica até quando ele vale.',
         ],
         whyHere: oldName
-          ? `Você vai precisar dele para se identificar na viagem. No seu caso, o passaporte precisa sair já no nome atual (${name}). Sem isso, tradução, apostila e visto ficam para depois. O passaporte sozinho não dá permissão para morar ou trabalhar em Portugal.`
+          ? `Você vai precisar dele para se identificar na viagem. No seu caso, o passaporte precisa sair já no nome atual${name ? ` (${name})` : ''}. Sem isso, tradução, apostila e visto ficam para depois. O passaporte sozinho não dá permissão para morar ou trabalhar em Portugal.`
           : 'Você vai precisar dele para se identificar na viagem. O passaporte sozinho não dá permissão para morar ou trabalhar em Portugal.',
         example:
           'Primeiro, confira a lista de documentos. Depois preencha o pedido na internet e guarde o protocolo, que é o número para encontrar seu pedido outra vez. Pague a taxa, escolha onde e quando será atendido (agendar significa escolher dia e horário), leve os originais e volte ao posto para buscar o passaporte.',
@@ -1824,11 +1813,7 @@ export function stepHelp(step, answers = {}, country = null, context = {}) {
         { id: 'registro', label: 'Não sei onde fui registrado', faqId: 'nao-encontrei' },
       ],
       linkKind: 'Serviço do governo',
-      doneChoices: [
-        { id: 'lista-nao-pede', label: 'A lista não pede certidão no meu caso', completes: true },
-        { id: 'tenho', label: 'Tenho a certidão que a lista pede', completes: true },
-        { id: 'ajuda', label: 'Ainda preciso de ajuda', completes: false },
-      ],
+      doneChoices: [],
       faqs: [
         {
           id: 'reconheco',
@@ -1866,7 +1851,7 @@ export function stepHelp(step, answers = {}, country = null, context = {}) {
           id: 'terminei',
           title: 'Quando termino?',
           paragraphs: [
-            'Escolha uma das respostas abaixo. As duas primeiras concluem a conferência. “Ainda preciso de ajuda” mantém a tarefa aberta.',
+            'Quando terminar a conferência, marque a tarefa como concluída.',
           ],
         },
       ],
@@ -1880,14 +1865,7 @@ export function stepHelp(step, answers = {}, country = null, context = {}) {
         'Uma diferença de sobrenome ou data de nascimento precisa ser resolvida antes do pedido de passaporte. Isso evita refazer tradução, apostila ou atendimento.',
       example:
         'Se em um documento está “Souza” e no outro “Sousa”, descubra se houve erro de escrita. Se você ganhou um sobrenome ao se casar, veja se a certidão mostra essa mudança.',
-      primaryAction: name
-        ? {
-            label: 'Corrigir meu nome no Rumo',
-            // Ajustar respostas no fluxo do país; campo nome é o passo `name` do formulário.
-            url: country?.code ? `/paises/${country.code}?editar=1&campo=nome` : '/plano',
-            internal: true,
-          }
-        : null,
+      primaryAction: null,
       doneChoices: [
         { id: 'conferem', label: 'Meus dados conferem', completes: true },
         { id: 'mudou', label: 'Meu nome mudou', completes: false },
@@ -1900,7 +1878,7 @@ export function stepHelp(step, answers = {}, country = null, context = {}) {
           paragraphs: [
             'Pegue a carteira de identidade. Pode ser a que você conhece como RG. Procure o campo “Nome”.',
             name
-              ? `Compare com o nome que você informou ao Rumo, ${name}. Se o erro estiver aqui no aplicativo, toque em “Corrigir meu nome no Rumo”.`
+              ? `Compare com o nome da sua conta, ${name}.`
               : 'Compare o nome escrito no documento com o nome que você usa no dia a dia.',
             'Se tiver a certidão ou o passaporte, leia também o nome nesses documentos. Compare uma palavra por vez. Depois confira o dia, o mês e o ano de nascimento.',
           ],

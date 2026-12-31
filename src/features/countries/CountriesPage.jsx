@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useMatch, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { Flag } from '../../components/Flag'
@@ -299,15 +299,40 @@ function ChooseCountryButton({ country, className = 'btn' }) {
   )
 }
 
+function segurarCard(alvo, topo) {
+  const ajustar = () => {
+    if (!alvo?.isConnected) return
+    const delta = alvo.getBoundingClientRect().top - topo
+    if (Math.abs(delta) > 1) window.scrollBy(0, delta)
+  }
+  ajustar()
+  const inicio = performance.now()
+  let quadro = 0
+  const passo = (agora) => {
+    ajustar()
+    if (agora - inicio < 360) quadro = window.requestAnimationFrame(passo)
+  }
+  quadro = window.requestAnimationFrame(passo)
+  return () => window.cancelAnimationFrame(quadro)
+}
+
 function CountryPortrait({ country }) {
   const user = useSession()
   const { portrait } = country
   const [openId, setOpenId] = useState(null)
   const [popupId, setPopupId] = useState(null)
+  const [mapaAberto, setMapaAberto] = useState(true)
+  const ancora = useRef(null)
   const popup = portrait.sections.find((item) => item.id === popupId) || null
   const isPt = country.code === 'PT'
   const cityId = user?.plan?.destinationCityId || ''
   const moveDate = user?.intake?.answers?.moveDate || user?.plan?.answers?.moveDate || ''
+
+  useLayoutEffect(() => {
+    const atual = ancora.current
+    if (!atual) return undefined
+    return segurarCard(atual.alvo, atual.topo)
+  }, [openId, popupId, mapaAberto])
 
   return (
     <div className="page countries">
@@ -341,18 +366,15 @@ function CountryPortrait({ country }) {
             return (
               <Fragment key={item.id}>
                 {showMapBefore ? (
-                  <section className="country-map-block country-map-block--inline" aria-label={`Onde fica ${country.name}`}>
-                    <h2>Onde fica {country.name}</h2>
-                    <p className="city-plan-note">
-                      O marcador mostra a posição do país. Use o link para abrir o mapa completo.
-                    </p>
-                    <DestinationMap
-                      countryCode={country.code}
-                      variant="world"
-                      title={`${country.name} no mapa`}
-                      className="is-world"
-                    />
-                  </section>
+                  <MapCard
+                    country={country}
+                    open={mapaAberto}
+                    onToggle={(event) => {
+                      const alvo = event.currentTarget
+                      ancora.current = { alvo, topo: alvo.getBoundingClientRect().top }
+                      setMapaAberto((atual) => !atual)
+                    }}
+                  />
                 ) : null}
                 <FactCard
                   item={item}
@@ -364,7 +386,9 @@ function CountryPortrait({ country }) {
                   moveDate={moveDate}
                   onToggle={
                     hasDetail(item)
-                      ? () => {
+                      ? (event) => {
+                          const alvo = event.currentTarget
+                          ancora.current = { alvo, topo: alvo.getBoundingClientRect().top }
                           if (asPopup) setPopupId(item.id)
                           else setOpenId(item.id === openId ? null : item.id)
                         }
@@ -377,7 +401,17 @@ function CountryPortrait({ country }) {
         </div>
       </section>
       {popup ? (
-        <FactDialog key={popup.id} title={popup.title} onClose={() => setPopupId(null)}>
+        <FactDialog
+          key={popup.id}
+          title={popup.title}
+          onClose={() => {
+            const alvo = ancora.current?.alvo
+            if (alvo?.isConnected) {
+              ancora.current = { alvo, topo: alvo.getBoundingClientRect().top }
+            }
+            setPopupId(null)
+          }}
+        >
           <FactExtra item={popup} place={null} />
         </FactDialog>
       ) : null}
@@ -394,6 +428,60 @@ function CountryPortrait({ country }) {
   )
 }
 
+function MapCard({ country, open, onToggle }) {
+  const panelId = useId()
+  const [expanded, setExpanded] = useState(open)
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setExpanded(false)
+      return undefined
+    }
+    const frame = window.requestAnimationFrame(() => setExpanded(true))
+    return () => window.cancelAnimationFrame(frame)
+  }, [open])
+
+  return (
+    <article className={open ? 'fact-card fact-card-map on' : 'fact-card fact-card-map'}>
+      <button
+        type="button"
+        className="fact-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={onToggle}
+      >
+        <span className="fact-title">
+          <TopicIcon id="mapa" />
+          <span>Onde fica {country.name}</span>
+        </span>
+        <span className="chev" aria-hidden="true">
+          <svg viewBox="0 0 12 12" width="16" height="16">
+            <path
+              d="M2.5 4.5 6 8l3.5-3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+        {open ? null : <span className="fact-hint">Ver detalhes</span>}
+      </button>
+      <div className={expanded ? 'fact-reveal is-open' : 'fact-reveal'} id={panelId}>
+        <div className="fact-reveal-inner">
+          <DestinationMap
+            countryCode={country.code}
+            variant="world"
+            title={`${country.name} no mapa`}
+            className="is-world"
+          />
+        </div>
+      </div>
+    </article>
+  )
+}
+
 function FactCard({
   item,
   place,
@@ -407,6 +495,29 @@ function FactCard({
   const panelId = useId()
   const [now, setNow] = useState(() => new Date())
   const [financeHidden, setFinanceHidden] = useState(readFinanceHidden)
+  const [shown, setShown] = useState(Boolean(open))
+  const [expanded, setExpanded] = useState(Boolean(open))
+
+  useLayoutEffect(() => {
+    if (popup || !open) return undefined
+    setShown(true)
+    setExpanded(false)
+    return undefined
+  }, [open, popup])
+
+  useEffect(() => {
+    if (popup || !open || !shown) return undefined
+    const frame = window.requestAnimationFrame(() => setExpanded(true))
+    return () => window.cancelAnimationFrame(frame)
+  }, [open, popup, shown])
+
+  useEffect(() => {
+    if (popup || open) return undefined
+    setExpanded(false)
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => setShown(false), reduce ? 0 : 280)
+    return () => window.clearTimeout(timer)
+  }, [open, popup])
 
   useEffect(() => subscribeFinanceHidden(setFinanceHidden), [])
 
@@ -470,7 +581,7 @@ function FactCard({
           type="button"
           className="fact-toggle"
           aria-expanded={popup ? undefined : Boolean(open)}
-          aria-controls={!popup && open ? panelId : undefined}
+          aria-controls={!popup && shown ? panelId : undefined}
           aria-haspopup={popup ? 'dialog' : undefined}
           onClick={onToggle}
         >
@@ -480,9 +591,13 @@ function FactCard({
         <div className="fact-toggle">{summary}</div>
       )}
       {!quiet && item.prices ? <PriceCompare kicker={item.kicker} prices={item.prices} /> : null}
-      {!popup && open ? (
-        <div className="fact-extra" id={panelId}>
-          <FactExtra item={item} place={place} />
+      {!popup && shown ? (
+        <div className={expanded ? 'fact-reveal is-open' : 'fact-reveal'}>
+          <div className="fact-reveal-inner">
+            <div className="fact-extra" id={panelId}>
+              <FactExtra item={item} place={place} />
+            </div>
+          </div>
         </div>
       ) : null}
     </article>
@@ -794,6 +909,14 @@ function TopicIcon({ id }) {
           d="M11 16.5a4.2 4.2 0 1 1 1.2-8.2 5.2 5.2 0 0 1 9.1 2.2 3.6 3.6 0 0 1-.3 7H11z"
           strokeLinejoin="round"
         />
+      </svg>
+    )
+  }
+  if (id === 'mapa') {
+    return (
+      <svg {...common}>
+        <path d="M9 5.5 4 7.5v11l5-2 6 2 5-2v-11l-5 2-6-2z" strokeLinejoin="round" />
+        <path d="M9 5.5v11M15 7.5v11" strokeLinecap="round" />
       </svg>
     )
   }

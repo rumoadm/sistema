@@ -166,10 +166,23 @@
   margin-top: -2px;
 }
 
+.pais-info-card.has-pares {
+  gap: 12px;
+  padding: 16px;
+}
+
 .pais-info-pares {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+.pais-info-card.has-pares .pais-info-pares {
+  gap: 16px;
+}
+
+.pais-info-card.has-pares .pais-info-pares strong {
+  font-size: 22px;
 }
 
 .pais-info-pares > div {
@@ -239,6 +252,10 @@
   height: 100%;
 }
 
+.pais-carrossel-item.has-pares {
+  flex-basis: calc(100% - 28px);
+}
+
 .pais-carrossel-seta {
   display: none;
   place-items: center;
@@ -294,6 +311,7 @@
   .pais-carrossel-item {
     flex-basis: calc((100% - 20px) / 2.22);
   }
+
 }
 
 @media (min-width: 801px) {
@@ -313,6 +331,7 @@
   .pais-carrossel-item {
     flex-basis: calc((100% - 30px) / 3.28);
   }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

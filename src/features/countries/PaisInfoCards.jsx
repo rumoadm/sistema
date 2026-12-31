@@ -171,7 +171,10 @@ function PaisCarrossel({ cards, acoes = {}, rotulo = 'Curiosidades' }) {
           }}
         >
           {cards.map((card) => (
-            <div className="pais-carrossel-item" key={card.id}>
+            <div
+              className={card.pares?.length ? 'pais-carrossel-item has-pares' : 'pais-carrossel-item'}
+              key={card.id}
+            >
               <PaisInfoCard card={card} acoes={acoes[card.id]} />
             </div>
           ))}
@@ -216,7 +219,15 @@ function SetaCarrossel({ dir }) {
 
 export function PaisInfoCard({ card, destaque = false, acoes = null }) {
   return (
-    <article className={destaque ? 'pais-info-card is-destaque' : 'pais-info-card'}>
+    <article
+      className={[
+        'pais-info-card',
+        destaque ? 'is-destaque' : '',
+        card.pares?.length ? 'has-pares' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <p className="pais-info-titulo">
         <PaisInfoIcon id={card.icone || card.id} />
         <span>{card.titulo}</span>

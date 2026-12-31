@@ -31,7 +31,7 @@ const baseLinks = [
   { to: '/ajuda', label: 'Ajuda', icon: IconCompass },
   { to: '/paises', label: 'Destino', icon: IconFlag },
   { to: '/trabalho', label: 'Trabalho', icon: IconBriefcase },
-  { to: '/checklist', label: 'Minha lista', icon: IconCheck },
+  { to: '/checklist', label: 'Meu quadro', icon: IconCheck },
   { to: '/documentos', label: 'Documentos', icon: IconFile },
 ]
 
@@ -45,7 +45,7 @@ const tabLinks = [
 const moreLinks = [
   { to: '/ajuda', label: 'Ajuda', icon: IconCompass },
   { to: '/trabalho', label: 'Trabalho', icon: IconBriefcase },
-  { to: '/checklist', label: 'Minha lista', icon: IconCheck },
+  { to: '/checklist', label: 'Meu quadro', icon: IconCheck },
   { to: '/documentos', label: 'Documentos', icon: IconFile },
 ]
 

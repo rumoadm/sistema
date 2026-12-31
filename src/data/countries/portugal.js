@@ -443,12 +443,6 @@ export const portugal = {
                   apoio: 'e "bica" é um café expresso',
                 },
                 {
-                  id: 'renda',
-                  titulo: 'Aluguel',
-                  valor: '"Renda"',
-                  apoio: 'é assim que aparece nos anúncios',
-                },
-                {
                   id: 'ferias',
                   titulo: 'Férias e salário',
                   valor: '22 dias úteis',
@@ -492,7 +486,6 @@ export const portugal = {
               url: 'https://www.visitportugal.com/pt-pt/sobre-portugal/info-util',
             },
             { label: 'visitportugal.com', url: 'https://www.visitportugal.com/pt-pt/node/195722' },
-            { label: 'gov.pt', url: 'https://www.gov.pt/guias/arrendar-e-comprar-casa' },
             {
               label: 'Guinness',
               url: 'https://www.guinnessworldrecords.com/world-records/542139-largest-wave-surfed-unlimited-female',

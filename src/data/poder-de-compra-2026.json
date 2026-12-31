@@ -1,6 +1,7 @@
 {
   "atualizadoEm": "2026-12-18",
   "validadeSalarios": "2026-12-31",
+  "notaImpostos": "AirPods: numerando.com.br, com base na tabela do IBPT. Jogos digitais: Tax Group. São estimativas da categoria, com métodos diferentes. Valores de dezembro de 2026, antes das mudanças de imposto no Brasil em 2027.",
   "salarios": {
     "BR": {
       "centavos": 162100,
@@ -125,8 +126,11 @@
       },
       "atualizadoEm": "2026-12-18",
       "impostoPct": {
-        "BR": null,
+        "BR": 28,
         "PT": 18.7
+      },
+      "impostoEstimativa": {
+        "BR": true
       }
     },
     {
@@ -197,8 +201,11 @@
       },
       "atualizadoEm": "2026-12-18",
       "impostoPct": {
-        "BR": null,
+        "BR": 40,
         "PT": 18.7
+      },
+      "impostoEstimativa": {
+        "BR": true
       }
     },
     {
@@ -223,8 +230,11 @@
       },
       "atualizadoEm": "2026-12-18",
       "impostoPct": {
-        "BR": null,
+        "BR": 28,
         "PT": 18.7
+      },
+      "impostoEstimativa": {
+        "BR": true
       }
     },
     {

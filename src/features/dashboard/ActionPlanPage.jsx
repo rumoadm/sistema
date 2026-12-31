@@ -42,7 +42,7 @@ function stampNow() {
   return new Date()
 }
 
-function StepList({ items, nextId, highlightId, stageTitleById, onOpen, openId, helpPanel }) {
+function StepList({ items, nextId, highlightId, stageTitleById, onOpen, onToggle, openId, helpPanel }) {
   if (!items?.length) return <p className="dash-bucket-empty">Nenhuma tarefa nesta área.</p>
   return (
     <ol className="dash-steps">
@@ -50,8 +50,7 @@ function StepList({ items, nextId, highlightId, stageTitleById, onOpen, openId, 
         const isNext = !item.done && (item.id === nextId || (highlightId && item.id === highlightId))
         return (
           <li key={item.id}>
-            <button
-              type="button"
+            <div
               className={[
                 'dash-step',
                 'is-compact',
@@ -61,18 +60,16 @@ function StepList({ items, nextId, highlightId, stageTitleById, onOpen, openId, 
               ]
                 .filter(Boolean)
                 .join(' ')}
-              aria-expanded={item.id === 'pet' ? undefined : openId === item.id}
-              onClick={() =>
-                onOpen({
-                  step: item,
-                  stageId: item.stageId,
-                  stageTitle: stageTitleById[item.stageId] || '',
-                })
-              }
             >
-              <span className="dash-step-mark" aria-hidden="true">
+              <button
+                type="button"
+                className="dash-step-mark"
+                aria-pressed={item.done}
+                aria-label={item.done ? `Desmarcar ${item.title}` : `Marcar ${item.title} como concluída`}
+                onClick={() => onToggle?.(item)}
+              >
                 {item.done ? (
-                  <svg viewBox="0 0 12 12" width="12" height="12">
+                  <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
                     <path
                       d="M2.5 6.2 5 8.7 9.5 3.5"
                       fill="none"
@@ -83,34 +80,47 @@ function StepList({ items, nextId, highlightId, stageTitleById, onOpen, openId, 
                     />
                   </svg>
                 ) : null}
-              </span>
-              <span className="dash-step-copy">
-                <h4>{item.title}</h4>
-                {item.waitUntil ? <p>Espere {item.waitUntil}</p> : null}
-              </span>
-              <span className="dash-step-side">
-                {item.agora ? (
-                  <em className="acao-agora-count">
-                    <IconAlert />
-                    Fazer agora
-                  </em>
-                ) : null}
-                {item.adiantar ? (
-                  <em className="acao-tone-icon" aria-label="Adiantar">
-                    <IconAdvance />
-                  </em>
-                ) : null}
-                {item.esperar ? (
-                  <em className="acao-tone-icon">
-                    <IconClock />
-                    Espere
-                  </em>
-                ) : null}
-                {item.esperar ? null : (
-                  <span className="dash-step-go">{item.id === 'pet' ? 'Abrir' : openId === item.id ? 'Fechar' : 'Ajuda'}</span>
-                )}
-              </span>
-            </button>
+              </button>
+              <button
+                type="button"
+                className="dash-step-main"
+                aria-expanded={item.id === 'pet' ? undefined : openId === item.id}
+                onClick={() =>
+                  onOpen({
+                    step: item,
+                    stageId: item.stageId,
+                    stageTitle: stageTitleById[item.stageId] || '',
+                  })
+                }
+              >
+                <span className="dash-step-copy">
+                  <h4>{item.title}</h4>
+                  {item.waitUntil ? <p>Espere {item.waitUntil}</p> : null}
+                </span>
+                <span className="dash-step-side">
+                  {item.agora ? (
+                    <em className="acao-agora-count">
+                      <IconAlert />
+                      Fazer agora
+                    </em>
+                  ) : null}
+                  {item.adiantar ? (
+                    <em className="acao-tone-icon" aria-label="Adiantar">
+                      <IconAdvance />
+                    </em>
+                  ) : null}
+                  {item.esperar ? (
+                    <em className="acao-tone-icon">
+                      <IconClock />
+                      Espere
+                    </em>
+                  ) : null}
+                  {item.esperar ? null : (
+                    <span className="dash-step-go">{item.id === 'pet' ? 'Abrir' : openId === item.id ? 'Fechar' : 'Ajuda'}</span>
+                  )}
+                </span>
+              </button>
+            </div>
             <HelpReveal open={openId === item.id}>{helpPanel}</HelpReveal>
           </li>
         )
@@ -203,7 +213,7 @@ export function ActionPlanPage() {
   const country = countryOf(user.plan?.countryCode || user.intake?.countryCode)
   const answers = user.intake?.answers || {}
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance }) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance, name: user.name }) : null
   const actionChecked = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const petProgress = actionChecked ? petTaskProgress(answers, user.plan?.petChecks || {}, now) : null
   const action =
@@ -247,6 +257,14 @@ export function ActionPlanPage() {
       return
     }
     setHelp((current) => (current?.step?.id === payload.step?.id ? null : payload))
+  }
+
+  async function toggleStep(item) {
+    if (!item?.id) return
+    await toggleActionStep(item.id, Boolean(item.done))
+    setHelp((current) =>
+      current?.step?.id === item.id ? { ...current, step: { ...current.step, done: !item.done } } : current,
+    )
   }
 
   function openStage(stageId) {
@@ -453,6 +471,7 @@ export function ActionPlanPage() {
             highlightId={highlightTask}
             stageTitleById={stageTitleById}
             onOpen={openStep}
+            onToggle={toggleStep}
             openId={help?.step?.id}
             helpPanel={
               help ? (
@@ -464,6 +483,7 @@ export function ActionPlanPage() {
                   country={country}
                   destinationCity={cidadePtById(user.plan?.destinationCityId)}
                   finance={user.finance}
+                  accountName={user.name}
                   stageId={help.stageId}
                   stageTitle={help.stageTitle}
                   onClose={() => setHelp(null)}
@@ -615,6 +635,7 @@ export function ActionPlanPage() {
                   highlightId={highlightTask}
                   stageTitleById={stageTitleById}
                   onOpen={openStep}
+                  onToggle={toggleStep}
                   openId={help?.step?.id}
                   helpPanel={
                     help ? (
@@ -626,6 +647,7 @@ export function ActionPlanPage() {
                         country={country}
                         destinationCity={cidadePtById(user.plan?.destinationCityId)}
                         finance={user.finance}
+                        accountName={user.name}
                         stageId={help.stageId}
                         stageTitle={help.stageTitle}
                         onClose={() => setHelp(null)}

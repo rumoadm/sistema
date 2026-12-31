@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { IconChevron, IconCifrao, IconEye, IconEyeOff } from '../../components/Icons'
 import { financePace } from '../action/plan'
+import { COTACAO_PADRAO, euroDaMeta, formatEuro, metaEmReais } from './reservaMeta'
 import { DEPOSIT_ORIGINS } from '../help/extraIncomeData'
 import {
   formatMoneyInput,
@@ -15,6 +16,7 @@ import {
 } from '../../lib/financePrivacy'
 import { saveFinance } from '../../lib/session'
 import { useSession } from '../../app/useSession.jsx'
+import './reserva.css'
 
 export function FinanceCard({ finance }) {
   const user = useSession()
@@ -25,9 +27,11 @@ export function FinanceCard({ finance }) {
   const [origin, setOrigin] = useState('salario')
   const [lastDeposit, setLastDeposit] = useState(null)
   const [hidden, setHidden] = useState(readFinanceHidden)
-  const progress = current?.goal ? Math.min(100, Math.round((current.saved / current.goal) * 100)) : 0
-  const missing = current ? Math.max(0, current.goal - current.saved) : 0
-  const pace = current ? financePace(current, user.intake?.answers || {}) : null
+  const cotacao = current?.rate > 0 ? current.rate : COTACAO_PADRAO
+  const meta = current?.custos ? metaEmReais(current.custos, cotacao) : current?.goal || 0
+  const progress = meta ? Math.min(100, Math.round((current.saved / meta) * 100)) : 0
+  const missing = current ? Math.max(0, meta - current.saved) : 0
+  const pace = current ? financePace({ ...current, goal: meta }, user.intake?.answers || {}) : null
 
   useEffect(() => subscribeFinanceHidden(setHidden), [])
 
@@ -52,7 +56,7 @@ export function FinanceCard({ finance }) {
     setBusy(true)
     setError('')
     const result = await saveFinance({
-      goal: current.goal,
+      goal: meta,
       saved: current.saved + amount,
       monthly: current.monthly,
       depositOrigin: origin,
@@ -72,7 +76,7 @@ export function FinanceCard({ finance }) {
     setBusy(true)
     setError('')
     const result = await saveFinance({
-      goal: current.goal,
+      goal: meta,
       saved: Math.max(0, current.saved - lastDeposit.amount),
       monthly: current.monthly,
       undoOrigin: lastDeposit.origin,
@@ -124,7 +128,11 @@ export function FinanceCard({ finance }) {
             <span />
           </div>
           <p className="dash-finance-percent">
-            {progress}% · {showMoneyBrl(current.saved, hidden)} de {showMoneyBrl(current.goal, hidden)}
+            Você já tem {showMoneyBrl(current.saved, hidden)} de {showMoneyBrl(meta, hidden)}
+          </p>
+          <p className="reserva-euro">
+            cerca de {hidden ? '€ ••••' : formatEuro(euroDaMeta(current.saved, cotacao))} de{' '}
+            {hidden ? '€ ••••' : formatEuro(euroDaMeta(meta, cotacao))}
           </p>
           <dl className="dash-finance-stats">
             <div>

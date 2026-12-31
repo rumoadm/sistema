@@ -200,6 +200,7 @@ export function StepHelpDialog({
   country,
   destinationCity = null,
   finance = null,
+  accountName = '',
   stageId,
   stageTitle,
   showStageLink = false,
@@ -218,12 +219,13 @@ export function StepHelpDialog({
   const savedDeliveryDate = /^\d{4}-\d{2}-\d{2}$/.test(String(answers?.visaDeliveryDate || ''))
     ? String(answers.visaDeliveryDate)
     : ''
-  const help = stepHelp(step, answers, country, { destinationCity, finance })
+  const help = stepHelp(step, answers, country, { destinationCity, finance, name: accountName })
   const hasFaqs = Boolean(help?.faqs?.length)
-  const doneLabel = help?.doneLabel || (step.done ? 'Desmarcar' : 'Concluir tarefa')
   const primary = help?.primaryAction || help?.links?.[0] || null
   const secondary = help?.secondaryActions || []
-  const doneChoices = help?.doneChoices || []
+  const doneChoices = (help?.doneChoices || []).filter(
+    (choice) => !choice.completes && choice.id !== 'ajuda',
+  )
 
   useEffect(() => {
     closeRef.current = onClose
@@ -506,35 +508,20 @@ export function StepHelpDialog({
       ) : null}
 
       <div className="dash-dialog-actions">
-        {doneChoices.length ? (
-          doneChoices.map((choice) =>
-            choice.completes ? (
-              <button
-                key={choice.id || choice.label}
-                type="button"
-                className="btn"
-                disabled={busy}
-                onClick={() => chooseDone(choice)}
-              >
-                {choice.label}
-              </button>
-            ) : (
-              <button
-                key={choice.id || choice.label}
-                type="button"
-                className="btn ghost"
-                disabled={busy}
-                onClick={() => chooseDone(choice)}
-              >
-                {choice.label}
-              </button>
-            ),
-          )
-        ) : (
-          <button type="button" className="btn" disabled={busy} onClick={markDone}>
-            {step.done ? 'Desmarcar' : doneLabel}
+        {doneChoices.map((choice) => (
+          <button
+            key={choice.id || choice.label}
+            type="button"
+            className="btn ghost"
+            disabled={busy}
+            onClick={() => chooseDone(choice)}
+          >
+            {choice.label}
           </button>
-        )}
+        ))}
+        <button type="button" className="btn" disabled={busy} onClick={markDone}>
+          {step.done ? 'Desmarcar' : 'Marcar como concluída'}
+        </button>
         {showStageLink && stageId ? (
           <Link
             className="btn ghost"

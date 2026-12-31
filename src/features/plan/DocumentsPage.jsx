@@ -23,7 +23,7 @@ export function DocumentsPage() {
   const path = pathOf(user.plan)
   const answers = user.intake?.answers || {}
   const intakeReady = isIntakeReady(user.intake, country?.code)
-  const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance }) : null
+  const actionRaw = intakeReady && country ? buildPlan(country, answers, now, { finance: user.finance, name: user.name }) : null
   const action = actionRaw ? withActionChecks(actionRaw, user.plan?.actionChecks || {}) : null
   const actionDocs = action ? actionDocumentList(action, user.plan?.actionDocs || {}) : []
   const pathStats = path ? planStats(user.plan, path) : null
@@ -150,6 +150,7 @@ export function DocumentsPage() {
                         country={country}
                         destinationCity={destinationCity}
                         finance={user.finance}
+                        accountName={user.name}
                         stageId={help.stageId}
                         stageTitle={help.stageTitle}
                         onClose={closeHelp}

@@ -66,7 +66,44 @@ export function formatDinheiro(centavos, pais) {
   if (pais === 'BR') {
     return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
   }
-  return v.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
+  const numero = v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return `€ ${numero}`
+}
+
+/** Até 100%: "92,5% do salário". Acima disso: "1,8 salário" ou "8 salários". */
+export function formatPesoSalario(pct) {
+  if (pct == null || !Number.isFinite(pct) || pct <= 0) return 'menos de 0,01% do salário'
+  if (pct <= 100) return `${formatPercentual(pct)} do salário`
+  const salarios = Math.round((pct / 100) * 10) / 10
+  const texto = salarios.toLocaleString('pt-BR', {
+    minimumFractionDigits: Number.isInteger(salarios) ? 0 : 1,
+    maximumFractionDigits: 1,
+  })
+  return `${texto} ${salarios < 2 ? 'salário' : 'salários'}`
+}
+
+export function percentualImposto(produto, pais) {
+  const raw = produto?.impostoPct?.[pais]
+  if (raw == null || raw === '') return null
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
+export function temImposto(produto) {
+  return percentualImposto(produto, 'BR') != null && percentualImposto(produto, 'PT') != null
+}
+
+export function formatImposto(produto, pais) {
+  const pct = percentualImposto(produto, pais)
+  if (pct == null) return null
+  if (produto?.impostoEstimativa?.[pais]) {
+    const numero = Number.isInteger(pct)
+      ? String(pct)
+      : pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+    return `cerca de ${numero}%`
+  }
+  const base = formatPercentual(pct)
+  return produto?.impostoAte?.[pais] ? `até ${base}` : base
 }
 
 function mesmoDia(iso, now) {

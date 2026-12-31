@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useSession } from '../../app/useSession.jsx'
 import { cidadePtById } from '../../data/cidades-pt'
 import {
@@ -41,20 +40,7 @@ function FontesBlock({ links, atualizadoEm }) {
 }
 
 export function CuriosidadesDetail({ item }) {
-  return (
-    <PaisPainel
-      painel={item?.painel}
-      acoes={{
-        renda: (
-          <div className="pt-actions">
-            <Link className="btn ghost" to="/ajuda/cidade">
-              Ver como escolher uma moradia
-            </Link>
-          </div>
-        ),
-      }}
-    />
-  )
+  return <PaisPainel painel={item?.painel} />
 }
 
 export function ClimaDetail() {

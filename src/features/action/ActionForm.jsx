@@ -58,7 +58,7 @@ export function ActionForm({ user, country, onShowPaths }) {
   const steps = stepsFor(country, answers)
   const safeIndex = Math.min(index, Math.max(steps.length - 1, 0))
   const step = steps[safeIndex]
-  const plan = finished ? buildPlan(country, answers, now) : null
+  const plan = finished ? buildPlan(country, answers, now, { name: user.name }) : null
   const draftRef = useRef({ answers, index: safeIndex, countryCode: country.code })
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export function ActionForm({ user, country, onShowPaths }) {
   useEffect(() => {
     const campo = searchParams.get('campo')
     if (!campo || !started || finished) return
-    const aliases = { nome: 'name' }
+    const aliases = {}
     const target = aliases[campo] || campo
     const idx = steps.findIndex((row) => row.id === target || row.field === target)
     if (idx >= 0) setIndex(idx)

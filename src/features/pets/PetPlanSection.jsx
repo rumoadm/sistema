@@ -397,8 +397,7 @@ export function PetPlanSection({ answers, checks = {}, petId = '' }) {
                             <ol className="pet-tasks">
                               {items.map((task) => (
                                 <li key={task.checkId}>
-                                  <button
-                                    type="button"
+                                  <div
                                     className={[
                                       'pet-task',
                                       task.done ? 'is-done' : '',
@@ -407,39 +406,59 @@ export function PetPlanSection({ answers, checks = {}, petId = '' }) {
                                     ]
                                       .filter(Boolean)
                                       .join(' ')}
-                                    aria-expanded={help?.checkId === task.checkId}
-                                    onClick={() => setHelp((current) => (current?.checkId === task.checkId ? null : task))}
                                   >
-                                    <span className="pet-task-mark" aria-hidden="true">
+                                    <button
+                                      type="button"
+                                      className="pet-task-mark"
+                                      aria-pressed={task.done}
+                                      aria-label={
+                                        task.done ? `Desmarcar ${task.title}` : `Marcar ${task.title} como concluída`
+                                      }
+                                      onClick={async () => {
+                                        await togglePetCheck(task.checkId, Boolean(task.done))
+                                        setHelp((current) =>
+                                          current?.checkId === task.checkId
+                                            ? { ...current, done: !task.done }
+                                            : current,
+                                        )
+                                      }}
+                                    >
                                       {task.done ? '✓' : ''}
-                                    </span>
-                                    <span className="pet-task-copy">
-                                      <strong>{task.title}</strong>
-                                      {task.esperar ? <span>Espere {task.waitUntil}</span> : null}
-                                    </span>
-                                    <span className="pet-task-side">
-                                      {task.agora ? (
-                                        <em className="acao-agora-count">
-                                          <IconAlert />
-                                          Fazer agora
-                                        </em>
-                                      ) : null}
-                                      {task.adiantar ? (
-                                        <em className="acao-tone-icon" aria-label="Adiantar">
-                                          <IconAdvance />
-                                        </em>
-                                      ) : null}
-                                      {task.esperar ? (
-                                        <em className="acao-tone-icon">
-                                          <IconClock />
-                                          Espere
-                                        </em>
-                                      ) : null}
-                                      {task.esperar ? null : (
-                                        <span className="pet-task-go">{help?.checkId === task.checkId ? 'Fechar' : 'Ajuda'}</span>
-                                      )}
-                                    </span>
-                                  </button>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="pet-task-main"
+                                      aria-expanded={help?.checkId === task.checkId}
+                                      onClick={() => setHelp((current) => (current?.checkId === task.checkId ? null : task))}
+                                    >
+                                      <span className="pet-task-copy">
+                                        <strong>{task.title}</strong>
+                                        {task.esperar ? <span>Espere {task.waitUntil}</span> : null}
+                                      </span>
+                                      <span className="pet-task-side">
+                                        {task.agora ? (
+                                          <em className="acao-agora-count">
+                                            <IconAlert />
+                                            Fazer agora
+                                          </em>
+                                        ) : null}
+                                        {task.adiantar ? (
+                                          <em className="acao-tone-icon" aria-label="Adiantar">
+                                            <IconAdvance />
+                                          </em>
+                                        ) : null}
+                                        {task.esperar ? (
+                                          <em className="acao-tone-icon">
+                                            <IconClock />
+                                            Espere
+                                          </em>
+                                        ) : null}
+                                        {task.esperar ? null : (
+                                          <span className="pet-task-go">{help?.checkId === task.checkId ? 'Fechar' : 'Ajuda'}</span>
+                                        )}
+                                      </span>
+                                    </button>
+                                  </div>
                                   <HelpReveal open={help?.checkId === task.checkId}>
                                     {help?.checkId === task.checkId ? (
                                       <PetHelpDialog

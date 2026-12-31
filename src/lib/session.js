@@ -5,7 +5,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth'
-import { Timestamp, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { Timestamp, deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { createPlan } from '../data/countries'
 import { cidadePtById } from '../data/cidades-pt'
 import { isMoveDate, pathIdFor } from '../features/action/plan'
@@ -74,17 +74,66 @@ function normalizeByOrigin(value) {
   return base
 }
 
+function numeroNaoNegativo(value) {
+  const n = Number(value)
+  return Number.isFinite(n) && n >= 0 ? n : 0
+}
+
+function normalizeCustos(value) {
+  if (!value || typeof value !== 'object') return null
+  const meses = Number(value.meses)
+  return {
+    adultos: Math.max(1, Math.round(numeroNaoNegativo(value.adultos) || 1)),
+    filhos: Math.round(numeroNaoNegativo(value.filhos)),
+    meses: meses === 1 || meses === 6 ? meses : 3,
+    aluguelEur: Math.round(numeroNaoNegativo(value.aluguelEur)),
+    contasEur: Math.round(numeroNaoNegativo(value.contasEur)),
+    caucaoEur: Math.round(numeroNaoNegativo(value.caucaoEur)),
+    vistoEur: Math.round(numeroNaoNegativo(value.vistoEur)),
+    passagensBrl: Math.round(numeroNaoNegativo(value.passagensBrl)),
+    outrosEur: Math.round(numeroNaoNegativo(value.outrosEur)),
+  }
+}
+
+function normalizeDeposito(entry, index) {
+  if (!entry || typeof entry !== 'object') return null
+  const amount = Math.round(Number(entry.amount))
+  if (!Number.isFinite(amount) || amount <= 0) return null
+  const origin = ORIGIN_IDS.has(entry.origin) ? entry.origin : 'outro'
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? entry.date : ''
+  return {
+    id: String(entry.id || `dep_${index}`),
+    amount,
+    currency: entry.currency === 'EUR' ? 'EUR' : 'BRL',
+    origin,
+    date,
+  }
+}
+
 function normalizeFinance(value) {
   if (!value || typeof value !== 'object') return null
   const goal = Number(value.goal)
   const saved = Number(value.saved)
   const monthly = Number(value.monthly)
   if (!Number.isFinite(goal) || goal <= 0) return null
+  const rate = Number(value.rate)
+  const deposits = Array.isArray(value.deposits)
+    ? value.deposits.map((entry, index) => normalizeDeposito(entry, index)).filter(Boolean)
+    : []
+  const savedOk = Number.isFinite(saved) && saved >= 0 ? Math.round(saved) : 0
+  const somaDepositos = deposits.reduce((total, item) => total + item.amount, 0)
+  const legacy = Number(value.legacySaved)
   return {
     goal: Math.round(goal),
-    saved: Number.isFinite(saved) && saved >= 0 ? Math.round(saved) : 0,
+    saved: savedOk,
     monthly: Number.isFinite(monthly) && monthly >= 0 ? Math.round(monthly) : 0,
     byOrigin: normalizeByOrigin(value.byOrigin),
+    custos: normalizeCustos(value.custos),
+    deposits,
+    legacySaved: Number.isFinite(legacy) && legacy >= 0 ? Math.round(legacy) : Math.max(0, savedOk - somaDepositos),
+    rate: Number.isFinite(rate) && rate > 0 ? Math.round(rate * 100) / 100 : 0,
+    rateDate: typeof value.rateDate === 'string' ? value.rateDate : '',
+    goalSource: value.goalSource === 'custos' ? 'custos' : 'legado',
   }
 }
 
@@ -359,8 +408,17 @@ export async function saveFinance({
   byOrigin,
   depositOrigin,
   depositAmount = 0,
+  depositDate,
+  depositId,
   undoOrigin,
   undoAmount = 0,
+  undoId,
+  custos,
+  rate,
+  rateDate,
+  goalSource,
+  deposits,
+  legacySaved,
 } = {}) {
   if (!auth.currentUser || !current) return { ok: false, error: 'Entre de novo para guardar a meta.' }
   const previousFinance = current.finance
@@ -368,13 +426,47 @@ export async function saveFinance({
   let nextOrigin = { ...originBase }
   const addOrigin = ORIGIN_IDS.has(depositOrigin) ? depositOrigin : null
   const removeOrigin = ORIGIN_IDS.has(undoOrigin) ? undoOrigin : null
+  let nextDeposits = Array.isArray(deposits) ? deposits : [...(previousFinance?.deposits || [])]
   if (addOrigin && depositAmount > 0) {
-    nextOrigin[addOrigin] = (nextOrigin[addOrigin] || 0) + Math.round(depositAmount)
+    const amount = Math.round(depositAmount)
+    nextOrigin[addOrigin] = (nextOrigin[addOrigin] || 0) + amount
+    nextDeposits = [
+      ...nextDeposits,
+      {
+        id: depositId || `dep_${Date.now().toString(36)}`,
+        amount,
+        currency: 'BRL',
+        origin: addOrigin,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(depositDate) ? depositDate : new Date().toISOString().slice(0, 10),
+      },
+    ]
   }
-  if (removeOrigin && undoAmount > 0) {
+  if (undoId) {
+    const alvo = nextDeposits.find((item) => item.id === undoId)
+    if (alvo) {
+      nextDeposits = nextDeposits.filter((item) => item.id !== undoId)
+      nextOrigin[alvo.origin] = Math.max(0, (nextOrigin[alvo.origin] || 0) - alvo.amount)
+    }
+  } else if (removeOrigin && undoAmount > 0) {
     nextOrigin[removeOrigin] = Math.max(0, (nextOrigin[removeOrigin] || 0) - Math.round(undoAmount))
+    const index = [...nextDeposits].reverse().findIndex((item) => item.origin === removeOrigin && item.amount === Math.round(undoAmount))
+    if (index >= 0) {
+      const real = nextDeposits.length - 1 - index
+      nextDeposits = nextDeposits.filter((_, itemIndex) => itemIndex !== real)
+    }
   }
-  const finance = normalizeFinance({ goal, saved, monthly, byOrigin: nextOrigin })
+  const finance = normalizeFinance({
+    goal,
+    saved,
+    monthly,
+    byOrigin: nextOrigin,
+    deposits: nextDeposits,
+    custos: custos === undefined ? previousFinance?.custos : custos,
+    rate: rate === undefined ? previousFinance?.rate : rate,
+    rateDate: rateDate === undefined ? previousFinance?.rateDate : rateDate,
+    goalSource: goalSource === undefined ? previousFinance?.goalSource : goalSource,
+    legacySaved: legacySaved === undefined ? previousFinance?.legacySaved : legacySaved,
+  })
   if (!finance) return { ok: false, error: 'Defina uma meta maior que zero.' }
   const previous = current
   let plan = current.plan
@@ -661,6 +753,66 @@ export async function addCustomCategory(title) {
     ],
   }))
   return id
+}
+
+async function gravarQuadro(patch) {
+  if (!auth.currentUser || !current?.plan) return { ok: false, error: 'Entre de novo para guardar o quadro.' }
+  const previous = current
+  current = { ...current, plan: { ...current.plan, board: patch['plan.board'] || current.plan.board } }
+  emit()
+  try {
+    await updateDoc(userRef(auth.currentUser.uid), patch)
+    return { ok: true }
+  } catch (error) {
+    current = previous
+    emit()
+    return { ok: false, error: authMessage(error) }
+  }
+}
+
+export async function garantirQuadro(board) {
+  if (!auth.currentUser || !current?.plan) return { ok: false, error: 'Entre de novo para guardar o quadro.' }
+  if (current.plan.board?.version === 1) return { ok: true }
+  return gravarQuadro({ 'plan.board': board })
+}
+
+export async function atualizarQuadro(campos) {
+  if (!campos || typeof campos !== 'object') return { ok: false, error: 'Nada para guardar.' }
+  const patch = {}
+  for (const [caminho, valor] of Object.entries(campos)) {
+    patch[`plan.board.${caminho}`] = valor === undefined ? deleteField() : valor
+  }
+  const previous = current
+  if (current?.plan?.board) {
+    const board = structuredClone(current.plan.board)
+    for (const [caminho, valor] of Object.entries(campos)) {
+      aplicarCampo(board, caminho, valor)
+    }
+    current = { ...current, plan: { ...current.plan, board } }
+    emit()
+  }
+  try {
+    if (!auth.currentUser) throw new Error('auth')
+    await updateDoc(userRef(auth.currentUser.uid), patch)
+    return { ok: true }
+  } catch (error) {
+    current = previous
+    emit()
+    return { ok: false, error: error?.message === 'auth' ? 'Entre de novo para guardar o quadro.' : authMessage(error) }
+  }
+}
+
+function aplicarCampo(alvo, caminho, valor) {
+  const partes = caminho.split('.')
+  let atual = alvo
+  for (let i = 0; i < partes.length - 1; i += 1) {
+    const chave = partes[i]
+    if (!atual[chave] || typeof atual[chave] !== 'object') atual[chave] = {}
+    atual = atual[chave]
+  }
+  const ultima = partes[partes.length - 1]
+  if (valor === undefined) delete atual[ultima]
+  else atual[ultima] = valor
 }
 
 export function removeCustomCategory(categoryId) {
