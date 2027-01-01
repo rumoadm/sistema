@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet } from 'react-router-dom'
 import { useSessionState } from '../../app/useSession.jsx'
-import { IconCard, IconChart, IconCheck, IconUsers } from '../../components/Icons'
+import { IconCard, IconChart, IconCheck, IconGear, IconUsers } from '../../components/Icons'
 import { Logo } from '../../components/Logo'
 import { ThemeToggle } from '../../components/ThemeToggle'
 import { firstName } from '../../lib/format'
@@ -10,10 +10,11 @@ import { isAdmin } from './data'
 import './admin.css'
 
 const links = [
-  { to: '/admin', label: 'Visão geral', short: 'Geral', icon: IconChart, end: true },
+  { to: '/admin', label: 'Métricas', short: 'Métricas', icon: IconChart, end: true },
   { to: '/admin/pessoas', label: 'Pessoas', short: 'Pessoas', icon: IconUsers },
-  { to: '/admin/formularios', label: 'Formulários', short: 'Formulários', icon: IconCheck },
+  { to: '/admin/formularios', label: 'Formulários', short: 'Formulário', icon: IconCheck },
   { to: '/admin/assinaturas', label: 'Assinaturas e receita', short: 'Receita', icon: IconCard },
+  { to: '/admin/contas', label: 'Contas', short: 'Contas', icon: IconGear },
 ]
 
 export function AdminGate() {
@@ -40,17 +41,18 @@ export function AdminGate() {
   }, [])
 
   if (!ready) return <p className="page">Abrindo o painel…</p>
-  if (!user) return <Navigate to="/entrar" replace />
+  if (!user) return <Navigate to="/admin/entrar" replace />
   if (access.uid !== user.id) return <p className="page">Conferindo o acesso…</p>
   if (!access.allowed) {
     return (
       <div className="page admin-denied">
         <Logo />
         <h1>Área restrita</h1>
-        <p>Esta conta não tem acesso ao painel administrativo.</p>
-        <Link className="btn" to="/plano">
-          Voltar ao meu plano
-        </Link>
+        <p>Esta conta não abre o painel.</p>
+        <button className="btn" type="button" onClick={logout}>
+          Sair
+        </button>
+        <Link to="/admin/entrar">Entrar no painel</Link>
       </div>
     )
   }
@@ -79,9 +81,6 @@ export function AdminGate() {
         </nav>
         <div className="side-user">
           <span>{firstName(user.name) || 'Admin'}</span>
-          <Link className="admin-back" to="/plano">
-            Abrir o app
-          </Link>
           <button type="button" onClick={logout}>
             Sair
           </button>

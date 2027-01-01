@@ -10,7 +10,6 @@ import { logout } from '../lib/session'
 import { AccessToggle } from './AccessToggle'
 import {
   IconBriefcase,
-  IconChart,
   IconCheck,
   IconCifrao,
   IconCompass,
@@ -51,8 +50,6 @@ const moreLinks = [
 
 function isMorePath(pathname) {
   return moreLinks.some((link) => pathname === link.to || pathname.startsWith(`${link.to}/`))
-    || pathname === '/admin'
-    || pathname.startsWith('/admin/')
     || pathname === '/creditos-fotos'
 }
 
@@ -119,8 +116,8 @@ export function AppShell({ user, children }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [moreOpen])
 
-  const links = admin ? [...baseLinks, { to: '/admin', label: 'Admin', icon: IconChart }] : baseLinks
-  const sheetLinks = admin ? [...moreLinks, { to: '/admin', label: 'Admin', icon: IconChart }] : moreLinks
+  const links = baseLinks
+  const sheetLinks = moreLinks
 
   function blockIfLocked(event) {
     if (!gateOn) return false

@@ -1,32 +1,23 @@
-import { useState } from 'react'
-import { countries } from '../../data/countries'
-import { loadBilling, loadCoverage, loadEvents, loadUsers } from './data'
-import { activePlans, delta, destinations, funnel, personResolver, signups, signupsByDay, visits } from './metrics'
-import { percent, useLoad, usePeriod } from './hooks'
-import { Bars, Coverage, Delta, LoadState, PeriodFilter, Stat } from './parts'
-import { addDays, formatDate, formatDateTime, todayBR } from './period'
-
-const codes = countries.map((country) => country.code)
-const NO_REVENUE = 'Ainda sem histórico de cobranças confirmadas.'
+import { Link } from 'react-router-dom'
+import { loadBilling, loadUsers } from './data'
+import { billingSummary, formSummary } from './formProgress'
+import { signups, signupsByDay } from './metrics'
+import { useLoad, usePeriod } from './hooks'
+import { LoadState, PeriodFilter } from './parts'
+import { addDays, todayBR } from './period'
 
 export function OverviewPage() {
   const period = usePeriod()
   const { range } = period
   const state = useLoad(`${range.start.getTime()}|${range.end.getTime()}`, async () => {
-    const loadedAt = new Date()
-    const [users, events, since, billing] = await Promise.all([
-      loadUsers(),
-      loadEvents(range.prevStart, loadedAt),
-      loadCoverage(),
-      loadBilling(),
-    ])
-    return { users, events, since, loadedAt, billing }
+    const [users, billing] = await Promise.all([loadUsers(), loadBilling()])
+    return { users, billing }
   })
 
   return (
     <div className="page admin-page">
-      <p className="eyebrow">Painel administrativo</p>
-      <h1>Visão geral</h1>
+      <p className="eyebrow">Painel</p>
+      <h1>Métricas</h1>
       <PeriodFilter period={period} />
       <LoadState state={state}>{(data) => <Overview data={data} range={range} />}</LoadState>
     </div>
@@ -34,203 +25,165 @@ export function OverviewPage() {
 }
 
 function Overview({ data, range }) {
-  const { users, events, since, loadedAt, billing } = data
-  const active = billing.filter((item) => item.status === 'authorized').length
-  const pending = billing.filter((item) => item.status === 'pending').length
-  const now = signups(users, range.start, range.end)
-  const before = signups(users, range.prevStart, range.prevEnd)
-  const comparable = now.undated === 0
-  const resolve = personResolver(events, users)
-  const visit = visits(events, users, range.start, range.end)
-  const eventsComparable = since != null && since <= range.prevStart.getTime()
+  const { users, billing } = data
+  const forms = formSummary(users)
+  const money = billingSummary(users, billing)
+  const novos = signups(users, range.start, range.end)
+  const days = signupsByDay(users, range.from, range.to, addDays, todayBR)
 
   return (
     <>
-      <section className="admin-section" aria-labelledby="indicadores">
-        <h2 id="indicadores">Indicadores</h2>
-        <div className="stats-grid">
-          <Stat title="Novos cadastros" value={now.count} definition="Pessoas que criaram conta no período.">
-            {comparable ? (
-              <Delta value={delta(now.count, before.count)} previous={before.count} />
-            ) : (
-              <p className="coverage">
-                {now.undated} {now.undated === 1 ? 'conta antiga ainda não tem' : 'contas antigas ainda não têm'} data de
-                cadastro. A data entra no próximo acesso da pessoa.
-              </p>
-            )}
-          </Stat>
-          <Stat
-            title="Novos pagantes"
-            unavailable={NO_REVENUE}
-            definition="Pessoas cujo primeiro pagamento foi confirmado pelo provedor no período."
-          />
-          <Stat
-            title="Assinaturas ativas"
-            value={active}
-            definition="Assinaturas autorizadas agora, inclusive quem ainda está no teste de 7 dias."
-          />
-          <Stat
-            title="Aguardando pagamento"
-            value={pending}
-            definition="Checkouts abertos que ainda não foram autorizados."
-          />
-          <Stat
-            title="Renovações pagas"
-            unavailable={NO_REVENUE}
-            definition="Cobranças recorrentes confirmadas no período, com o número de assinantes distintos que renovaram."
-          />
-          <Stat
-            title="Receita recebida"
-            unavailable={NO_REVENUE}
-            definition="Pagamentos confirmados menos reembolsos processados no período, por moeda, sem as taxas do provedor."
-          />
-        </div>
-        <DayChart rows={signupsByDay(users, range.from, range.to, addDays, todayBR)} />
+      <section className="metric-hero" aria-label="Números principais">
+        <Metric title="Cadastros" value={forms.total} note={`${novos.count} no período`} />
+        <Metric title="Terminaram" value={forms.done} note={`${forms.draft} em andamento`} />
+        <Metric title="Pagamentos" value="—" note="Ainda não registrados" />
+        <Metric title="Assinaturas ativas" value={money.active} note={`${money.pending} aguardando`} />
+        <Metric title="Cancelaram" value={money.cancelled} note={`${money.paused} pausadas`} />
       </section>
 
-      <section className="admin-section" aria-labelledby="funil">
-        <h2 id="funil">Funil de conversão</h2>
-        <Coverage since={since} start={range.start} />
-        <div className="funnel-wrap">
-          <article className="panel visits">
-            <h3>Visitou a página</h3>
-            <p className="stat-value">{since == null ? '—' : visit.visitors}</p>
-            <p className="stat-def">
-              Navegadores distintos que abriram a página inicial. {visit.fromVisit} deles criaram conta neste período. A
-              ligação entre visita e conta vale para cadastros feitos a partir da coleta.
-            </p>
-          </article>
-          <Funnel steps={funnel(users, events, range.start, range.end)} paid={active} />
+      <section className="admin-section metric-split" aria-labelledby="cadastros-dia">
+        <div className="panel">
+          <h2 id="cadastros-dia">Cadastros por dia</h2>
+          <DayChart rows={days} />
         </div>
-        <p className="admin-note">
-          O funil acompanha quem criou conta no período e conta cada pessoa uma vez, na ordem das etapas. Hoje a escolha
-          do país já abre a primeira pergunta do formulário, então as duas etapas andam juntas.
-        </p>
-        <article className="panel muted">
-          <h3>Cadastro → primeiro pagamento (janela de 7 dias)</h3>
-          <p className="stat-off">{NO_REVENUE}</p>
-          <p className="stat-def">
-            Cada grupo de novos cadastros será acompanhado por 7 dias quando o histórico de cobranças existir. Grupos com
-            menos de 7 dias aparecem como incompletos.
+        <div className="panel">
+          <h2>Formulário</h2>
+          <Donut
+            parts={[
+              { label: 'Concluíram', value: forms.done, tone: 'menta' },
+              { label: 'Em andamento', value: forms.draft, tone: 'amanhecer' },
+              { label: 'Não começaram', value: forms.none, tone: 'neutro' },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section className="admin-section metric-split" aria-labelledby="paradas">
+        <div className="panel">
+          <h2 id="paradas">Onde a maioria parou</h2>
+          <p className="metric-lead">
+            {forms.none >= forms.draft && forms.none > 0
+              ? `${forms.none} ainda não começaram`
+              : forms.topStop
+                ? forms.topStop.label
+                : 'Ninguém parado'}
           </p>
-        </article>
+          {forms.stopped.length ? (
+            <StopBars rows={forms.stopped} />
+          ) : (
+            <p className="admin-empty">Ninguém parou no meio do formulário.</p>
+          )}
+        </div>
+        <div className="panel">
+          <h2>Assinaturas</h2>
+          <StopBars
+            rows={[
+              { label: 'Ativas', count: money.active },
+              { label: 'Aguardando', count: money.pending },
+              { label: 'Pausadas', count: money.paused },
+              { label: 'Canceladas', count: money.cancelled },
+              { label: 'Sem cobrança', count: money.none },
+            ]}
+          />
+          <p className="stat-def">Pagamentos confirmados ainda não entram. O painel mostra a situação da assinatura.</p>
+        </div>
       </section>
 
-      <Destinations events={events} users={users} resolve={resolve} range={range} since={since} />
-
-      <p className="admin-note">
-        Atualizado em {formatDateTime(loadedAt)}.{' '}
-        {eventsComparable
-          ? 'Eventos com base de comparação no período anterior.'
-          : since != null
-            ? `Eventos coletados desde ${formatDate(new Date(since))}, sem base completa para comparar com o período anterior.`
-            : ''}
-      </p>
+      <section className="admin-section" aria-labelledby="terminaram">
+        <h2 id="terminaram">Quem terminou o formulário</h2>
+        {forms.finished.length ? (
+          <ul className="done-list">
+            {forms.finished.map((user) => (
+              <li key={user.id}>
+                <Link to={`/admin/pessoas/${user.id}`}>{user.name || 'Sem nome'}</Link>
+                <span>{user.email}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="admin-empty">Ninguém terminou o formulário ainda.</p>
+        )}
+      </section>
     </>
   )
 }
 
+function Metric({ title, value, note }) {
+  return (
+    <article className="metric-card">
+      <h2>{title}</h2>
+      <p>{value}</p>
+      <span>{note}</span>
+    </article>
+  )
+}
+
 function DayChart({ rows }) {
-  if (rows.length < 2) return null
   const max = Math.max(1, ...rows.map((row) => row.count))
   const showLabels = rows.length <= 14
   return (
-    <section className="panel" aria-labelledby="cadastros-dia">
-      <h3 id="cadastros-dia">Cadastros por dia</h3>
-      <p className="stat-def">Cada coluna é um dia do período, no fuso de Brasília. A altura segue a quantidade de contas criadas.</p>
-      <div className="day-chart" role="list">
-        {rows.map((row) => (
-          <div key={row.date} className="day-col" role="listitem" title={`${row.short}: ${row.count}`}>
-            <span style={{ height: row.count ? `${(row.count / max) * 100}%` : '0' }} />
-            {showLabels ? <strong>{row.count}</strong> : null}
-            {showLabels ? <small>{row.short}</small> : null}
-          </div>
+    <div className="day-chart" role="list">
+      {rows.map((row) => (
+        <div key={row.date} className="day-col" role="listitem" title={`${row.short}: ${row.count}`}>
+          <span style={{ height: row.count ? `${(row.count / max) * 100}%` : '0' }} />
+          {showLabels ? <strong>{row.count}</strong> : null}
+          {showLabels ? <small>{row.short}</small> : null}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Donut({ parts }) {
+  const total = Math.max(1, parts.reduce((sum, part) => sum + part.value, 0))
+  const radius = 42
+  const circle = 2 * Math.PI * radius
+  const slices = parts.map((part, index) => {
+    const before = parts.slice(0, index).reduce((sum, item) => sum + item.value, 0)
+    return { ...part, length: (part.value / total) * circle, offset: (before / total) * circle }
+  })
+  return (
+    <div className="donut-wrap">
+      <svg className="donut" viewBox="0 0 120 120" role="img" aria-label="Situação do formulário">
+        <circle cx="60" cy="60" r={radius} className="donut-track" />
+        {slices.map((part) => (
+          <circle
+            key={part.label}
+            cx="60"
+            cy="60"
+            r={radius}
+            className={`donut-part ${part.tone}`}
+            strokeDasharray={`${part.length} ${circle - part.length}`}
+            strokeDashoffset={-part.offset}
+          />
         ))}
-      </div>
-    </section>
-  )
-}
-
-function Funnel({ steps, paid }) {
-  const top = Math.max(1, steps[0].count)
-  const last = steps[steps.length - 1]
-  return (
-    <ol className="funnel">
-      {steps.map((step, index) => {
-        const next = steps[index + 1]
-        return (
-          <li key={step.id}>
-            <div className="funnel-row">
-              <span className="funnel-label">{step.label}</span>
-              <span className="funnel-track" aria-hidden="true">
-                <span className="funnel-fill" style={{ width: `${(step.count / top) * 100}%` }} />
-              </span>
-              <strong>{step.count}</strong>
-            </div>
-            {next ? <p className="funnel-rate">{percent(next.count, step.count)} seguem para a próxima etapa</p> : null}
+      </svg>
+      <ul className="donut-legend">
+        {parts.map((part) => (
+          <li key={part.label}>
+            <i className={part.tone} />
+            <span>{part.label}</span>
+            <strong>{part.value}</strong>
           </li>
-        )
-      })}
-      <li>
-        <div className="funnel-row">
-          <span className="funnel-label">Assinatura ativa</span>
-          <span className="funnel-track" aria-hidden="true">
-            <span className="funnel-fill" style={{ width: `${(paid / top) * 100}%` }} />
-          </span>
-          <strong>{paid}</strong>
-        </div>
-        <p className="funnel-rate">
-          {percent(paid, last.count)} das contas com plano estão com assinatura ativa agora. O número não segue só o
-          grupo deste período.
-        </p>
-      </li>
-    </ol>
+        ))}
+      </ul>
+    </div>
   )
 }
 
-function Destinations({ events, users, resolve, range, since }) {
-  const [tab, setTab] = useState('explored')
-  const rows = destinations(events, resolve, range.start, range.end, codes).sort((a, b) => b[tab] - a[tab])
-  const active = activePlans(users, codes)
-
+function StopBars({ rows }) {
+  const max = Math.max(1, ...rows.map((row) => row.count))
   return (
-    <section className="admin-section" aria-labelledby="destinos">
-      <h2 id="destinos">Destinos</h2>
-      <Coverage since={since} start={range.start} />
-      <div className="panel">
-        <div className="tabs" role="tablist" aria-label="Tipo de contagem">
-          <button type="button" role="tab" aria-selected={tab === 'explored'} onClick={() => setTab('explored')}>
-            Explorados
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'chosen'} onClick={() => setTab('chosen')}>
-            Escolhidos
-          </button>
-        </div>
-        <p className="stat-def">
-          {tab === 'explored'
-            ? 'Pessoas distintas que abriram a página do país no período.'
-            : 'Pessoas distintas que confirmaram o país para montar um plano no período.'}
-        </p>
-        <Bars rows={rows} value={tab} countries={countries} />
-        <table className="mini-table">
-          <thead>
-            <tr>
-              <th scope="col">País</th>
-              <th scope="col">Planos gerados no período</th>
-              <th scope="col">Planos ativos hoje</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.code}>
-                <td>{countries.find((country) => country.code === row.code)?.name}</td>
-                <td>{row.plans}</td>
-                <td>{active[row.code]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <ul className="stop-bars">
+      {rows.map((row) => (
+        <li key={row.label}>
+          <span>{row.label}</span>
+          <b>
+            <i style={{ width: `${(row.count / max) * 100}%` }} />
+          </b>
+          <strong>{row.count}</strong>
+        </li>
+      ))}
+    </ul>
   )
 }

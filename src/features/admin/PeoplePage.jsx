@@ -7,6 +7,7 @@ import { toMillis } from './metrics'
 import { useLoad } from './hooks'
 import { LoadState } from './parts'
 import { formatDate } from './period'
+import { formState } from './formProgress'
 import { planStage } from './stage'
 
 const PAGE = 20
@@ -30,17 +31,19 @@ function People({ users, billing }) {
   const [search, setSearch] = useState('')
   const [country, setCountry] = useState('')
   const [stage, setStage] = useState('')
+  const [form, setForm] = useState('')
   const [page, setPage] = useState(0)
 
   const term = search.trim().toLocaleLowerCase('pt-BR')
   const rows = users
-    .map((user) => ({ ...user, stage: planStage(user), created: toMillis(user.createdAt) }))
+    .map((user) => ({ ...user, stage: planStage(user), form: formState(user), created: toMillis(user.createdAt) }))
     .filter((user) => {
       if (term && !`${user.name} ${user.email} ${user.phone || ''}`.toLocaleLowerCase('pt-BR').includes(term)) return false
       const destination = user.plan?.countryCode || user.intake?.countryCode
       if (country === 'nenhum' && destination) return false
       if (country && country !== 'nenhum' && destination !== country) return false
       if (stage && user.stage.id !== stage) return false
+      if (form && user.form.id !== form) return false
       return true
     })
     .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
@@ -84,6 +87,15 @@ function People({ users, billing }) {
             <option value="concluido">Checklist concluído</option>
           </select>
         </label>
+        <label>
+          <span>Formulário</span>
+          <select value={form} onChange={update(setForm)}>
+            <option value="">Todos</option>
+            <option value="done">Concluíram</option>
+            <option value="draft">Em andamento</option>
+            <option value="none">Não começaram</option>
+          </select>
+        </label>
       </section>
 
       <p className="admin-note">
@@ -112,9 +124,7 @@ function People({ users, billing }) {
                 </td>
                 <td data-label="Cadastro">{user.created ? formatDate(new Date(user.created)) : 'Sem data'}</td>
                 <td data-label="Destino">{countryOf(user.plan?.countryCode || user.intake?.countryCode)?.name || '—'}</td>
-                <td data-label="Formulário">
-                  {user.intake?.status === 'draft' ? 'Em andamento' : user.intake?.answers ? 'Respondido' : '—'}
-                </td>
+                <td data-label="Formulário">{user.form.label}</td>
                 <td data-label="Etapa do plano">{user.stage.label}</td>
                 <td data-label="Assinatura">
                   <span className="tag">{billingLabel(billing[user.id]?.status)}</span>

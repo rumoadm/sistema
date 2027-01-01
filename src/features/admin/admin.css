@@ -1,3 +1,57 @@
+.admin-login {
+  min-height: 100vh;
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  padding: 20px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.admin-login-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-login-card {
+  width: min(420px, 100%);
+  margin: 8vh auto 0;
+  padding: 28px 24px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.admin-login-card h1 {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+
+.admin-login-lead {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.admin-login-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.admin-login-links {
+  margin-top: 16px;
+}
+
+.admin-login-links a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .admin-badge {
   display: inline-flex;
   width: fit-content;
@@ -618,14 +672,271 @@
   }
 }
 
+.metric-hero {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.metric-card {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.metric-card h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.metric-card p {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.metric-card span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.metric-lead {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.metric-lead {
+  margin: 0;
+  font-size: 20px;
+}
+
+.metric-split {
+  display: grid;
+  gap: 12px;
+}
+
+.donut-wrap {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.donut {
+  width: 168px;
+  height: 168px;
+  transform: rotate(-90deg);
+}
+
+.donut-track,
+.donut-part {
+  fill: none;
+  stroke-width: 14;
+}
+
+.donut-track {
+  stroke: var(--track);
+}
+
+.donut-part.menta {
+  stroke: var(--menta);
+}
+
+.donut-part.amanhecer {
+  stroke: var(--amanhecer);
+}
+
+.donut-part.neutro {
+  stroke: var(--atlantico);
+}
+
+:root[data-theme='dark'] .donut-part.neutro {
+  stroke: var(--areia);
+}
+
+.donut-legend {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.donut-legend li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.donut-legend i,
+.stop-bars b,
+.stop-bars i {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+}
+
+.stop-bars b {
+  overflow: hidden;
+  background: var(--track);
+}
+
+.stop-bars i {
+  height: 100%;
+}
+
+.donut-legend i {
+  width: 12px;
+  height: 12px;
+}
+
+.donut-legend i.menta,
+.stop-bars i {
+  background: var(--menta);
+}
+
+.donut-legend i.amanhecer {
+  background: var(--amanhecer);
+}
+
+.donut-legend i.neutro {
+  background: var(--atlantico);
+}
+
+:root[data-theme='dark'] .donut-legend i.neutro {
+  background: var(--areia);
+}
+
+.stop-bars {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stop-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 1fr 32px;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stop-bars span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.done-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.done-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.done-list a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.done-list span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.account-pick {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.account-pick .table-wrap {
+  max-height: 460px;
+  overflow: auto;
+}
+
+.people tr.is-picked td {
+  background: color-mix(in srgb, var(--menta) 28%, var(--card));
+}
+
+.account-choose {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
 @media (min-width: 640px) {
-  .stats-grid {
+  .stats-grid,
+  .metric-hero {
     grid-template-columns: repeat(2, 1fr);
   }
 
   .filters {
     grid-template-columns: 2fr 1fr 1fr;
     align-items: end;
+  }
+
+  .filters:has(> :nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 899px) {
+  .account-pick > :last-child {
+    order: -1;
+  }
+}
+
+@media (min-width: 800px) {
+  .metric-split,
+  .donut-wrap {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+}
+
+@media (min-width: 900px) {
+  .metric-hero {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .account-pick {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .filters:has(> :nth-child(4)) {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
   }
 }
 

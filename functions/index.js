@@ -349,3 +349,34 @@ exports.mpWebhook = onRequest({ secrets: [mpToken, mpWebhookSecret], cors: false
     res.status(500).send('retry')
   }
 })
+
+exports.adminUpdateEmail = onCall({ cors: true }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Entre de novo no painel.')
+  const admin = await db.collection('admins').doc(request.auth.uid).get()
+  if (!admin.exists) throw new HttpsError('permission-denied', 'Esta conta não pode trocar e-mail.')
+
+  const uid = String(request.data?.uid || '')
+  const email = String(request.data?.email || '')
+    .trim()
+    .toLowerCase()
+  if (!uid || !/^\S+@\S+\.\S+$/.test(email)) {
+    throw new HttpsError('invalid-argument', 'Confira o e-mail digitado.')
+  }
+
+  try {
+    await getAuth().updateUser(uid, { email, emailVerified: false })
+  } catch (error) {
+    if (error?.code === 'auth/email-already-exists') {
+      throw new HttpsError('already-exists', 'Este e-mail já tem conta.')
+    }
+    if (error?.code === 'auth/user-not-found') {
+      throw new HttpsError('not-found', 'Esta pessoa não foi encontrada.')
+    }
+    logger.error('adminUpdateEmail failed', { uid, code: error?.code || null })
+    throw new HttpsError('internal', 'Não foi possível trocar o e-mail agora.')
+  }
+
+  await db.collection('users').doc(uid).set({ email }, { merge: true })
+  logger.info('adminUpdateEmail done', { uid, by: request.auth.uid })
+  return { email }
+})

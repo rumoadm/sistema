@@ -1,6 +1,9 @@
 import { Navigate, Outlet, Route, Routes, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { AdminForgotPage } from '../features/admin/AdminForgotPage'
 import { AdminGate } from '../features/admin/AdminGate'
+import { AdminLoginPage } from '../features/admin/AdminLoginPage'
+import { AccountsPage } from '../features/admin/AccountsPage'
 import { BillingPage } from '../features/admin/BillingPage'
 import { FormsPage } from '../features/admin/FormsPage'
 import { OverviewPage } from '../features/admin/OverviewPage'
@@ -133,12 +136,15 @@ export default function App() {
           <Route path="/documentos" element={<DocumentsPage />} />
         </Route>
       </Route>
+      <Route path="/admin/entrar" element={<AdminLoginPage />} />
+      <Route path="/admin/recuperar-senha" element={<AdminForgotPage />} />
       <Route path="/admin" element={<AdminGate />}>
         <Route index element={<OverviewPage />} />
         <Route path="pessoas" element={<PeoplePage />} />
         <Route path="pessoas/:id" element={<PersonPage />} />
         <Route path="formularios" element={<FormsPage />} />
         <Route path="assinaturas" element={<BillingPage />} />
+        <Route path="contas" element={<AccountsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -3,8 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { intakeFacts } from '../action/plan'
 import { countryOf } from '../../data/countries'
 import { billingLabel } from '../../lib/billing'
-import { requestPasswordReset } from '../../lib/session'
+import { AccountTools } from './AccountTools'
 import { loadPerson } from './data'
+import { formState } from './formProgress'
 import { toMillis } from './metrics'
 import { useLoad } from './hooks'
 import { LoadState } from './parts'
@@ -66,40 +67,11 @@ function Intake({ intake }) {
   )
 }
 
-function ResetPassword({ email }) {
-  const [state, setState] = useState('idle')
-  const [message, setMessage] = useState('')
-
-  async function send() {
-    setState('busy')
-    const result = await requestPasswordReset(email)
-    if (result.ok) {
-      setState('sent')
-      setMessage(`Link enviado para ${email}. A pessoa escolhe a senha nova.`)
-      return
-    }
-    setState('error')
-    setMessage(result.error)
-  }
-
-  return (
-    <section className="admin-section" aria-labelledby="senha">
-      <h2 id="senha">Redefinir senha</h2>
-      <p className="admin-note">O link vai para o e-mail da pessoa. A senha nova ela escolhe. Este painel não mostra a senha.</p>
-      {state === 'sent' ? <p className="coverage">{message}</p> : null}
-      {state === 'error' ? <p className="form-error">{message}</p> : null}
-      {state === 'sent' ? null : (
-        <button type="button" className="btn" disabled={state === 'busy' || !email} onClick={send}>
-          {state === 'busy' ? 'Enviando…' : 'Enviar link de redefinir senha'}
-        </button>
-      )}
-    </section>
-  )
-}
-
 function Person({ data }) {
   const { user, events, billing } = data
+  const [email, setEmail] = useState('')
   if (!user) return <p className="admin-empty">Esta pessoa não foi encontrada.</p>
+  const shownEmail = email || user.email
 
   const created = toMillis(user.createdAt)
   const timeline = events
@@ -117,7 +89,8 @@ function Person({ data }) {
   return (
     <>
       <h1>{user.name || 'Sem nome'}</h1>
-      <p className="lead">{user.email}</p>
+      <p className="lead">{shownEmail}</p>
+      <p className="admin-note">{formState(user).label}</p>
       <div className="stats-grid person-facts">
         <article className="stat">
           <h3>Cadastro</h3>
@@ -149,7 +122,7 @@ function Person({ data }) {
       </div>
 
       <Intake intake={user.intake} />
-      <ResetPassword email={user.email} />
+      <AccountTools uid={user.id} email={shownEmail} onEmail={setEmail} />
 
       <section className="admin-section" aria-labelledby="linha-do-tempo">
         <h2 id="linha-do-tempo">Linha do tempo</h2>
